@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpriteForge HD-2D Studio — 3D转8方向像素精灵与法线图烘焙器</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #090d16;
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+    .pixelated { image-rendering: pixelated; image-rendering: crisp-edges; }
+    .checker-bg {
+      background-color: #0e1422;
+      background-image:
+        linear-gradient(45deg, #161f33 25%, transparent 25%),
+        linear-gradient(-45deg, #161f33 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #161f33 75%),
+        linear-gradient(-45deg, transparent 75%, #161f33 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(51, 65, 85, 0.72);
+      backdrop-filter: blur(10px);
+    }
+    input[type="range"] {
+      accent-color: #2dd4bf;
+    }
+    .preset-active {
+      border-color: #2dd4bf !important;
+      background: rgba(20, 184, 166, 0.18) !important;
+      color: #ccfbf1 !important;
+      box-shadow: 0 0 12px rgba(45, 212, 191, 0.25);
+    }
+    .tab-active {
+      background: rgba(45, 212, 191, 0.2);
+      border-color: rgba(45, 212, 191, 0.75);
+      color: #99f6e4;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b1120; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Header Bar -->
+  <header class="sticky top-0 z-30 glass-panel border-b border-slate-800 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-400 to-indigo-500 flex items-center justify-center font-extrabold text-slate-950 text-sm shrink-0 shadow-lg shadow-teal-500/20">SF</div>
+      <div class="truncate">
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white truncate">SpriteForge HD-2D Studio</h1>
+          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">100% FREE · 无付费锁</span>
+        </div>
+        <p class="text-[11px] text-slate-400 truncate hidden md:block">3D (.glb) → 8方向 × 12帧 像素精灵表 + 1:1 对齐法线图 + 1px像素描边</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <label for="glbFileInput" class="cursor-pointer px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 transition flex items-center gap-1.5">
+        <span>📦</span><span class="hidden sm:inline">导入 .GLB 模型</span><span class="sm:hidden">.GLB</span>
+      </label>
+      <input id="glbFileInput" type="file" accept=".glb,.gltf" class="hidden" />
+      <button id="btnBakeAtlas" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-teal-400 to-cyan-400 hover:from-teal-300 hover:to-cyan-300 text-slate-950 shadow-lg shadow-teal-500/25 transition flex items-center gap-1.5">
+        <span>⚡</span><span>一键烘焙 8方向图集</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace Grid -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 max-w-[1600px] w-full mx-auto">
+    <!-- Left / Center Stage (8 cols on lg) -->
+    <section class="lg:col-span-8 flex flex-col gap-3 min-w-0">
+      <!-- View Mode & Direction Toolbar -->
+      <div class="glass-panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button id="viewColor" class="tab-active px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-700 transition">🎨 像素彩色</button>
+          <button id="viewNormal" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-900/60 text-slate-300 hover:text-white transition">🟣 1:1 法线图</button>
+          <button id="viewSplit" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-900/60 text-slate-300 hover:text-white transition">🌗 左右对比</button>
+          <button id="viewRelit" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-900/60 text-amber-200 hover:text-amber-100 transition" title="在像素图上移动鼠标，用烘焙出的法线图实时测试2D火把动态打光！">🔥 2D动态打光测试</button>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] font-mono-code text-slate-300">
+          <span id="badgeRes" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-teal-300">64×64px</span>
+          <span id="badgeDir" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-amber-300">朝向: S (0°)</span>
+          <span id="badgeFrame" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-sky-300">帧 1/12</span>
+        </div>
+      </div>
+
+      <!-- Interactive Pixel Stage + Drag & Drop Overlay -->
+      <div id="dropZone" class="relative glass-panel rounded-2xl overflow-hidden checker-bg flex items-center justify-center min-h-[380px] sm:min-h-[460px] select-none">
+        <canvas id="previewCanvas" width="512" height="512" class="pixelated max-w-full max-h-[460px] w-auto h-auto cursor-crosshair"></canvas>
+
+        <!-- Dynamic Light Hint when in 2D Relit mode -->
+        <div id="relitHint" class="hidden absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-amber-950/85 border border-amber-400/50 text-amber-200 text-[11px] font-medium pointer-events-none">
+          🔥 在画布上移动鼠标 = 移动 2D 火把光源（实时使用 1:1 法线贴图计算像素受光！）
+        </div>
+
+        <!-- Drag-over highlight -->
+        <div id="dragOverlay" class="hidden absolute inset-0 bg-teal-950/80 border-2 border-dashed border-teal-400 flex flex-col items-center justify-center gap-2 z-20 pointer-events-none">
+          <div class="text-4xl">📦</div>
+          <div class="text-base font-bold text-teal-200">松开鼠标导入 .GLB / .GLTF 3D 模型</div>
+          <div class="text-xs text-teal-300/80">自动识别骨骼动画、居中脚底并同步生成法线贴图</div>
+        </div>
+
+        <!-- Bottom-Left Playback Controls -->
+        <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <div class="glass-panel rounded-xl px-2.5 py-1.5 flex items-center gap-2 pointer-events-auto">
+            <button id="btnPlayPause" class="px-2.5 py-1 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/50 text-teal-200 text-xs font-bold">⏸ 暂停</button>
+            <button id="btnStepPrev" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200" title="上一帧">◀</button>
+            <button id="btnStepNext" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200" title="下一帧">▶</button>
+            <button id="btnAutoSpin" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-200">🔄 8向巡览</button>
+          </div>
+
+          <!-- 8-Direction Quick Compass -->
+          <div id="dirCompass" class="glass-panel rounded-xl px-2 py-1.5 flex items-center gap-1 pointer-events-auto">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Baked Atlas Preview & Free Export Drawer -->
+      <div id="atlasSection" class="glass-panel rounded-2xl p-3.5 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span>🧩 烘焙精灵图集预览 (Color Atlas &amp; Normal Atlas)</span>
+              <span id="atlasDimBadge" class="font-mono-code text-[11px] px-2 py-0.5 rounded bg-slate-800 text-teal-300 border border-slate-700">尚未烘焙</span>
+            </h2>
+            <p class="text-[11px] text-slate-400">支持免费直接导出透明 PNG 彩色表、1:1 像素对齐紫色法线表与引擎 JSON 配置</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnDlColor" disabled class="disabled:opacity-40 disabled:cursor-not-allowed px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white transition">⬇ 下载 Color PNG</button>
+            <button id="btnDlNormal" disabled class="disabled:opacity-40 disabled:cursor-not-allowed px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-purple-600 hover:bg-purple-500 text-white transition">⬇ 下载 Normal PNG</button>
+            <button id="btnDlJson" disabled class="disabled:opacity-40 disabled:cursor-not-allowed px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-100 transition">⬇ 下载 JSON</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="rounded-xl border border-slate-700/80 overflow-hidden bg-slate-950/80 flex flex-col">
+            <div class="px-2.5 py-1.5 bg-slate-900/90 border-b border-slate-800 text-[11px] font-semibold text-teal-300 flex justify-between">
+              <span>🎨 Color Atlas (彩色像素表)</span>
+              <span id="colorAtlasInfo" class="font-mono-code text-slate-400">8向 × 12帧</span>
+            </div>
+            <div class="checker-bg p-2 flex items-center justify-center min-h-[160px] max-h-[240px] overflow-auto">
+              <canvas id="atlasColorCanvas" class="pixelated max-w-full h-auto"></canvas>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-700/80 overflow-hidden bg-slate-950/80 flex flex-col">
+            <div class="px-2.5 py-1.5 bg-slate-900/90 border-b border-slate-800 text-[11px] font-semibold text-purple-300 flex justify-between">
+              <span>🟣 Normal Atlas (1:1 像素对齐法线表)</span>
+              <span id="normalAtlasInfo" class="font-mono-code text-slate-400">Camera-Space RGB</span>
+            </div>
+            <div class="checker-bg p-2 flex items-center justify-center min-h-[160px] max-h-[240px] overflow-auto">
+              <canvas id="atlasNormalCanvas" class="pixelated max-w-full h-auto"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Control Sidebar (4 cols on lg) -->
+    <aside class="lg:col-span-4 flex flex-col gap-3">
+      <!-- 1. Model & Animation Selector -->
+      <div class="glass-panel rounded-2xl p-3.5 flex flex-col gap-2.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-400">1. 3D 角色与动画源</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnSampleMaiden" class="preset-active px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-900/60 text-xs font-semibold text-left transition">
+            <div>🏮 红灯道女</div>
+            <div class="text-[10px] text-slate-400 font-normal">林小盏 · 内置绑骨</div>
+          </button>
+          <button id="btnSampleKnight" class="px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-900/60 text-xs font-semibold text-left text-slate-200 transition">
+            <div>⚔️ 剑盾骑士</div>
+            <div class="text-[10px] text-slate-400 font-normal">红披风 · 经典示例</div>
+          </button>
+        </div>
+        <div id="customModelBadge" class="hidden px-2.5 py-1.5 rounded-lg bg-teal-950/60 border border-teal-500/40 text-[11px] text-teal-200 flex items-center justify-between">
+          <span id="customModelName" class="truncate">custom.glb</span>
+          <span class="text-[10px] text-teal-400 shrink-0 ml-2">已加载</span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <label for="animSelect" class="text-xs text-slate-300 shrink-0">动画片段</label>
+          <select id="animSelect" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-teal-400">
+            <option value="walk">Walk · 行走循环</option>
+            <option value="attack">Attack · 挥符/挥剑攻击</option>
+            <option value="idle">Idle · 呼吸待机</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 2. 4 Pixel-Art Presets -->
+      <div class="glass-panel rounded-2xl p-3.5 flex flex-col gap-2.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-400">2. 像素风格预设 (4 种)</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button data-preset="classic64" class="preset-btn preset-active px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-900/60 text-left transition">
+            <div class="text-xs font-bold">Classic RPG 64px</div>
+            <div class="text-[10px] text-slate-400">64px · 24色复古</div>
+          </button>
+          <button data-preset="gb48" class="preset-btn px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-900/60 text-left text-slate-200 transition">
+            <div class="text-xs font-bold">GameBoy 1989 48px</div>
+            <div class="text-[10px] text-slate-400">48px · 4色经典绿</div>
+          </button>
+          <button data-preset="hd128" class="preset-btn px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-900/60 text-left text-slate-200 transition">
+            <div class="text-xs font-bold">HD Pixel 128px</div>
+            <div class="text-[10px] text-slate-400">128px · 48色 HD-2D</div>
+          </button>
+          <button data-preset="raw128" class="preset-btn px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-900/60 text-left text-slate-200 transition">
+            <div class="text-xs font-bold">Clean Raw</div>
+            <div class="text-[10px] text-slate-400">128px · 原色无量化</div>
+          </button>
+        </div>
+
+        <!-- Pro Anti-Creeping Controls -->
+        <div class="pt-2 border-t border-slate-800 flex flex-col gap-2">
+          <label class="flex items-center justify-between cursor-pointer">
+            <div>
+              <div class="text-xs font-semibold text-amber-200">✨ 1px 统一像素描边 (抗像素抖动)</div>
+              <div class="text-[10px] text-slate-400">消除 3D 烘像素的边缘噪点与 Pixel Creeping</div>
+            </div>
+            <input id="chkOutline" type="checkbox" checked class="w-4 h-4 accent-teal-400 rounded" />
+          </label>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-300">抽帧锁频 (手绘像素感)</span>
+            <span id="fpsLabel" class="font-mono-code text-xs text-teal-300 font-bold">10 FPS</span>
+          </div>
+          <input id="rngFps" type="range" min="6" max="24" step="1" value="10" class="w-full" />
+        </div>
+      </div>
+
+      <!-- 3. Camera & Lighting -->
+      <div class="glass-panel rounded-2xl p-3.5 flex flex-col gap-2.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-400">3. 机位与实时光源</div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-cam="iso" class="cam-btn preset-active px-2 py-1.5 rounded-lg border border-slate-700 bg-slate-900/60 text-[11px] font-semibold transition">等距 35°</button>
+          <button data-cam="top" class="cam-btn px-2 py-1.5 rounded-lg border border-slate-700 bg-slate-900/60 text-[11px] font-semibold text-slate-300 transition">俯视 55°</button>
+          <button data-cam="side" class="cam-btn px-2 py-1.5 rounded-lg border border-slate-700 bg-slate-900/60 text-[11px] font-semibold text-slate-300 transition">侧视 0°</button>
+        </div>
+
+        <div class="space-y-2 pt-1">
+          <div>
+            <div class="flex justify-between text-[11px] text-slate-300 mb-0.5">
+              <span>光源方位角</span><span id="lightAzVal" class="font-mono-code text-amber-300">45°</span>
+            </div>
+            <input id="rngLightAz" type="range" min="0" max="360" value="45" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] text-slate-300 mb-0.5">
+              <span>光源高度 / 强度</span><span id="lightIntVal" class="font-mono-code text-amber-300">1.45×</span>
+            </div>
+            <input id="rngLightInt" type="range" min="0.5" max="2.6" step="0.05" value="1.45" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] text-slate-300 mb-0.5">
+              <span>角色画面占比 (缩放)</span><span id="zoomVal" class="font-mono-code text-teal-300">1.00×</span>
+            </div>
+            <input id="rngZoom" type="range" min="0.65" max="1.6" step="0.05" value="1.0" class="w-full" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Atlas Export Settings -->
+      <div class="glass-panel rounded-2xl p-3.5 flex flex-col gap-2.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-400">4. 图集导出规格 (全免费开放)</div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="selDirs" class="block text-[11px] text-slate-400 mb-1">朝向数量</label>
+            <select id="selDirs" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100">
+              <option value="8" selected>8 方向 (S/SW/W/NW/N/NE/E/SE)</option>
+              <option value="4">4 方向 (下/左/上/右)</option>
+            </select>
+          </div>
+          <div>
+            <label for="selFrames" class="block text-[11px] text-slate-400 mb-1">每向帧数</label>
+            <select id="selFrames" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100">
+              <option value="12" selected>12 帧 (96帧完整表)</option>
+              <option value="8">8 帧 (64帧标准表)</option>
+              <option value="4">4 帧 (轻量复古表)</option>
+            </select>
+          </div>
+        </div>
+        <div class="text-[11px] text-slate-400 bg-slate-900/70 rounded-lg px-2.5 py-2 border border-slate-800">
+          预计输出尺寸：<span id="estAtlasSize" class="font-mono-code text-teal-300 font-bold">768 × 512 px</span>（透明 PNG + 1:1 法线 PNG）
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900/95 border border-teal-400/60 text-teal-100 text-xs font-semibold shadow-2xl"></div>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & PRESETS
+    // =========================================================================
+    const PRESETS = {
+      classic64: { name: 'Classic RPG 64px', size: 64, levels: 6, gb: false },
+      gb48:      { name: 'GameBoy 1989 48px', size: 48, levels: 4, gb: true },
+      hd128:     { name: 'HD Pixel 128px', size: 128, levels: 10, gb: false },
+      raw128:    { name: 'Clean Raw', size: 128, levels: 0, gb: false }
+    };
+
+    const CAM_ANGLES = {
+      iso:  { pitch: 35, dist: 4.0 },
+      top:  { pitch: 55, dist: 4.1 },
+      side: { pitch: 4,  dist: 3.9 }
+    };
+
+    const DIR_LABELS_8 = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
+    const GB_PALETTE = [
+      [15, 56, 15],
+      [48, 98, 48],
+      [139, 172, 15],
+      [155, 188, 15]
+    ];
+
+    const state = {
+      presetKey: 'classic64',
+      camKey: 'iso',
+      viewMode: 'color', // 'color' | 'normal' | 'split' | 'relit'
+      outline: true,
+      fps: 10,
+      dirIdx: 0,
+      autoSpin: false,
+      playing: true,
+      animTime: 0,
+      animKey: 'walk',
+      lightAz: 45,
+      lightInt: 1.45,
+      zoom: 1.0,
+      exportDirs: 8,
+      exportFrames: 12,
+      relitMouse: { x: 0.7, y: 0.3 },
+      bakedMeta: null
+    };
+
+    // =========================================================================
+    // 2. THREE.JS OFFSCREEN RENDERER & SCENE
+    // =========================================================================
+    const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(1);
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.OrthographicCamera(-1.8, 1.8, 1.8, -1.8, 0.1, 30);
+
+    const ambLight = new THREE.AmbientLight(0x94a3b8, 0.72);
+    scene.add(ambLight);
+    const keyLight = new THREE.DirectionalLight(0xfff4e0, 1.45);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+    rimLight.position.set(-3, 2, -3);
+    scene.add(rimLight);
+
+    const modelRoot = new THREE.Group();
+    scene.add(modelRoot);
+
+    const normalMat = new THREE.MeshNormalMaterial({ flatShading: false });
+    let activeRig = null;       // procedural sample rig
+    let gltfMixer = null;       // THREE.AnimationMixer for uploaded .glb
+    let gltfClips = [];
+    let gltfAction = null;
+    let gltfDuration = 1.0;
+
+    // Reusable offscreen 2D canvases for pixelation, outline, and relit preview
+    const colorSmall = document.createElement('canvas');
+    const normalSmall = document.createElement('canvas');
+    const previewCanvas = document.getElementById('previewCanvas');
+    const pCtx = previewCanvas.getContext('2d');
+    const atlasColorCanvas = document.getElementById('atlasColorCanvas');
+    const atlasNormalCanvas = document.getElementById('atlasNormalCanvas');
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    // =========================================================================
+    // 3. BUILT-IN ARTICULATED 3D SAMPLE MODELS (MAIDEN & KNIGHT)
+    // =========================================================================
+    function clearModelRoot() {
+      while (modelRoot.children.length) modelRoot.remove(modelRoot.children[0]);
+      activeRig = null;
+      gltfMixer = null;
+      gltfClips = [];
+      gltfAction = null;
+    }
+
+    function mkMat(hex, rough = 0.65, emissive = 0x000000, ei = 0) {
+      return new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: 0.12, emissive, emissiveIntensity: ei });
+    }
+
+    function buildSampleMaiden() {
+      clearModelRoot();
+      const root = new THREE.Group();
+
+      // Torso & Taoist Robe (Charcoal Navy + Crimson Trim + Gold Bagua Emblem on Back)
+      const bodyPivot = new THREE.Group();
+      bodyPivot.position.y = 0.72;
+      root.add(bodyPivot);
+
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.44, 0.72, 10), mkMat(0x1b2338));
+      skirt.position.y = -0.18;
+      bodyPivot.add(skirt);
+
+      const redTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.11, 10), mkMat(0xb91c1c));
+      redTrim.position.y = -0.50;
+      bodyPivot.add(redTrim);
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.50, 0.30), mkMat(0x1e293b));
+      torso.position.y = 0.28;
+      bodyPivot.add(torso);
+
+      const sash = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.12, 0.33), mkMat(0xdc2626));
+      sash.position.y = 0.10;
+      bodyPivot.add(sash);
+
+      const collar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.32), mkMat(0x991b1b));
+      collar.position.set(0, 0.40, 0.01);
+      bodyPivot.add(collar);
+
+      // Golden Bagua emblem on back
+      const bagua = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 8), mkMat(0xfbbf24, 0.35, 0xd97706, 0.25));
+      bagua.rotation.x = Math.PI / 2;
+      bagua.position.set(0, 0.30, -0.16);
+      bodyPivot.add(bagua);
+
+      // Head + Hair + Twin Buns + Red Ribbons
+      const headPivot = new THREE.Group();
+      headPivot.position.set(0, 0.58, 0);
+      bodyPivot.add(headPivot);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.42, 0.42), mkMat(0xfde2c8, 0.75));
+      head.position.y = 0.20;
+      headPivot.add(head);
+
+      const hairCap = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.24, 0.46), mkMat(0x14141c, 0.8));
+      hairCap.position.set(0, 0.32, -0.02);
+      headPivot.add(hairCap);
+
+      const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.16), mkMat(0x14141c, 0.8));
+      hairBack.position.set(0, 0.12, -0.19);
+      headPivot.add(hairBack);
+
+      // Eyes
+      const eyeMat = mkMat(0x111827, 0.2);
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.04), eyeMat);
+      eyeL.position.set(-0.10, 0.18, 0.21);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.10;
+      headPivot.add(eyeL, eyeR);
+
+      // Twin Buns + Ribbons
+      [-0.26, 0.26].forEach(bx => {
+        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), mkMat(0x14141c));
+        bun.position.set(bx, 0.40, -0.02);
+        headPivot.add(bun);
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 0.06), mkMat(0xef4444));
+        rib.position.set(bx * 1.15, 0.24, -0.08);
+        rib.rotation.z = bx > 0 ? -0.25 : 0.25;
+        headPivot.add(rib);
+      });
+
+      // Left Arm (holding Yellow Talisman)
+      const armL = new THREE.Group();
+      armL.position.set(-0.30, 0.46, 0);
+      bodyPivot.add(armL);
+      const sleeveL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.44, 0.18), mkMat(0x1e293b));
+      sleeveL.position.y = -0.18;
+      armL.add(sleeveL);
+      const talisman = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.03), mkMat(0xfacc15, 0.4, 0xf59e0b, 0.35));
+      talisman.position.set(0, -0.44, 0.10);
+      armL.add(talisman);
+
+      // Right Arm (holding Glowing Red Paper Lantern!)
+      const armR = new THREE.Group();
+      armR.position.set(0.30, 0.46, 0);
+      bodyPivot.add(armR);
+      const sleeveR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.44, 0.18), mkMat(0x1e293b));
+      sleeveR.position.y = -0.18;
+      armR.add(sleeveR);
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.42, 6), mkMat(0x78350f));
+      stick.rotation.x = Math.PI / 2;
+      stick.position.set(0.04, -0.36, 0.18);
+      armR.add(stick);
+      const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), mkMat(0xf97316, 0.35, 0xef4444, 0.85));
+      lantern.scale.set(1, 1.15, 1);
+      lantern.position.set(0.04, -0.52, 0.35);
+      armR.add(lantern);
+
+      // Legs
+      const legL = new THREE.Group(); legL.position.set(-0.13, 0.42, 0); root.add(legL);
+      const legMeshL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.16), mkMat(0x0f172a));
+      legMeshL.position.y = -0.21; legL.add(legMeshL);
+      const legR = new THREE.Group(); legR.position.set(0.13, 0.42, 0); root.add(legR);
+      const legMeshR = legMeshL.clone(); legR.add(legMeshR);
+
+      modelRoot.add(root);
+      activeRig = { root, bodyPivot, headPivot, armL, armR, legL, legR, cape: null };
+      populateSampleAnimDropdown();
+      document.getElementById('customModelBadge').classList.add('hidden');
+    }
+
+    function buildSampleKnight() {
+      clearModelRoot();
+      const root = new THREE.Group();
+
+      const bodyPivot = new THREE.Group();
+      bodyPivot.position.y = 0.74;
+      root.add(bodyPivot);
+
+      const armor = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.56, 0.34), mkMat(0x94a3b8, 0.35));
+      armor.position.y = 0.28;
+      bodyPivot.add(armor);
+
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.10, 0.36), mkMat(0x78350f));
+      belt.position.y = 0.04;
+      bodyPivot.add(belt);
+
+      // Billowing Red Cape
+      const cape = new THREE.Group();
+      cape.position.set(0, 0.52, -0.18);
+      bodyPivot.add(cape);
+      const capeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.78, 0.07), mkMat(0xdc2626, 0.8));
+      capeMesh.position.set(0, -0.36, -0.06);
+      capeMesh.rotation.x = 0.22;
+      cape.add(capeMesh);
+
+      // Helmet + Red Plume
+      const headPivot = new THREE.Group();
+      headPivot.position.set(0, 0.60, 0);
+      bodyPivot.add(headPivot);
+      const helm = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), mkMat(0xcbd5e1, 0.3));
+      helm.position.y = 0.21;
+      headPivot.add(helm);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.06), mkMat(0x0f172a));
+      visor.position.set(0, 0.22, 0.20);
+      headPivot.add(visor);
+      const plume = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.26, 0.36), mkMat(0xef4444));
+      plume.position.set(0, 0.46, -0.04);
+      headPivot.add(plume);
+
+      // Left Arm + Kite Shield
+      const armL = new THREE.Group(); armL.position.set(-0.36, 0.48, 0); bodyPivot.add(armL);
+      const aL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.44, 0.18), mkMat(0x64748b, 0.4));
+      aL.position.y = -0.18; armL.add(aL);
+      const shield = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.54, 0.42), mkMat(0x1d4ed8, 0.35));
+      shield.position.set(-0.12, -0.22, 0.12);
+      armL.add(shield);
+      const shieldCross = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.36, 0.10), mkMat(0xfbbf24, 0.3));
+      shieldCross.position.set(-0.12, -0.22, 0.12);
+      armL.add(shieldCross);
+
+      // Right Arm + Broadsword
+      const armR = new THREE.Group(); armR.position.set(0.36, 0.48, 0); bodyPivot.add(armR);
+      const aR = aL.clone(); armR.add(aR);
+      const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.30), mkMat(0xf59e0b, 0.3));
+      hilt.position.set(0, -0.36, 0.16);
+      armR.add(hilt);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.86), mkMat(0xe2e8f0, 0.2));
+      blade.position.set(0, -0.36, 0.62);
+      armR.add(blade);
+
+      // Legs
+      const legL = new THREE.Group(); legL.position.set(-0.15, 0.46, 0); root.add(legL);
+      const lMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.46, 0.20), mkMat(0x475569, 0.4));
+      lMesh.position.y = -0.23; legL.add(lMesh);
+      const legR = new THREE.Group(); legR.position.set(0.15, 0.46, 0); root.add(legR);
+      legR.add(lMesh.clone());
+
+      modelRoot.add(root);
+      activeRig = { root, bodyPivot, headPivot, armL, armR, legL, legR, cape };
+      populateSampleAnimDropdown();
+      document.getElementById('customModelBadge').classList.add('hidden');
+    }
+
+    function populateSampleAnimDropdown() {
+      const sel = document.getElementById('animSelect');
+      sel.innerHTML = `
+        <option value="walk">Walk · 行走循环</option>
+        <option value="attack">Attack · 挥符/挥剑攻击</option>
+        <option value="idle">Idle · 呼吸待机</option>
+      `;
+      sel.value = state.animKey;
+    }
+
+    function poseSampleRig(normT) {
+      if (!activeRig) return;
+      const a = normT * Math.PI * 2;
+      const r = activeRig;
+      r.bodyPivot.position.y = 0.72;
+      r.bodyPivot.rotation.set(0, 0, 0);
+      r.headPivot.rotation.set(0, 0, 0);
+      r.armL.rotation.set(0, 0, 0);
+      r.armR.rotation.set(0, 0, 0);
+      r.legL.rotation.set(0, 0, 0);
+      r.legR.rotation.set(0, 0, 0);
+
+      if (state.animKey === 'walk') {
+        r.bodyPivot.position.y = 0.72 + Math.abs(Math.sin(a)) * 0.08;
+        r.legL.rotation.x = Math.sin(a) * 0.65;
+        r.legR.rotation.x = -Math.sin(a) * 0.65;
+        r.armL.rotation.x = -Math.sin(a) * 0.55;
+        r.armR.rotation.x = Math.sin(a) * 0.45 - 0.15;
+        r.bodyPivot.rotation.y = Math.sin(a) * 0.10;
+        if (r.cape) r.cape.rotation.x = 0.18 + Math.abs(Math.sin(a)) * 0.25;
+      } else if (state.animKey === 'attack') {
+        const swing = Math.sin(a);
+        r.bodyPivot.position.y = 0.72 - Math.max(0, swing) * 0.06;
+        r.bodyPivot.rotation.y = -0.35 + swing * 0.65;
+        r.armR.rotation.x = -1.25 + swing * 1.45;
+        r.armR.rotation.z = -0.25 * swing;
+        r.armL.rotation.x = -0.45 - swing * 0.25;
+        r.legL.rotation.x = -0.25;
+        r.legR.rotation.x = 0.25;
+        if (r.cape) r.cape.rotation.x = 0.35 + Math.max(0, swing) * 0.35;
+      } else {
+        r.bodyPivot.position.y = 0.72 + Math.sin(a) * 0.035;
+        r.armL.rotation.z = 0.08 + Math.sin(a) * 0.04;
+        r.armR.rotation.z = -0.08 - Math.sin(a) * 0.04;
+        r.headPivot.rotation.x = Math.sin(a) * 0.05;
+        if (r.cape) r.cape.rotation.x = 0.12 + Math.sin(a) * 0.08;
+      }
+    }
+
+    // =========================================================================
+    // 4. CUSTOM .GLB / .GLTF LOADER (DRAG & DROP OR FILE PICKER)
+    // =========================================================================
+    function loadGLBFile(file) {
+      if (!file) return;
+      if (!THREE.GLTFLoader) {
+        showToast('⚠️ GLTFLoader 正在加载中，请稍后再试');
+        return;
+      }
+      const gltfLoader = new THREE.GLTFLoader();
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        gltfLoader.parse(ev.target.result, '', (gltf) => {
+          clearModelRoot();
+          const obj = gltf.scene;
+          // Auto-normalize scale & center feet onto y=0
+          const box = new THREE.Box3().setFromObject(obj);
+          const size = new THREE.Vector3();
+          const center = new THREE.Vector3();
+          box.getSize(size);
+          box.getCenter(center);
+          const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+          const scale = 1.75 / maxDim;
+          obj.scale.setScalar(scale);
+          obj.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+          modelRoot.add(obj);
+
+          gltfClips = gltf.animations || [];
+          const sel = document.getElementById('animSelect');
+          sel.innerHTML = '';
+          if (gltfClips.length > 0) {
+            gltfMixer = new THREE.AnimationMixer(obj);
+            gltfClips.forEach((clip, idx) => {
+              const opt = document.createElement('option');
+              opt.value = String(idx);
+              opt.textContent = `${clip.name || 'Clip ' + (idx + 1)} (${clip.duration.toFixed(2)}s)`;
+              sel.appendChild(opt);
+            });
+            selectGLTFClip(0);
+          } else {
+            const opt = document.createElement('option');
+            opt.value = 'static';
+            opt.textContent = 'Static Pose (无内置动画)';
+            sel.appendChild(opt);
+          }
+
+          document.getElementById('btnSampleMaiden').classList.remove('preset-active');
+          document.getElementById('btnSampleKnight').classList.remove('preset-active');
+          document.getElementById('customModelName').textContent = file.name;
+          document.getElementById('customModelBadge').classList.remove('hidden');
+          showToast(`📦 已成功加载 ${file.name}（${gltfClips.length} 段动画）！`);
+        }, (err) => {
+          showToast('⚠️ 模型解析失败，请确认是有效的 .glb 或 .gltf 文件');
+        });
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function selectGLTFClip(idx) {
+      if (!gltfMixer || !gltfClips[idx]) return;
+      if (gltfAction) gltfAction.stop();
+      gltfAction = gltfMixer.clipAction(gltfClips[idx]);
+      gltfAction.play();
+      gltfDuration = Math.max(0.05, gltfClips[idx].duration);
+    }
+
+    // =========================================================================
+    // 5. PIXELATION + 1PX OUTLINE + NORMAL MAP RENDER PIPELINE
+    // =========================================================================
+    function updateCameraAndLights(dirAngleRad) {
+      const cfg = CAM_ANGLES[state.camKey];
+      const pitchRad = cfg.pitch * Math.PI / 180;
+      const dist = cfg.dist;
+      const half = 1.48 / state.zoom;
+      camera.left = -half; camera.right = half;
+      camera.top = half; camera.bottom = -half;
+      camera.updateProjectionMatrix();
+
+      camera.position.set(0, Math.sin(pitchRad) * dist + 0.85, Math.cos(pitchRad) * dist);
+      camera.lookAt(0, 0.85, 0);
+
+      modelRoot.rotation.y = dirAngleRad;
+
+      const az = state.lightAz * Math.PI / 180;
+      keyLight.position.set(Math.sin(az) * 4, 4.2, Math.cos(az) * 4);
+      keyLight.intensity = state.lightInt;
+    }
+
+    function applyPoseAt(normT) {
+      if (activeRig) {
+        poseSampleRig(normT);
+      } else if (gltfMixer && gltfAction) {
+        gltfMixer.setTime(normT * gltfDuration);
+      }
+    }
+
+    function postProcessColor(ctx2d, size, preset, useOutline) {
+      const img = ctx2d.getImageData(0, 0, size, size);
+      const d = img.data;
+      // 1. Crisp Alpha Cutoff + Palette Quantization
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 96) {
+          d[i + 3] = 0;
+          continue;
+        }
+        d[i + 3] = 255;
+        if (preset.gb) {
+          const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          const idx = Math.min(3, Math.floor((lum / 256) * 4));
+          d[i] = GB_PALETTE[idx][0];
+          d[i + 1] = GB_PALETTE[idx][1];
+          d[i + 2] = GB_PALETTE[idx][2];
+        } else if (preset.levels > 0) {
+          const step = 255 / (preset.levels - 1);
+          d[i] = Math.round(d[i] / step) * step;
+          d[i + 1] = Math.round(d[i + 1] / step) * step;
+          d[i + 2] = Math.round(d[i + 2] / step) * step;
+        }
+      }
+      // 2. Pro Anti-Creeping 1px Uniform Pixel Outline
+      if (useOutline) {
+        const alphaCopy = new Uint8Array(size * size);
+        for (let p = 0; p < size * size; p++) alphaCopy[p] = d[p * 4 + 3];
+        const ink = preset.gb ? GB_PALETTE[0] : [18, 16, 28];
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const p = y * size + x;
+            if (alphaCopy[p] === 0) {
+              const hasN =
+                (x > 0 && alphaCopy[p - 1] > 0) ||
+                (x < size - 1 && alphaCopy[p + 1] > 0) ||
+                (y > 0 && alphaCopy[p - size] > 0) ||
+                (y < size - 1 && alphaCopy[p + size] > 0);
+              if (hasN) {
+                d[p * 4] = ink[0];
+                d[p * 4 + 1] = ink[1];
+                d[p * 4 + 2] = ink[2];
+                d[p * 4 + 3] = 255;
+              }
+            }
+          }
+        }
+      }
+      ctx2d.putImageData(img, 0, 0);
+    }
+
+    function postProcessNormal(ctx2d, size, colorCtx) {
+      // Mask normal map strictly to opaque pixels (including optional 1px outline)
+      const nImg = ctx2d.getImageData(0, 0, size, size);
+      const cImg = colorCtx.getImageData(0, 0, size, size);
+      const nd = nImg.data, cd = cImg.data;
+      for (let i = 0; i < nd.length; i += 4) {
+        if (cd[i + 3] < 128) {
+          nd[i + 3] = 0;
+        } else {
+          if (nd[i + 3] < 96) {
+            // Outline pixel gets neutral front-facing normal (128, 128, 255)
+            nd[i] = 128; nd[i + 1] = 128; nd[i + 2] = 255;
+          }
+          nd[i + 3] = 255;
+        }
+      }
+      ctx2d.putImageData(nImg, 0, 0);
+    }
+
+    function renderFrameToBuffers(dirAngleRad, normT) {
+      const preset = PRESETS[state.presetKey];
+      const sz = preset.size;
+      if (renderer.domElement.width !== sz || renderer.domElement.height !== sz) {
+        renderer.setSize(sz, sz, false);
+      }
+      if (colorSmall.width !== sz) { colorSmall.width = sz; colorSmall.height = sz; }
+      if (normalSmall.width !== sz) { normalSmall.width = sz; normalSmall.height = sz; }
+
+      updateCameraAndLights(dirAngleRad);
+      applyPoseAt(normT);
+
+      // Pass 1: Color
+      scene.overrideMaterial = null;
+      renderer.render(scene, camera);
+      const cCtx = colorSmall.getContext('2d', { willReadFrequently: true });
+      cCtx.clearRect(0, 0, sz, sz);
+      cCtx.drawImage(renderer.domElement, 0, 0);
+      postProcessColor(cCtx, sz, preset, state.outline);
+
+      // Pass 2: 1:1 Pixel-Aligned Camera-Space Normal Map
+      scene.overrideMaterial = normalMat;
+      renderer.render(scene, camera);
+      scene.overrideMaterial = null;
+      const nCtx = normalSmall.getContext('2d', { willReadFrequently: true });
+      nCtx.clearRect(0, 0, sz, sz);
+      nCtx.drawImage(renderer.domElement, 0, 0);
+      postProcessNormal(nCtx, sz, cCtx);
+    }
+
+    // Live 2D Normal-Mapped Torch Lighting Test!
+    const relitSmall = document.createElement('canvas');
+    function renderRelitFrame(sz) {
+      if (relitSmall.width !== sz) { relitSmall.width = sz; relitSmall.height = sz; }
+      const cData = colorSmall.getContext('2d').getImageData(0, 0, sz, sz).data;
+      const nData = normalSmall.getContext('2d').getImageData(0, 0, sz, sz).data;
+      const rCtx = relitSmall.getContext('2d');
+      const out = rCtx.createImageData(sz, sz);
+      const od = out.data;
+
+      const lx = state.relitMouse.x * sz;
+      const ly = state.relitMouse.y * sz;
+      const lz = sz * 0.42;
+
+      for (let y = 0; y < sz; y++) {
+        for (let x = 0; x < sz; x++) {
+          const i = (y * sz + x) * 4;
+          if (cData[i + 3] < 128) { od[i + 3] = 0; continue; }
+          const nx = (nData[i] / 255) * 2 - 1;
+          const ny = -((nData[i + 1] / 255) * 2 - 1);
+          const nz = Math.max(0.1, (nData[i + 2] / 255) * 2 - 1);
+          const dx = lx - x, dy = ly - y, dz = lz;
+          const dist = Math.hypot(dx, dy, dz) || 1;
+          const dot = Math.max(0, (nx * dx + ny * dy + nz * dz) / dist);
+          const atten = Math.max(0.15, 1.35 - dist / (sz * 1.15));
+          const amb = 0.28;
+          const warm = dot * atten * 1.35;
+          od[i]     = Math.min(255, cData[i]     * (amb + warm * 1.12));
+          od[i + 1] = Math.min(255, cData[i + 1] * (amb + warm * 0.94));
+          od[i + 2] = Math.min(255, cData[i + 2] * (amb + warm * 0.72));
+          od[i + 3] = 255;
+        }
+      }
+      rCtx.putImageData(out, 0, 0);
+    }
+
+    // =========================================================================
+    // 6. BAKE FULL 8-DIRECTION × N-FRAME COLOR + NORMAL ATLAS (100% FREE)
+    // =========================================================================
+    function bakeAtlas() {
+      const preset = PRESETS[state.presetKey];
+      const sz = preset.size;
+      const dirs = state.exportDirs;
+      const frames = state.exportFrames;
+      const W = frames * sz;
+      const H = dirs * sz;
+
+      atlasColorCanvas.width = W; atlasColorCanvas.height = H;
+      atlasNormalCanvas.width = W; atlasNormalCanvas.height = H;
+      const ac = atlasColorCanvas.getContext('2d');
+      const an = atlasNormalCanvas.getContext('2d');
+      ac.clearRect(0, 0, W, H);
+      an.clearRect(0, 0, W, H);
+
+      for (let d = 0; d < dirs; d++) {
+        const angle = (d / dirs) * Math.PI * 2;
+        for (let f = 0; f < frames; f++) {
+          const normT = f / frames;
+          renderFrameToBuffers(angle, normT);
+          ac.drawImage(colorSmall, f * sz, d * sz);
+          an.drawImage(normalSmall, f * sz, d * sz);
+        }
+      }
+
+      state.bakedMeta = {
+        generator: 'SpriteForge HD-2D Studio',
+        preset: preset.name,
+        cellWidth: sz,
+        cellHeight: sz,
+        directions: dirs,
+        directionOrder: dirs === 8 ? DIR_LABELS_8 : ['S', 'W', 'N', 'E'],
+        framesPerDirection: frames,
+        totalFrames: dirs * frames,
+        fps: state.fps,
+        outline1px: state.outline,
+        atlasSize: { w: W, h: H }
+      };
+
+      document.getElementById('atlasDimBadge').textContent = `${W} × ${H} px (${dirs * frames} 帧)`;
+      document.getElementById('colorAtlasInfo').textContent = `${dirs}向 × ${frames}帧 · ${W}×${H}`;
+      document.getElementById('normalAtlasInfo').textContent = `1:1 对齐法线 · ${W}×${H}`;
+      document.getElementById('btnDlColor').disabled = false;
+      document.getElementById('btnDlNormal').disabled = false;
+      document.getElementById('btnDlJson').disabled = false;
+      showToast(`⚡ 烘焙完成！共 ${dirs * frames} 帧（${W}×${H} px），可免费下载 Color + Normal PNG！`);
+    }
+
+    function downloadCanvas(canvas, filename) {
+      const a = document.createElement('a');
+      a.download = filename;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    }
+
+    // =========================================================================
+    // 7. MAIN LOOP (STEPPED 8-10 FPS PIXEL PLAYBACK)
+    // =========================================================================
+    let lastTs = 0;
+    let spinAccum = 0;
+    function tick(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+      lastTs = ts;
+
+      if (state.playing) {
+        state.animTime = (state.animTime + dt) % 1.0;
+      }
+      if (state.autoSpin) {
+        spinAccum += dt;
+        if (spinAccum >= 0.45) {
+          spinAccum = 0;
+          state.dirIdx = (state.dirIdx + 1) % 8;
+          refreshCompassUI();
+        }
+      }
+
+      // Stepped FPS locking for crisp hand-drawn pixel-art snap!
+      const totalF = state.exportFrames;
+      const steppedIdx = Math.floor(state.animTime * state.fps) % totalF;
+      const normT = steppedIdx / totalF;
+      const angle = (state.dirIdx / 8) * Math.PI * 2;
+      const preset = PRESETS[state.presetKey];
+
+      renderFrameToBuffers(angle, normT);
+
+      // Draw onto 512x512 crisp nearest-neighbor stage
+      pCtx.imageSmoothingEnabled = false;
+      pCtx.clearRect(0, 0, 512, 512);
+      if (state.viewMode === 'color') {
+        pCtx.drawImage(colorSmall, 0, 0, 512, 512);
+      } else if (state.viewMode === 'normal') {
+        pCtx.drawImage(normalSmall, 0, 0, 512, 512);
+      } else if (state.viewMode === 'split') {
+        pCtx.drawImage(colorSmall, 0, 0, 512, 512);
+        pCtx.save();
+        pCtx.beginPath(); pCtx.rect(256, 0, 256, 512); pCtx.clip();
+        pCtx.drawImage(normalSmall, 0, 0, 512, 512);
+        pCtx.restore();
+        pCtx.strokeStyle = 'rgba(45, 212, 191, 0.85)';
+        pCtx.lineWidth = 2;
+        pCtx.beginPath(); pCtx.moveTo(256, 0); pCtx.lineTo(256, 512); pCtx.stroke();
+      } else if (state.viewMode === 'relit') {
+        renderRelitFrame(preset.size);
+        pCtx.drawImage(relitSmall, 0, 0, 512, 512);
+        // Draw warm torch cursor halo
+        const mx = state.relitMouse.x * 512, my = state.relitMouse.y * 512;
+        const g = pCtx.createRadialGradient(mx, my, 2, mx, my, 46);
+        g.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
+        g.addColorStop(0.4, 'rgba(251, 146, 60, 0.35)');
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        pCtx.fillStyle = g;
+        pCtx.beginPath(); pCtx.arc(mx, my, 46, 0, Math.PI * 2); pCtx.fill();
+      }
+
+      document.getElementById('badgeRes').textContent = `${preset.size}×${preset.size}px`;
+      document.getElementById('badgeDir').textContent = `朝向: ${DIR_LABELS_8[state.dirIdx]} (${state.dirIdx * 45}°)`;
+      document.getElementById('badgeFrame').textContent = `帧 ${steppedIdx + 1}/${totalF}`;
+
+      requestAnimationFrame(tick);
+    }
+
+    // =========================================================================
+    // 8. UI WIRING
+    // =========================================================================
+    function updateEstSize() {
+      const sz = PRESETS[state.presetKey].size;
+      document.getElementById('estAtlasSize').textContent = `${sz * state.exportFrames} × ${sz * state.exportDirs} px`;
+    }
+
+    function refreshCompassUI() {
+      const wrap = document.getElementById('dirCompass');
+      wrap.innerHTML = '';
+      DIR_LABELS_8.forEach((lbl, idx) => {
+        const b = document.createElement('button');
+        b.textContent = lbl;
+        b.className = idx === state.dirIdx
+          ? 'px-1.5 py-1 rounded text-[10px] font-bold bg-teal-500/30 border border-teal-400 text-teal-100'
+          : 'px-1.5 py-1 rounded text-[10px] font-semibold bg-slate-800/80 text-slate-400 hover:text-white';
+        b.onclick = () => { state.dirIdx = idx; state.autoSpin = false; refreshCompassUI(); };
+        wrap.appendChild(b);
+      });
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      ['viewColor', 'viewNormal', 'viewSplit', 'viewRelit'].forEach(id => {
+        document.getElementById(id).classList.remove('tab-active');
+      });
+      const map = { color: 'viewColor', normal: 'viewNormal', split: 'viewSplit', relit: 'viewRelit' };
+      document.getElementById(map[mode]).classList.add('tab-active');
+      document.getElementById('relitHint').classList.toggle('hidden', mode !== 'relit');
+    }
+
+    document.getElementById('viewColor').onclick = () => setViewMode('color');
+    document.getElementById('viewNormal').onclick = () => setViewMode('normal');
+    document.getElementById('viewSplit').onclick = () => setViewMode('split');
+    document.getElementById('viewRelit').onclick = () => setViewMode('relit');
+
+    previewCanvas.addEventListener('mousemove', (e) => {
+      const rect = previewCanvas.getBoundingClientRect();
+      state.relitMouse.x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      state.relitMouse.y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    });
+
+    document.getElementById('btnPlayPause').onclick = (e) => {
+      state.playing = !state.playing;
+      e.currentTarget.textContent = state.playing ? '⏸ 暂停' : '▶ 播放';
+    };
+    document.getElementById('btnStepPrev').onclick = () => {
+      state.playing = false;
+      document.getElementById('btnPlayPause').textContent = '▶ 播放';
+      state.animTime = (state.animTime - 1 / state.exportFrames + 1) % 1;
+    };
+    document.getElementById('btnStepNext').onclick = () => {
+      state.playing = false;
+      document.getElementById('btnPlayPause').textContent = '▶ 播放';
+      state.animTime = (state.animTime + 1 / state.exportFrames) % 1;
+    };
+    document.getElementById('btnAutoSpin').onclick = (e) => {
+      state.autoSpin = !state.autoSpin;
+      e.currentTarget.classList.toggle('preset-active', state.autoSpin);
+    };
+
+    document.getElementById('btnSampleMaiden').onclick = (e) => {
+      buildSampleMaiden();
+      e.currentTarget.classList.add('preset-active');
+      document.getElementById('btnSampleKnight').classList.remove('preset-active');
+      bakeAtlas();
+    };
+    document.getElementById('btnSampleKnight').onclick = (e) => {
+      buildSampleKnight();
+      e.currentTarget.classList.add('preset-active');
+      document.getElementById('btnSampleMaiden').classList.remove('preset-active');
+      bakeAtlas();
+    };
+
+    document.getElementById('animSelect').onchange = (e) => {
+      if (activeRig) state.animKey = e.target.value;
+      else selectGLTFClip(parseInt(e.target.value, 10));
+    };
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.onclick = () => {
+        state.presetKey = btn.dataset.preset;
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('preset-active'));
+        btn.classList.add('preset-active');
+        updateEstSize();
+      };
+    });
+
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.onclick = () => {
+        state.camKey = btn.dataset.cam;
+        document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('preset-active'));
+        btn.classList.add('preset-active');
+      };
+    });
+
+    document.getElementById('chkOutline').onchange = (e) => { state.outline = e.target.checked; };
+    document.getElementById('rngFps').oninput = (e) => {
+      state.fps = parseInt(e.target.value, 10);
+      document.getElementById('fpsLabel').textContent = `${state.fps} FPS`;
+    };
+    document.getElementById('rngLightAz').oninput = (e) => {
+      state.lightAz = parseInt(e.target.value, 10);
+      document.getElementById('lightAzVal').textContent = `${state.lightAz}°`;
+    };
+    document.getElementById('rngLightInt').oninput = (e) => {
+      state.lightInt = parseFloat(e.target.value);
+      document.getElementById('lightIntVal').textContent = `${state.lightInt.toFixed(2)}×`;
+    };
+    document.getElementById('rngZoom').oninput = (e) => {
+      state.zoom = parseFloat(e.target.value);
+      document.getElementById('zoomVal').textContent = `${state.zoom.toFixed(2)}×`;
+    };
+    document.getElementById('selDirs').onchange = (e) => { state.exportDirs = parseInt(e.target.value, 10); updateEstSize(); };
+    document.getElementById('selFrames').onchange = (e) => { state.exportFrames = parseInt(e.target.value, 10); updateEstSize(); };
+
+    document.getElementById('btnBakeAtlas').onclick = bakeAtlas;
+    document.getElementById('btnDlColor').onclick = () => downloadCanvas(atlasColorCanvas, `spriteforge_color_${state.exportDirs}dir_${state.exportFrames}f.png`);
+    document.getElementById('btnDlNormal').onclick = () => downloadCanvas(atlasNormalCanvas, `spriteforge_normal_${state.exportDirs}dir_${state.exportFrames}f.png`);
+    document.getElementById('btnDlJson').onclick = () => {
+      if (!state.bakedMeta) return;
+      const blob = new Blob([JSON.stringify(state.bakedMeta, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.download = `spriteforge_atlas_${state.exportDirs}dir_${state.exportFrames}f.json`;
+      a.href = URL.createObjectURL(blob);
+      a.click();
+    };
+
+    // File Upload & Drag-and-Drop for .glb / .gltf
+    document.getElementById('glbFileInput').onchange = (e) => loadGLBFile(e.target.files[0]);
+    const dropZone = document.getElementById('dropZone');
+    const dragOverlay = document.getElementById('dragOverlay');
+    ['dragenter', 'dragover'].forEach(ev => {
+      dropZone.addEventListener(ev, (e) => { e.preventDefault(); dragOverlay.classList.remove('hidden'); });
+    });
+    ['dragleave', 'drop'].forEach(ev => {
+      dropZone.addEventListener(ev, (e) => { e.preventDefault(); dragOverlay.classList.add('hidden'); });
+    });
+    dropZone.addEventListener('drop', (e) => {
+      const f = e.dataTransfer.files[0];
+      if (f) loadGLBFile(f);
+    });
+
+    // Boot
+    window.onload = () => {
+      refreshCompassUI();
+      buildSampleMaiden();
+      updateEstSize();
+      bakeAtlas();
+      requestAnimationFrame(tick);
+    };
+  </script>
+</body>
+</html>
