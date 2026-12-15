@@ -1090,7 +1090,29 @@
       height: 1px; background: rgba(196, 158, 96, 0.22);
     }
   </style>
-</head>
+<style>#viewport { container-type: inline-size; }
+#viewport.visiting > :not(canvas, #visitUI) {visibility:hidden!important;pointer-events:none!important}
+#visitUI, #echoTrail {font-family:"Noto Serif CJK SC","Songti SC",SimSun,serif;color:#fff4d9}
+#visitUI[hidden],#echoTrail[hidden]{display:none}
+#echoTrail{position:absolute;z-index:19;top:3.2%;left:50%;transform:translateX(-50%);line-height:1.6;font-size:1.17cqw;letter-spacing:.13em;padding:.42em 1.8em;color:#f9dfac;background:linear-gradient(90deg,transparent,#0b151df5 12% 88%,transparent);white-space:nowrap;text-shadow:0 1px 4px #000}
+#echoTrail:hover,#visitUI button:hover,#visitUI button:focus-visible{color:#fffbd4;text-shadow:0 0 .7em #ebad5b}
+#visitUI{position:absolute;inset:0;z-index:39;pointer-events:none;text-shadow:0 2px 5px #000}
+#visitUI button{pointer-events:auto;cursor:pointer;touch-action:manipulation;transition:color .18s,background .18s}
+#visitUI header{display:flex;position:absolute;inset:0 0 auto;align-items:center;justify-content:space-between;font-size:1.1cqw;letter-spacing:.16em;padding:2.2% 4.5% 5%;background:linear-gradient(#030a13bd,transparent)}
+#visitUI header button{padding:.45em .85em;border-bottom:1px solid #e8c69c66}
+#visitUI article{position:absolute;bottom:0;inset-inline:0;background:linear-gradient(transparent,#07121abf 28%,#040b12f5 77%);padding:5.8% 8% 2.2%}
+#visitUI h2{display:flex;align-items:center;color:#f5cb88;font-size:1.7cqw;letter-spacing:.2em;font-weight:700}
+#visitUI h2:after{content:"";display:block;background:linear-gradient(to right,#d1a5619c,transparent);width:19%;height:1px;margin-left:1.4em}
+#visitUI p{font-weight:500;font-size:1.55cqw;line-height:1.68;min-height:3.36em;letter-spacing:.05em;margin:.25em 0 .6em;white-space:pre-line}
+#visitUI nav{display:flex;align-items:stretch;gap:1.6cqw;flex-wrap:wrap}
+#visitUI nav button{font-size:1.25cqw;text-align:left;padding:.57em .8em;color:#fae6bd;border-block:1px solid #d8b27755;background:linear-gradient(90deg,#6b50324d,transparent);letter-spacing:.055em}
+#visitUI nav button:hover,#visitUI nav button:focus-visible{background-color:#7e572c75;border-color:#edce9d}
+#visitUI b{color:#c49255;font-size:.86em;margin-right:.9em}
+#visitUI output{font-size:1.13cqw;color:#9ae2da;position:absolute;right:8%;bottom:24.4%;letter-spacing:.1em}
+#visitUI .hot{position:absolute;transform:translate(-50%,-50%);width:4cqw;height:4cqw;border-radius:100%;border:1px solid #ffedc68c;box-shadow:0 0 12px #ffd29a70,inset 0 0 14px #ffd29a50;animation:signal 2s ease-in-out infinite}
+#visitUI .hot:before{content:"";display:block;margin:auto;width:.78cqw;height:.78cqw;transform:rotate(45deg);background:#ffebb6;box-shadow:0 0 .6em #ffb659}
+@keyframes signal{50%{transform:translate(-50%,-50%) scale(.83);opacity:.6}}
+</style></head>
 <body>
   <div id="stage-wrap">
     <div id="viewport">
@@ -3384,6 +3406,7 @@
       explorer.castFrame = 0;
       sound.playCast(3);
       shakeTime = 0.14; shakeMag = 4.5;
+      const target = aimCast();
       const fx = explorer.x + explorer.dir * 66;
       const fy = explorer.y - 42;
       spawnBloodSealVfx(fx, fy, 1.35, currentScene === 'world');
@@ -3401,9 +3424,9 @@
         }
       }
       // Hit patrolling small monsters!
-      const atkDmg = (ignoreFear ? 55 : 28) + heroStats.atkBonus;
+      const atkDmg = (ignoreFear ? 55 : [28, 35, 54][castChain.hit]) + heroStats.atkBonus;
       for (const m of smallMonsters) {
-        if (m.alive && m.scene === currentScene && Math.hypot(fx - m.x, fy - m.y) < 130) {
+        if (m.alive && m.scene === currentScene && (target === m || Math.hypot(fx - m.x, fy - m.y) < 130)) {
           damageSmallMonster(m, atkDmg);
         }
       }
@@ -3476,6 +3499,7 @@
       bossDefeated: false,
       yinDebt: 0,              // Creative Temptation: Yin-Debt Pact
       hasPaperClone: false,    // Creative Punishment: Soul-Debt Paper Clone!
+      echoStep: 0, echoEnding: "",
       endingShown: false
     };
 
@@ -4089,7 +4113,544 @@
       updateFPHud('🩸 血色铜钱正被缓缓吞入阴债暗口……');
     }
 
+    // Artwork landmarks are measured on a 640 by 360 stage. The head, hands,
+    // ears and fabric pivot independently around their physical attachment points.
+    const portraits = {
+      sheep_shrine: {
+        art:'fpSheep', title:'云团', subtitle:'古祠后院  ·  雨里的蹄印',
+        head:'M236 108 Q248 79 280 72 Q302 45 346 60 Q394 64 406 126 L402 171 Q399 242 320 258 Q254 267 230 199 Q222 172 236 135Z',
+        pivot:[315,222], eyes:[[266,143,11,14,-.25],[373,162,12,13,.36]], mouth:[307,225,17,.12],
+        parts:[['M244 108 Q213 73 172 89 Q181 132 238 141Z',236,125],['M398 130 Q452 106 482 143 Q457 183 398 170Z',403,150]],
+        touch:[316,99], label:'摸摸云团'
+      },
+      taoist:{
+        art:'fpTaoist',title:'守墓老道',subtitle:'古祠东阶  ·  渡船名册',
+        head:'M265 115 Q254 78 287 50 L261 41 L265 32 L298 35 Q320 -13 341 34 L369 34 L368 45 L344 50 Q378 68 373 115 Q389 103 371 151 L357 179 Q375 240 306 293 Q267 249 272 179 L261 143 Q249 105 265 115Z',
+        pivot:[319,167],eyes:[[297,122,10,3.8,-.12],[343,122,10,3.8,.1]],mouth:[320,176,15,0],
+        parts:[['M454 213 L471 179 L483 182 L485 204 Q526 223 499 272 L508 303 L488 323 L491 340 L411 320 L449 263 Q460 247 454 213Z',496,281]],
+        touch:[462,288],label:'碰一下铜铃'
+      },
+      maiden:{
+        art:'fpMaiden',title:'沈青栀',subtitle:'古井边  ·  迟了三年的灯',
+        head:'M211 90 Q201 34 244 -14 L366 -14 Q416 52 386 119 L370 143 Q355 179 306 209 Q289 214 256 183 L229 148 L212 144Z',
+        pivot:[279,180], eyes:[[284,111,12,7,.29],[347,128,12,7,.26]], mouth:[302,176,16,.25],
+        parts:[['M384 223 Q410 182 447 203 Q471 226 473 286 L474 375 L320 375 Q323 311 370 295 L376 257Z',460,277],['M213 65 Q163 91 190 111 Q186 151 130 164 L104 209 Q180 175 203 107 L219 103Z',207,87]],
+        touch:[401,283],label:'接过灯柄'
+      }
+    };
+    let visit = null;
+    const visitUI = document.createElement('section');
+    const trail = document.createElement('button');
+    const castChain = {hit:0, at:-10, scene:'', x:0,y:0,angle:0};
+    function aimCast() {
+      const candidates = smallMonsters.filter(m => m.alive && m.scene === currentScene);
+      const distance = m => Math.hypot(m.x-explorer.x, m.y-explorer.y);
+      const target = candidates.filter(m=>distance(m)<178).sort((a,b)=>distance(a)-distance(b))[0];
+      if (target) explorer.dir = target.x < explorer.x ? -1 : 1;
+      castChain.hit = time-castChain.at < 1.4 && castChain.scene===currentScene ? (castChain.hit+1)%3 : 0;
+      Object.assign(castChain,{at:time,scene:currentScene,x:explorer.x,y:explorer.y-42,
+        angle:target ? Math.atan2(target.y-explorer.y,target.x-explorer.x) : explorer.dir<0 ? Math.PI : 0});
+      return target;
+    }
+    function paintCast() {
+      const c=castChain, p=(time-c.at)/.46;
+      if (p>=1 || c.scene!==currentScene) return;
+      ctx.save();
+      ctx.translate(c.x-(currentScene==='world'?worldCam.x:currentScene==='street'?streetCamX:0),c.y-(currentScene==='world'?worldCam.y:0));
+      ctx.rotate(c.angle);
+      ctx.scale(1,c.hit===1?-1:1);
+      ctx.globalCompositeOperation='lighter';
+      ctx.globalAlpha=1-p;
+      ctx.shadowBlur=12;ctx.shadowColor='#fdb474';
+      for (let i=0;i<3;i++) {
+        ctx.beginPath();
+        ctx.strokeStyle=['#fc8c52','#ffe099','#fffbe3'][i];
+        ctx.lineWidth=[10,5,2][i]*(1-p);
+        ctx.arc(0,0,52+110*Math.sqrt(p)-i*5,-1.65+p*.9,Math.min(1.65,-1.6+6*p)+(c.hit===2?2.7:0));
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    function prepareVisit(){
+      const viewport=document.getElementById('viewport');
+      visitUI.id='visitUI'; visitUI.hidden=true;
+      visitUI.innerHTML='<header><span></span><button>离开　Esc</button></header><button class="hot"></button><article><h2></h2><p aria-live="polite"></p><nav></nav></article><output></output>';
+      trail.id='echoTrail';
+      trail.onclick=followTrail;
+      viewport.append(trail,visitUI);
+      visitUI.querySelector('header button').onclick=closeDialogue;
+      visitUI.querySelector('.hot').onclick=touchRelic;
+      gameCanvas.addEventListener('pointermove',ev=>{
+        if(!visit)return;
+        const p=getCanvasPt(ev);
+        visit.lookX=p.x/640-1; visit.lookY=p.y/360-1;
+      });
+      gameCanvas.addEventListener('pointerdown',ev=>{
+        if(!visit||ev.button!==0)return;
+        const p=getCanvasPt(ev), v=visit;
+        if(v.fight){ if(Math.hypot(p.x/2-v.fight.x,p.y/2-v.fight.y)<54) strikeEcho(); return; }
+        const [x,y]=v.rig.touch;
+        if(Math.hypot(p.x/2-x,p.y/2-y)<66) touchRelic();
+        else if(v.cursor<v.line.length) v.cursor=v.line.length;
+        else {v.gesture=0; sound.playGlassTap();}
+      });
+      window.addEventListener('keydown',ev=>{
+        const k=ev.key.toLowerCase();
+        if(!visit && k!=='h')return;
+        if(ev.ctrlKey||ev.altKey||ev.metaKey)return;
+        if(!visit && trail.hidden)return;
+        if(k==='tab'||(visit&&visitUI.contains(ev.target)&&ev.target.tagName==='BUTTON'&&k==='enter'))return;
+        ev.preventDefault();ev.stopImmediatePropagation();
+        if(ev.repeat)return;
+        if(!visit){ followTrail();return; }
+        if(k==='escape')closeDialogue();
+        else if(visit.fight){
+          if(k==='j'||k==='x'||k===' ') strikeEcho();
+          if(k==='q') guardEcho();
+        }else if(k==='q')seeEcho();
+        else if(k==='e')touchRelic();
+        else if(k===' '||k==='enter'){
+          if(visit.cursor<visit.line.length)visit.cursor=visit.line.length;
+          else visitUI.querySelector('nav button')?.click();
+        }else if(/^[1-6]$/.test(k))visitUI.querySelectorAll('nav button')[+k-1]?.click();
+      },true);
+      syncTrail();
+    }
+    const stages=['循铃找云团','问老道借铃','找青栀对暗号','守住灯里的名字','决定铃的去处','重听雨夜余音'];
+    const route=['sheep_shrine','taoist','maiden','maiden','maiden','maiden'];
+    function syncTrail(){
+      trail.hidden=!!(visit||fpActive||dialogueOpen||worldMapOpen||activeRpgPanel||isTransitioning||playerDead||
+        !['alley','courtyard'].includes(currentScene)||!document.getElementById('endingModal').classList.contains('hidden'));
+      const label='雨夜断铃　·　'+stages[story.echoStep]+'　[H]';
+      if(trail.textContent!==label)trail.textContent=label;
+    }
+    function followTrail(){
+      if(visit||isTransitioning||trail.hidden)return;
+      sound.init();
+      const id=route[story.echoStep];
+      const npc=courtyardEntities.find(e=>e.id===id);
+      const meet=()=>{
+        if(currentScene!=='courtyard'||dialogueOpen||fpActive||worldMapOpen||activeRpgPanel||playerDead)return;
+        explorer.x=npc.x+24;explorer.y=npc.y+48; explorer.facing4='up';explorer.clickTarget=null;
+        openDialogue(id);
+      };
+      if(currentScene==='courtyard')meet();
+      else { transitionToScene('courtyard','雨 夜 断 铃','古祠后院'); setTimeout(meet,310); }
+    }
+    function leaveVisit(){
+      visit=null;visitUI.hidden=true;
+      document.getElementById('viewport').classList.remove('visiting');
+    }
+    function beginVisit(id){
+      if(currentScene==='battle'||playerDead)return;
+      sound.init();sound.playBell();explorer.clickTarget=null;
+      dialogueOpen=true;activeDialogueId=id;
+      visit={id,rig:portraits[id],age:0,gesture:4,lookX:0,lookY:0,x:0,y:0,sight:spiritMode,wet:5,fight:null};
+      visitUI.hidden=false;document.getElementById('viewport').classList.add('visiting');
+      const hot=visitUI.querySelector('.hot');
+      hot.style.left=visit.rig.touch[0]/6.4+'%';hot.style.top=visit.rig.touch[1]/3.6+'%';
+      hot.ariaLabel=hot.title=visit.rig.label+' [E]';
+      visitUI.querySelector('header span').textContent=visit.rig.subtitle;
+      greeting();
+    }
+    function say(line,choices,speaker=visit.rig.title){
+      const v=visit;
+      v.line=line;v.cursor=0;v.gesture=0;
+      visitUI.querySelector('h2').textContent=speaker;
+      visitUI.querySelector('p').textContent='';
+      visitUI.querySelector('.hot').hidden=!!v.fight || (story.echoStep>=4 && v.id==='maiden');
+      const nav=visitUI.querySelector('nav');
+      nav.replaceChildren();
+      choices.forEach(([text,fn],i)=>{
+        const button=document.createElement('button');
+        const n=document.createElement('b');n.textContent=i+1;
+        button.append(n,text);button.onclick=fn;nav.append(button);
+      });
+    }
+    function remember(step){
+      story.echoStep=Math.max(step,story.echoStep);saveGameState();refreshQuestUI();
+    }
+    function nextWitness(){closeDialogue();syncTrail();followTrail();}
+    function greeting(){
+      const s=story.echoStep;
+      if(visit.id==='sheep_shrine'){
+        say(s?'云团把头搁在你手心。脖子上的红绳打了两个结，一大一小。':'咩……\n云团用鼻尖拱开你的手。白绒里缠着一根红绳，绳尾挂着半枚铜铃。',
+          [[s===1?'循声找老道':'摸摸云团  E',s===1?nextWitness:touchRelic],['听绒毛里的声音  Q',seeEcho],['让它靠一会儿',()=>say('它的呼吸慢慢跟你合上了拍子。远处的钟响了一下，云团却先朝井边竖起耳朵。',[['轻抚额头',touchRelic],['告别',closeDialogue]])]]);
+      }else if(visit.id==='taoist'){
+        say(s>=2?'每年子时，我都留一张空船票。三年了，一次都没敢撕。':s===1?'这铃怎么在你手上？我明明把它系在最后一班渡船上了。':'上炷香吧。别急着过桥，先去摸摸那只守着井的小羊。',[
+          [s===1?'把半枚铃放进他手里':'听铜铃  E',touchRelic],
+          ['问血封',()=>say('让阿柑带路。它若伏下耳朵，就开阴阳眼看脚下，再用镇魂符打碎血封。桥上的煞会弱一分。',[['再问一件事',greeting],['去古桥',bridgeBattle]])],
+          ['去沉月古桥',bridgeBattle],['看渡船名册  Q',seeEcho]]);
+      }else if(s===4)chooseEnding();
+      else if(s===5)epilogue();
+      else if(s===3)readyFight();
+      else say(s===2?'小盏，灯芯快灭了。还记得小时候，停电了咱们怎么敲门吗？':'这盏灯里的火，见了水反而烧得更旺。你听，井里有人在学我说话。',[
+        [s===2?'一长，两短':"提起她的灯  E",touchRelic],
+        [s===2?'两短，一长':'问起断铃',()=>say(s===2?'她摇摇头。井里却有个声音抢着说「对了」。你忽然想起，最后两下是云团的蹄声。':'三年前，船上只剩一个位子。我把铃分作两半，想让你在雾里也能找到回家的路。',[['再听一次',greeting],['看灯芯  Q',seeEcho]])],
+        ['收下师姐护身符',takeCharm],['看灯芯  Q',seeEcho]]);
+    }
+    function takeCharm(){
+      const had=story.metMaiden;
+      if(!had){
+        story.metMaiden=true;story.talismans++;addAquariumFish('红灯琉璃鱼','#fb7185','rgba(251,113,133,.5)');saveGameState();refreshQuestUI();
+      }
+      say(had?'护身符还在你衣袋里。别把它弄湿了。':'红灯琉璃鱼游进了水巷的鱼缸。青栀把护身符塞进你的掌心，指尖却像一小片冰。',[['继续问她',greeting],['收好符，离开',closeDialogue]]);
+    }
+    function bridgeBattle(){closeDialogue();transitionToScene('battle','沉 月 古 桥','镇桥煞灵',true);}
+    function seeEcho(){
+      visit.sight=!visit.sight;sound.playRealmFlip(visit.sight);
+      if(!visit.sight){greeting();return;}
+      const lines={sheep_shrine:'你听见一个女孩隔着水喊：「小盏，先敲一下。我听见了，就回你两下。」',taoist:'渡船名册上，「林小盏」被朱笔划去。下面一行是沈青栀的字。她把回程票留给了你。',maiden:'灯纸上有两个影子。她抬起手，另一个影子却迟了半拍。它在等你说出自己的名字。'};
+      say(lines[visit.id],[[visit.rig.label,touchRelic],['收起阴阳眼',seeEcho]],'阴阳眼');
+    }
+    function touchRelic(){
+      const v=visit, s=story.echoStep;
+      if(!v||v.fight)return;
+      v.gesture=0;
+      if(v.id==='sheep_shrine'){
+        if(v.wet<1)return;
+        v.wet=0;allySheep.shakeTimer=.75;yangFlame=Math.min(100,yangFlame+45);
+        sound.tone('triangle',480,300,.3,.09);sound.playBell();remember(1);
+        say(s?'云团又甩了你一脸水。它轻轻蹭了一下你的袖口。':'云团抖落雨珠，铜铃掉进你掌心。它先拖长声音叫了一声，又在石板上轻轻跺了两下。',[
+          [s<=1?'去东阶找老道':'循铃声继续',nextWitness],['再摸一次',touchRelic],['看看红绳',seeEcho]],'云团　·　阳火 '+Math.round(yangFlame)+'%');
+      }else if(v.id==='taoist'){
+        sound.playBell();
+        if(!s){say('铃没有响。缺的那半枚，得问井边的白绒小羊讨。',[['去找云团',nextWitness],['再问问',greeting]]);return;}
+        remember(2);
+        say('一长，两短。那是你们姐妹敲门的暗号。那晚我只听见一声，就把船撑走了。\n去井边吧。这回，等她敲完。',[['去井边找青栀',nextWitness],['翻看名册',seeEcho],['问起古桥',greeting]]);
+      }else if(s<2){
+        say('你刚握住灯柄，井水便开始往上淌。青栀按住你的手。「别让它听到暗号。」',[[s?'去找老道':'去找云团',nextWitness],['回到灯边',greeting]]);
+      }else if(s===2){
+        remember(3);sound.playBell();readyFight();
+      }else greeting();
+    }
+    function readyFight(){
+      say('她用指节在灯柄上轻轻敲了两下。井里伸出一缕黑烟，顺着红线爬向灯芯。\n「小盏，打散那团影子。它要开口了。」',[['举符护灯',startEcho],['收下护身符',takeCharm],['稍后再来',closeDialogue]]);
+    }
+    function chooseEnding(){
+      say('雾散了。灯里只剩一张湿透的回程票，背面是你小时候画的两只小羊。\n「让它再响一次，还是留着它，等我回来？」',[['摇铃送行 · 三连回灵',()=>endEcho('ring')],['收铃等她 · 延长格挡',()=>endEcho('quiet')]]);
+    }
+    function endEcho(choice){
+      story.echoEnding=choice;remember(5);sound.playBell();epilogue();
+    }
+    function epilogue(){
+      const ring=story.echoEnding==='ring';
+      say(ring?'船离了岸。雾那头传来两声轻响。你终于等到了回音。\n古桥上每次打出第三段符咒，额外恢复 12 点灵力。':'你把铃缝进袖口。第二天清早，门外多了一双湿鞋，鞋尖朝着屋里。\n古桥上的格挡时间延长 0.16 秒。',[['前往沉月古桥',bridgeBattle],['问起护身符',takeCharm],['回到庭院',closeDialogue]],ring?'余音 · 归渡':'余音 · 候门');
+    }
+    function startEcho(){
+      visit.fight={hp:6,light:3,phase:0,cool:0,guard:0,blockCd:0,x:482,y:108,shot:1,flash:0};
+      visit.sight=true;
+      say('打散井影。它变红时，按 Q 护住灯火。',[],'井中回声');
+      visitUI.querySelector('nav').innerHTML='<button>出符　J</button><button>护灯　Q</button>';
+      const buttons=visitUI.querySelectorAll('nav button');
+      buttons[0].onclick=strikeEcho;buttons[1].onclick=guardEcho;
+    }
+    function guardEcho(){
+      const f=visit.fight;
+      if(!f||f.blockCd>0)return;
+      f.guard=.82;f.blockCd=1.2;sound.playBell();
+      if(f.phase>=1.65) counterEcho(f);
+    }
+    function counterEcho(f){
+      f.phase=0;f.guard=.3;f.cool=0;
+      sound.playSealBreak();hitEcho(f,2);
+    }
+    function strikeEcho(){
+      const f=visit.fight;
+      if(!f||f.cool>0)return;
+      f.cool=.43;f.shot=0;f.tx=f.x;f.ty=f.y;
+      sound.playCast(1);
+    }
+    function hitEcho(f,damage){
+      f.hp-=damage;f.flash=.21;
+      sound.playHit(damage===2);
+      spawnParticles(f.x*2,f.y*2,25,{colors:['#ffeba9','#ffb14a','#b4f5ed'],gravity:60,minSpd:80,maxSpd:260});
+      if(f.hp<=0){
+        visit.fight=null;visit.sight=false;sound.playSealBreak();remember(4);chooseEnding();
+      }
+    }
+    function updateVisit(dt){
+      const v=visit;
+      v.age+=dt;v.wet+=dt;v.gesture+=dt;
+      v.x+=(v.lookX-v.x)*Math.min(1,dt*6);
+      v.y+=(v.lookY-v.y)*Math.min(1,dt*6);
+      const old=Math.floor(v.cursor);
+      v.cursor=Math.min(v.line.length,v.cursor+dt*22);
+      const text=visitUI.querySelector('p'),line=v.line.slice(0,Math.floor(v.cursor));
+      if(text.textContent!==line)text.textContent=line;
+      if(Math.floor(v.cursor)!==old && old%4===0 && !v.fight && !/[。，！……]/.test(line.slice(-1))){
+        const pitch={taoist:115,maiden:260,sheep_shrine:382}[v.id];
+        sound.tone('sine',pitch*1.1,pitch,.055,.019);
+      }
+      const f=v.fight;
+      const meter=visitUI.querySelector('output');
+      if(!f){meter.textContent='';return;}
+      f.phase+=dt;f.cool-=dt;f.guard-=dt;f.blockCd-=dt;f.flash-=dt;f.shot+=dt;
+      f.x=478+Math.cos(v.age*1.8)*47;f.y=112+Math.sin(v.age*2.6)*28;
+      if(f.shot>=.16&&f.shot-dt<.16)hitEcho(f,1);
+      if(!v.fight)return;
+      if(f.phase>=1.65&&f.phase-dt<1.65)sound.tone('triangle',165,86,.4,.12);
+      if(f.phase>=1.65 && f.guard>0){counterEcho(f);return;}
+      if(f.phase>=2.65){
+        f.phase=0;f.light--;sound.playHit(false);
+        shakeTime=.18;shakeMag=6;
+        if(!f.light){
+          v.fight=null;v.sight=false;
+          say('灯芯只剩一点红。青栀拢起袖子，挡住了雨。「听见低鸣再护灯，我陪你重来。」',[['再试一次',startEcho],['先歇一歇',closeDialogue]]);return;
+        }
+      }
+      meter.textContent='灯火　'+'◆'.repeat(f.light)+'◇'.repeat(3-f.light)+'　　 井影　'+f.hp+' / 6';
+    }
+
+    // Fill the thin areas uncovered at moving silhouettes with neighbouring
+    // background pixels, once per portrait. Keep the painted subjects intact.
+    function scenePlate(rig,img){
+      if(rig.plate)return rig.plate;
+      const plate=document.createElement('canvas');
+      plate.width=960;plate.height=540;
+      const g=plate.getContext('2d',{willReadFrequently:true});
+      g.drawImage(img,0,0,960,540);g.scale(1.5,1.5);
+      g.globalCompositeOperation='destination-out';g.lineWidth=rig===portraits.sheep_shrine?19:10;g.lineJoin='round';
+      for(const path of [rig.head,...rig.parts.map(p=>p[0])]){
+        const outline=new Path2D(path);g.fill(outline);g.stroke(outline);
+      }
+      const pixels=g.getImageData(0,0,960,540), data=new Uint32Array(pixels.data.buffer);
+      const q=new Int32Array(data.length);let last=0;
+      for(let i=0;i<data.length;i++){
+        if((data[i]>>>24)!==255)data[i]=0;
+        else q[last++]=i;
+      }
+      for(let k=0;k<last;k++){
+        const i=q[k];
+        for(const j of [i-960,i+960,i-1,i+1]){
+          if(data[j]===0){data[j]=data[i];q[last++]=j;}
+        }
+      }
+      g.putImageData(pixels,0,0);
+      // Diffuse the fill only along the seam, keeping the stone and roofs sharp.
+      g.globalCompositeOperation='source-over';
+      const edge=new Path2D();
+      for(const path of [rig.head,...rig.parts.map(p=>p[0])])edge.addPath(new Path2D(path));
+      const soft=document.createElement('canvas');
+      soft.width=960;soft.height=540;
+      const blur=soft.getContext('2d');
+      blur.filter='blur(9px)';blur.drawImage(plate,0,0);
+      g.save();g.clip(edge);g.drawImage(soft,0,0,640,360);g.restore();
+      g.strokeStyle=g.createPattern(soft,'no-repeat');
+      const pattern=g.strokeStyle;
+      pattern.setTransform(new DOMMatrix().scale(2/3));
+      g.lineWidth=rig===portraits.sheep_shrine?23:12;
+      g.stroke(edge);
+      rig.plate=plate;return plate;
+    }
+    function portraitLayer(img,path,x,y,dx,dy,angle,scale,detail){
+      ctx.save();
+      ctx.translate(x+dx,y+dy);ctx.rotate(angle);ctx.scale(scale,scale);ctx.translate(-x,-y);
+      ctx.clip(new Path2D(path));ctx.drawImage(img,0,0,640,360);
+      if(detail)detail();
+      ctx.restore();
+    }
+    function expression(v,img){
+      const sheep=v.id==='sheep_shrine', girl=v.id==='maiden';
+      const blink=Math.max(0,1-Math.abs((v.age+.9)%3.45-2.25)*7);
+      const lid=Math.max(blink,sheep&&v.wet<.68?Math.min(1,v.wet*12,(.68-v.wet)*12):0);
+      for(const [x,y,w,h,angle] of v.rig.eyes){
+        ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+        ctx.beginPath();ctx.ellipse(0,0,w+1,h+1,0,0,Math.PI*2);ctx.clip();
+        ctx.rotate(-angle);ctx.translate(-x,-y);
+        ctx.drawImage(img,v.x*1.9,v.y*1.05,640,360);
+        ctx.translate(x,y);ctx.rotate(angle);
+        const edge=(2*lid-1)*(h+3);
+        if(lid>.02){
+          ctx.save();
+          ctx.beginPath();ctx.rect(-w-3,-h-5,2*w+6,edge+h+6);ctx.clip();
+          ctx.rotate(-angle);
+          ctx.drawImage(img,(x-w-6)*1.5,(y+h+6)*1.5,(w*2+12)*1.5,(h+4)*1.5,-w-6,-h-5,w*2+12,h*2+10);
+          ctx.restore();
+          ctx.strokeStyle='#2d1a18';ctx.lineWidth=sheep?2.4:1.7;
+          const lash=Math.min(edge-1,h*.18);
+          ctx.beginPath();ctx.moveTo(-w,lash-2);ctx.quadraticCurveTo(0,lash+4,w,lash-2);ctx.stroke();
+        }
+        ctx.restore();
+      }
+      const [x,y,w,ang]=v.rig.mouth;
+      const speaking=v.cursor<v.line.length && !v.fight;
+      const open=speaking?Math.max(0,Math.sin(v.gesture*19)*.72+.26*Math.cos(v.gesture*31)):.04;
+      ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+      ctx.fillStyle=sheep?'#45282a':'#4c211e';
+      const gap=open*(sheep?5:girl?5:4.5);
+      ctx.beginPath();ctx.moveTo(-w,0);ctx.quadraticCurveTo(0,2-gap*.5,w,0);
+      ctx.quadraticCurveTo(0,2+gap*1.65,-w,0);ctx.fill();
+      if(gap>2){
+        ctx.fillStyle='#c87970';ctx.beginPath();ctx.ellipse(0,1+gap*.55,w*.42,gap*.21,0,0,Math.PI*2);ctx.fill();
+      }
+      ctx.restore();
+    }
+    function glowAt(x,y,r,color){
+      const light=ctx.createRadialGradient(x,y,0,x,y,r);
+      light.addColorStop(0,color);light.addColorStop(1,'transparent');
+      ctx.fillStyle=light;ctx.fillRect(x-r,y-r,2*r,2*r);
+    }
+    function paintVisit(){
+      const v=visit,rig=v.rig,img=imgs[rig.art], t=v.age;
+      if(!img)return;
+      const sheep=v.id==='sheep_shrine',girl=v.id==='maiden';
+      const nod=Math.sin(Math.min(1,v.gesture/.72)*Math.PI);
+      const shake=v.wet<.9?Math.sin(v.wet*32)*Math.sin(v.wet/.9*Math.PI):0;
+      const sway=Math.sin(t*1.6);
+      const dx=3*v.x+sway*1.6+shake*8;
+      const dy=2*v.y+Math.sin(t*2.2)*1.8+nod*(sheep?7:4);
+      const tilt=.014*sway+.04*v.x+shake*.078+(sheep?.042*Math.cos(t*2):0);
+      ctx.save();ctx.scale(2,2);ctx.imageSmoothingEnabled=true;
+      ctx.translate(320,180);
+      const zoom=1.06-.045*Math.exp(-3*t)+.004*Math.sin(t*1.4);
+      ctx.scale(zoom,zoom);ctx.translate(-320-3*v.x,-180-2*v.y);
+      ctx.drawImage(scenePlate(rig,img),0,0,640,360);
+      if (!sheep) {
+        const candles=girl?[[401,135],[476,129],[502,137]]:[[199,126],[436,114],[215,115],[579,151]];
+        for(const [x,y] of candles)glowAt(x,y,17+4*Math.sin(t*8+x),'rgba(255,129,61,.53)');
+      }
+      for(let i=0;i<rig.parts.length;i++){
+        const [path,x,y]=rig.parts[i];
+        if(sheep){
+          const twitch=Math.pow(Math.max(0,Math.cos(t*3.5+i*2)),12);
+          const side=i?1:-1;
+          portraitLayer(img,path,x,y,dx-tilt*(y-222),dy+tilt*(x-315),tilt+side*(twitch*.22+shake*.19),1.05);
+        }else{
+          const wave=i?Math.sin(t*2.7)*.084:Math.sin(t*1.7)*.035;
+          portraitLayer(img,path,x,y,i?dx:0,i?dy:-nod*7,wave+nod*(girl?-.07:.15),1.025);
+        }
+      }
+      portraitLayer(img,rig.head,...rig.pivot,dx,dy,tilt,1.025+.006*sway,()=>expression(v,img));
+      if(girl)glowAt(402,310,136+10*sway,'rgba(255,116,36,.46)');
+      else for(const x of sheep?[68,568]:[49,588])glowAt(x,145,70+6*Math.sin(t*9+x),'rgba(254,161,63,.3)');
+      if(v.sight){
+        ctx.fillStyle='rgba(8,21,43,.29)';ctx.fillRect(0,0,640,360);
+        if(!v.fight){
+          const [x,y]=rig.touch;
+          glowAt(x,y,52+8*sway,'rgba(63,239,205,.55)');
+          ctx.font='bold 17px serif';ctx.textAlign='center';ctx.fillStyle='#ddfff1';
+          ctx.fillText(sheep?'一长 · 两短':girl?'替  命':'沈 青 栀',x,y-27+sway*3);
+        }
+      }
+      if(isRaining){
+        ctx.lineWidth=.6;ctx.strokeStyle='#d6eaff59';ctx.beginPath();
+        for(let i=0;i<92;i++){
+          const y=(t*(125+i%7*31)+i*59)%410-30,x=(i*227)%690-y*.09;
+          if(x>195&&x<408)continue;
+          ctx.moveTo(x,y);ctx.lineTo(x-1,y+5+i%9);
+        }ctx.stroke();
+      }
+      if(v.wet<1.25){
+        const p=v.wet;ctx.globalAlpha=Math.min(1,1.25-p);
+        for(let i=0;i<86;i++){
+          const a=i*2.4,speed=86+(i*39)%189;
+          const x=310+Math.cos(a)*(85+p*speed),y=163+Math.sin(a)*(55+p*speed)+p*p*176;
+          ctx.fillStyle=i%4?'#d7f1ff':'#ffe297';ctx.beginPath();ctx.ellipse(x,y,1+i%2,2+i%3,a,0,Math.PI*2);ctx.fill();
+        }ctx.globalAlpha=1;
+      }
+      if(v.fight)paintEcho(v.fight,t);
+      else if(v.sight && girl){
+        ctx.save();ctx.globalAlpha=.22+.13*sway;
+        ctx.translate(462+8*sway,152+Math.sin(t*2)*7);
+        ctx.rotate(-.12+sway*.12);ctx.drawImage(imgs.paperClone,-52,-52,104,104);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    function paintEcho(f,t){
+      const warn=f.phase>=1.65;
+      const color=warn?'#ff714a':'#87eee6';
+      ctx.save();ctx.translate(f.x,f.y);
+      glowAt(0,0,66,warn?'rgba(235,46,28,.78)':'rgba(34,179,177,.6)');
+      for(let i=0;i<12;i++){
+        const z=(t*1.2+i*.083)%1;
+        ctx.fillStyle='rgba(8,13,26,'+(1-z)*.8+')';
+        ctx.beginPath();ctx.arc(Math.sin(z*6+t*4)*z*26,8-z*48,27*(1-z),0,Math.PI*2);ctx.fill();
+      }
+      const charge=Math.max(0,f.phase-1.65);
+      const kick=Math.max(0,f.flash)*34;
+      ctx.save();
+      ctx.translate(kick,Math.sin(t*5)*3-kick);
+      ctx.rotate(.08*Math.sin(t*3)-charge*.23+kick*.03);
+      ctx.scale(1+charge*.24,1+charge*.24);
+      ctx.shadowColor=color;ctx.shadowBlur=13;
+      ctx.globalAlpha=.93;
+      ctx.drawImage(imgs.paperClone,-48,-52,96,100);
+      if(f.flash>0){
+        ctx.globalCompositeOperation='lighter';ctx.globalAlpha=f.flash*3;
+        ctx.drawImage(imgs.paperClone,-48,-52,96,100);
+      }
+      ctx.restore();
+      if(warn){
+        ctx.save();
+        ctx.globalAlpha=.45+.35*Math.sin(t*12);
+        glowAt(-20,-16,42,'#ff3f10');
+        ctx.restore();
+      }
+      ctx.strokeStyle=color;ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.arc(0,0,50,-Math.PI/2,Math.PI*2*f.phase/2.65-Math.PI/2);ctx.stroke();
+      if(warn){ctx.fillStyle='#fff2c9';ctx.font='bold 12px serif';ctx.textAlign='center';ctx.fillText('Q  护灯',0,65);}
+      ctx.restore();
+      if(f.guard>0){
+        ctx.strokeStyle='#ffe189';ctx.lineWidth=2;ctx.beginPath();ctx.arc(402,307,88,-3.2,.2);ctx.stroke();
+        glowAt(402,307,110,'rgba(255,218,126,.52)');
+      }
+      const p=Math.min(1,f.shot/.16);
+      ctx.save();
+      if(p<1){
+        ctx.strokeStyle='#ffeca9';ctx.lineWidth=3;
+        ctx.beginPath();ctx.moveTo(521,300);ctx.lineTo(521+(f.tx-521)*p,300+(f.ty-300)*p);ctx.stroke();
+        ctx.translate(521+(f.tx-521)*p,300+(f.ty-300)*p);
+        ctx.rotate(4*p);ctx.scale(1-p*.72,1-p*.72);
+      }else{ctx.translate(530+Math.sin(t*2)*6,273+Math.sin(t*3)*5);ctx.rotate(.23);}
+      ctx.drawImage(imgs.itemTalisman,-56,-56,112,112);ctx.restore();
+    }
+    function animateShrine(id){
+      ctx.save();ctx.scale(2,2);
+      if(id==='stele'){
+        for(const [x,y] of [[193,295],[208,281],[226,313],[246,290],[267,260],[269,309],[292,274],[396,289],[413,306],[432,280],[446,297]]){
+          const flicker=Math.sin(time*8+x)+Math.sin(time*13+y)*.55;
+          glowAt(x,y,15+flicker*3,'rgba(255,101,26,.72)');
+          ctx.fillStyle='#ffedb1';ctx.beginPath();
+          ctx.moveTo(x-1.7,y+1);ctx.quadraticCurveTo(x-2,y-2,x+flicker*1.4,y-7-flicker);
+          ctx.quadraticCurveTo(x+3,y-1,x+1.7,y+1);ctx.fill();
+        }
+      }else if(id==='well'){
+        ctx.save();
+        ctx.beginPath();ctx.ellipse(317,244,99,25,0,0,Math.PI*2);ctx.clip();
+        if(story.echoStep>=2){
+          ctx.save();ctx.globalAlpha=.24+.12*Math.sin(time*2);
+          ctx.translate(318,253);ctx.scale(1,-.44);
+          ctx.drawImage(imgs.fpMaiden,350,101,224,205,-46,-45,92,90);ctx.restore();
+        }
+        for(let i=0;i<4;i++){
+          const p=(time*.64+i*.27)%1;
+          ctx.strokeStyle='rgba(165,221,248,'+(.6*(1-p))+')';
+          ctx.lineWidth=.8;ctx.beginPath();ctx.ellipse(278+i*23,245+Math.cos(i*5)*9,p*35,p*8,0,0,Math.PI*2);ctx.stroke();
+        }
+        ctx.restore();
+      }else if(id==='portal'){
+        glowAt(320,26,80+7*Math.sin(time*4),'rgba(255,121,49,.42)');
+        if(fp.portalRingShake>0){
+          for(const x of [272,366]){
+            portraitLayer(imgs.fpPortal,'M'+(x-29)+' 179 h58 v62 h-58Z',x,181,0,0,Math.sin(time*42)*.11,1.02);
+          }
+        }
+      }
+      if(isRaining){
+        ctx.strokeStyle='rgba(192,225,245,.28)';ctx.lineWidth=.55;ctx.beginPath();
+        for(let i=0;i<62;i++){
+          const y=(time*(170+i%7*33)+i*61)%390-24,x=(i*237)%655-y*.07;
+          ctx.moveTo(x,y);ctx.lineTo(x-1,y+7+i%10);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     function openDialogue(id) {
+      if (portraits[id]) { beginVisit(id); return; }
       if (id === 'vending') { openFirstPerson('vending'); return; }
       if (id === 'cat_alley') { openFirstPerson('cat'); return; }
       if (id === 'incense') { openFirstPerson('incense'); return; }
@@ -4272,6 +4833,7 @@
       if (bwTalk) bwTalk.classList.add('talking');
     }
     function closeDialogue() {
+      leaveVisit();
       dialogueOpen = false;
       activeDialogueId = null;
       document.getElementById('dialogueBox').classList.add('hidden');
@@ -4439,6 +5001,7 @@
     }
 
     function fireBattleProjectile() {
+      if (story.echoEnding === "ring" && battle.hero.comboStep === 3) battle.hero.spiritGauge = Math.min(100, battle.hero.spiritGauge + 12);
       const bh = battle.hero;
       const sx = bh.x + bh.dir * 52, sy = bh.y - 54;
       const bonus = (1 + story.talismans * 0.35) * (1 + story.sealsBroken * 0.12) * (1 + story.yinDebt * 0.25);
@@ -4459,7 +5022,7 @@
     function triggerBaguaParry() {
       const bh = battle.hero; const be = battle.enemy;
       if (bh.parryCd > 0) return;
-      bh.parryTimer = story.yinDebt > 0 ? 0.56 : 0.36;
+      bh.parryTimer = (story.yinDebt > 0 ? 0.56 : 0.36) + (story.echoEnding === "quiet" ? 0.16 : 0);
       bh.parryCd = 0.65;
       battle.baguaEffect = { active: true, x: bh.x, y: bh.y - 52, life: 0.45 };
 
@@ -5542,6 +6105,7 @@
       bagConsumableStock.yang_incense = 3; playerDead = false;
       const _dm = document.getElementById('yangDeathModal'); if (_dm) _dm.classList.add('hidden');
       story.checkedVending = false; story.visitedCourtyard = false; story.metMaiden = false;
+      story.echoStep = 0; story.echoEnding = "";
       story.alleySealFound = false;
       story.sealsBroken = 0; story.bossDefeated = false; story.yinDebt = 0; story.hasPaperClone = false; story.endingShown = false;
       spiritSeals.forEach(s => s.broken = false);
@@ -6957,9 +7521,10 @@
       spiritBlend += (targetSpirit - spiritBlend) * Math.min(1, dt * 6.5);
       if (realmWave.active) { realmWave.r += dt * 1350; if (realmWave.r > 1500) realmWave.active = false; }
 
-      updateYangAndCompanionSystems(dt);
+      if (!visit) updateYangAndCompanionSystems(dt);
       syncRpgDock();
 
+      syncTrail();
       // World-Healing reduces rain wetness after purifying the shrine!
       const effectiveRain = isRaining && currentScene !== 'buddha_hall' && currentScene !== 'house' && !(currentScene === 'courtyard' && story.bossDefeated);
       worldWetness = Math.max(0, Math.min(1, worldWetness + (effectiveRain ? 0.14 : -0.10) * dt));
@@ -6993,7 +7558,8 @@
         }
       }
 
-      if (fpActive) updateFirstPerson(dt);
+      if (visit) updateVisit(dt);
+      else if (fpActive) updateFirstPerson(dt);
       else if (currentScene !== 'battle') updateExplore(dt);
       else updateBattle(dt);
 
@@ -7786,6 +8352,7 @@
         ctx.save();
         if (shakeTime > 0) ctx.translate((Math.random() - 0.5) * shakeMag * 2, (Math.random() - 0.5) * shakeMag * 2);
         if (fpActive) renderFirstPersonVending();
+        else if (visit) paintVisit();
         else renderFirstPersonDialogue(activeDialogueId);
         for (const d of waterDrips) {
           ctx.fillStyle = d.color; ctx.globalAlpha = 0.9;
@@ -7853,6 +8420,7 @@
       }
 
       const isIndoorScene = currentScene === 'buddha_hall' || currentScene === 'house' || currentScene === 'home_house' || currentScene === 'home_shop' || currentScene === 'school_corridor';
+      paintCast();
       const effectiveRain = isRaining && !isIndoorScene && !(currentScene === 'courtyard' && story.bossDefeated);
       if (effectiveRain) {
         ctx.save();
@@ -8339,6 +8907,7 @@
           drawPromptTag(640, 96, '[Q] 阴阳眼', 'rgba(181, 141, 78, 0.9)');
         }
       }
+      if (id==='well'||id==='stele') animateShrine(id);
       const vg = ctx.createLinearGradient(0, 470, 0, 720);
       vg.addColorStop(0, 'rgba(6, 9, 16, 0)');
       vg.addColorStop(1, 'rgba(6, 9, 16, 0.72)');
@@ -8389,7 +8958,7 @@
     }
 
     function renderFirstPersonPortal() {
-      if (imgs.fpPortal) ctx.drawImage(imgs.fpPortal, 0, 0, SCENE.W, SCENE.H);
+      if (imgs.fpPortal) { ctx.drawImage(imgs.fpPortal, 0, 0, SCENE.W, SCENE.H); animateShrine('portal'); }
       if (spiritBlend > 0.05) {
         ctx.fillStyle = `rgba(130, 12, 24, ${(spiritBlend * 0.32).toFixed(2)})`;
         ctx.fillRect(0, 0, SCENE.W, SCENE.H);
@@ -12004,6 +12573,7 @@
       if (imgs.buddhaBg && imgs.buddhaNormal) glRenderer.uploadPair('buddha_hall', imgs.buddhaBg, imgs.buddhaNormal);
       if (imgs.houseBg && imgs.houseNormal) glRenderer.uploadPair('house', imgs.houseBg, imgs.houseNormal);
       applyUiLang();
+      prepareVisit();
       requestAnimationFrame(loop);
     });
   </script>
