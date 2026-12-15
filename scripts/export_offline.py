@@ -10,7 +10,8 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 MIME = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
         ".webp": "image/webp", ".wav": "audio/wav"}
 REF = re.compile(rb"""(?P<q>["'`])\./assets/(?P<name>(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.(?:jpe?g|png|webp|wav))(?P=q)""")
-OUT = "Yinwu-Chronicles-Four-Phases"
+OUT = "Yinwu-Chronicles-River-Glyphs"
+SCRIPT = b'<script src="./three/yinwu-street.js" vite-ignore></script>'
 
 def asset_bytes(root, name):
     local = root / name
@@ -29,7 +30,15 @@ def main(root, out):
         name = m["name"].decode("ascii")
         media = MIME[Path(name).suffix].encode("ascii")
         return m["q"] + b"data:" + media + b";base64," + b64encode(assets[name]) + m["q"]
-    compiled = REF.sub(inline, src)
+    runtime = root / ("public/three" if (root / "public/three").is_dir() else "three")
+    js = asset_bytes(runtime, "yinwu-street.js")
+    license_text = asset_bytes(runtime, "LICENSE.three.txt")
+    if src.count(SCRIPT) != 1:
+        raise ValueError("3D local runtime tag missing")
+    compiled = REF.sub(inline, src).replace(
+        SCRIPT, b"<script>\n/* " + license_text + b" */\n"
+        + re.sub(rb"</script", rb"<\\/script", js, flags=re.I) + b"\n</script>"
+    )
     assert not REF.search(compiled)
     out.mkdir(parents=True, exist_ok=True)
     standalone = out / "standalone_playable.html"
@@ -42,15 +51,25 @@ def main(root, out):
             item.external_attr = 0o644 << 16
             z.writestr(item, data)
         write("index.html", src)
+        write("three/yinwu-street.js", js)
+        write("three/LICENSE.three.txt", license_text)
+        for name in ("package.json", "tsconfig.json", "vite.config.ts", "metadata.json", "TEXTURE-BRIEF.md", "STREET-ART-NOTES.md", "scripts/build-street3d.mjs", "scripts/test-glyphs.cjs"):
+            if (root / name).is_file():
+                write(name, (root / name).read_bytes())
+        for module in sorted((root / "src").rglob("*")):
+            if module.is_file() and module.suffix in {".js", ".ts", ".mjs"}:
+                write(module.relative_to(root).as_posix(), module.read_bytes())
         write("standalone_playable.html", compiled)
         write("scripts/export_offline.py", Path(__file__).read_bytes())
-        portable = """# 子时水巷：阴雾志异 · 四阶段版
+        portable = """# 子时水巷：阴雾志异 · 水纹开扉版
 
 双击 standalone_playable.html 用 Chrome / Edge 离线试玩。开发时用 index.html + assets/，
 在解压目录运行 python3 -m http.server 8000，然后打开 http://localhost:8000。
 用 python3 scripts/export_offline.py --out builds 从当前源重建试玩包。
 
-WASD 移动，E 互动，Q 阴阳眼。佛堂 1–4 切换世界阶段；F10 打开不写入存档的开发预览。
+在大街点「3D 大街」切换立体场景，点「旋转看街」查看模型。只改大街、古寺外观与运河；其他区域继续使用原画。\nWASD 移动，E 互动，Q 阴阳眼。佛堂 1–4 切换世界阶段；F10 打开不写入存档的开发预览。
+新档往大街南边的码头走。留意水边与桥头石刻，用 Q 阴阳眼记纹样，再到古寺内院操作香炉旁的机关。此关可选，不加剧情或消耗道具。
+特写中 Esc 返回街景；按画面提示操作。
 更换浏览器、预览地址或离线文件路径前，请保留原档；这个代码 ZIP 不是游戏存档的备份。
 """
         write("README.md", portable.encode())
