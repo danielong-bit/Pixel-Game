@@ -1,9 +1,13 @@
-# 子时水巷：阴雾志异 · 统一版
+# 子时水巷：阴雾志异 · 四阶段版
 
-本仓库的游戏入口是 `index.html`，102 项素材由 Vite 从 `public/assets/` 提供。用 `npm install`、`npm run dev` 启动，或 `npm run build` 构建。
+从仓库根目录执行 `npm install` 和 `npm run dev`，或用 `npm run build` 构建 Vite 版。编辑入口是 `index.html`，素材由 `public/assets/` 提供。继续开发 AI Studio 项目时，从正确的 GitHub 项目 **Pull**；不要用旧 ZIP 覆盖当前工程。
 
-直接试玩可下载 [离线版 HTML](standalone_playable.html)，或下载 [完整统一版 ZIP](Yinwu-Chronicles-Unified.zip)。ZIP 内的允许编辑源为 `index.html` + `assets/`，无需 npm；该目录结构与本仓库的 Vite 布局不同，别把两套路径混用。
+**试玩：** WASD 移动、E 互动、Q 阴阳眼、H 指路。在佛堂可按 1–4 切换世界阶段，返回大街和古寺其他区域时保留当前阶段。F10 或「设置 → 开发者模式」可以直接预览阶段和地点，退出后回到正常进度。井影战里 J 出符、Q 护灯。
 
-[合并取舍](MERGE-MATRIX.md) · [AI Studio 继续开发说明](AI_STUDIO_PROMPT.md)
+**四阶段：** 晴和 → 阴雾 → 藤影 → 空镇。大街的新居民始终不攻击，也不是任务或战斗的前置条件。
 
-键鼠：WASD 走路，H 只指路，靠近按 E 互动。井影战里 J 出符、Q 护灯；平时 Q 开阴阳眼。两条结局均可刷新后重访青栀。旧版 ZIP 留档，不是当前游戏入口。
+**离线：** `python3 scripts/export_offline.py --out builds` 从当前源生成单文件试玩版与可编辑 ZIP。ZIP 中素材在与 HTML 同级的 `assets/`，解压后可用 `python3 -m http.server 8000`。此前的 `Yinwu-Chronicles-Unified.zip` 是历史版本，不是四阶段包。
+
+**存档：** 本版首次读取旧版浏览器存档后写入独立存档。旧标签页再保存，不会覆盖新版本的存档。代码 ZIP 不包含浏览器存档；不同地址或浏览器仍各自有独立进度。
+
+[统一版合并记录](MERGE-MATRIX.md) · [AI Studio 继续开发说明](AI_STUDIO_PROMPT.md)

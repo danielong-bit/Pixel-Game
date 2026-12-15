@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Export a standalone HTML and editable ZIP from the active game, no dependencies."""
+from argparse import ArgumentParser
+from base64 import b64encode
+from hashlib import sha256
+from pathlib import Path
+import re
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+MIME = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
+        ".webp": "image/webp", ".wav": "audio/wav"}
+REF = re.compile(rb"""(?P<q>["'`])\./assets/(?P<name>(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.(?:jpe?g|png|webp|wav))(?P=q)""")
+OUT = "Yinwu-Chronicles-Four-Phases"
+
+def asset_bytes(root, name):
+    local = root / name
+    if not local.resolve().is_relative_to(root.resolve()) or not local.is_file():
+        raise ValueError(f"Missing or invalid asset: {name}")
+    return local.read_bytes()
+
+def main(root, out):
+    src = (root / "index.html").read_bytes()
+    asset_dir = root / ("public/assets" if (root / "public/assets").is_dir() else "assets")
+    names = sorted({m["name"].decode("ascii") for m in REF.finditer(src)})
+    if not names or b";base64," in src:
+        raise ValueError("Expected editable source with external assets.")
+    assets = {name: asset_bytes(asset_dir, name) for name in names}
+    def inline(m):
+        name = m["name"].decode("ascii")
+        media = MIME[Path(name).suffix].encode("ascii")
+        return m["q"] + b"data:" + media + b";base64," + b64encode(assets[name]) + m["q"]
+    compiled = REF.sub(inline, src)
+    assert not REF.search(compiled)
+    out.mkdir(parents=True, exist_ok=True)
+    standalone = out / "standalone_playable.html"
+    standalone.write_bytes(compiled)
+    zip_path = out / f"{OUT}.zip"
+    with ZipFile(zip_path, "w", compression=ZIP_DEFLATED, compresslevel=6) as z:
+        def write(name, data):
+            item = ZipInfo(name, (2026, 1, 1, 0, 0, 0))
+            item.compress_type = ZIP_DEFLATED
+            item.external_attr = 0o644 << 16
+            z.writestr(item, data)
+        write("index.html", src)
+        write("standalone_playable.html", compiled)
+        write("scripts/export_offline.py", Path(__file__).read_bytes())
+        portable = """# 子时水巷：阴雾志异 · 四阶段版
+
+双击 standalone_playable.html 用 Chrome / Edge 离线试玩。开发时用 index.html + assets/，
+在解压目录运行 python3 -m http.server 8000，然后打开 http://localhost:8000。
+用 python3 scripts/export_offline.py --out builds 从当前源重建试玩包。
+
+WASD 移动，E 互动，Q 阴阳眼。佛堂 1–4 切换世界阶段；F10 打开不写入存档的开发预览。
+更换浏览器、预览地址或离线文件路径前，请保留原档；这个代码 ZIP 不是游戏存档的备份。
+"""
+        write("README.md", portable.encode())
+        if (root / "AI_STUDIO_PROMPT.md").is_file():
+            write("AI_STUDIO_PROMPT.md", (root / "AI_STUDIO_PROMPT.md").read_bytes())
+        for name, data in assets.items():
+            write("assets/" + name, data)
+    for path in (standalone, zip_path):
+        print(path, path.stat().st_size, sha256(path.read_bytes()).hexdigest())
+    with ZipFile(zip_path) as z:
+        assert z.testzip() is None
+    print(f"Verified {len(assets)} referenced assets")
+
+if __name__ == "__main__":
+    ap = ArgumentParser(description=__doc__)
+    ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
+    ap.add_argument("--out", type=Path, default=Path("builds"))
+    args = ap.parse_args()
+    main(args.root, args.out)
