@@ -99,17 +99,30 @@
     .sg-choice:hover { background: #1e2d48; border-color: #f3cc7a; }
     .sg-choice.debt { border-color: #b91c1c; background: #260b10; color: #fecaca; }
     .sg-choice.debt:hover { background: #3f1119; border-color: #f87171; }
-    #transitionOverlay {
-      position: absolute; inset: 0; z-index: 50;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      background: radial-gradient(circle, rgba(13, 42, 48, 0.94) 0%, rgba(4, 5, 10, 0.99) 82%);
-      opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+    /* Passing through a place, not through a loading screen. */
+    #sceneMemory {
+      position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
+      image-rendering:pixelated; visibility:hidden; opacity:0; z-index:1;
     }
-    #transitionOverlay.blood {
-      background: radial-gradient(circle, rgba(78, 12, 18, 0.94) 0%, rgba(4, 4, 9, 0.99) 82%);
+    #sceneMemory.carrying {visibility:visible;opacity:1}
+    #transitionOverlay {position:absolute; inset:0; z-index:55; pointer-events:none}
+    #transitionOverlay.show {pointer-events:auto}
+    #transTitle {
+      --place-ink:#f3c982;
+      position:absolute; top:18%; left:50%; transform:translateX(-50%); opacity:0;
+      display:flex; align-items:center; gap:.9em; width:max-content; max-width:94%;
+      color:#fff2d4; text-shadow:0 1px 2px #060911,0 0 .4em #090c15;
+      background:linear-gradient(90deg,transparent,#09101cc4 22% 78%,transparent);
+      padding:.28em 1.5em .34em; font:600 clamp(14px,1.6cqw,26px)/1.55 "Noto Serif CJK SC","Songti SC",SimSun,serif;
+      letter-spacing:.24em; white-space:nowrap; pointer-events:none;
     }
-    #transitionOverlay.show { opacity: 1; pointer-events: auto; }
-  
+    #transitionOverlay.blood #transTitle {--place-ink:#ed8b6b}
+    #transTitle::before,#transTitle::after {
+      content:""; height:1px; width:2.8em;
+      background:linear-gradient(90deg,transparent,var(--place-ink));
+    }
+    #transTitle::after {transform:scaleX(-1)}
+
     /* Minimalist Folklore Left-Side Reactive Bust Portrait HUD (Zero Overlap, No MOBA Bar) */
     #heroHudLeft {
       position: absolute;
@@ -1174,6 +1187,20 @@
     }
   </style>
 <style>#viewport { container-type: inline-size; }
+/* Canvas detail views own input. Suppress the world controls, including
+   #heroHudLeft's !important display override, while keeping sight available. */
+#street3DBar[hidden], #street3DBar [hidden]{display:none!important}
+#viewport:is(.atObject,.choosingDoor) :is(#heroHudLeft,#bottomLeftMenu,#bottomHudCenter,#debuffBar,#minimapWrap,#templeStageBar,#street3DBar,#echoTrail),
+#viewport:is(.atObject,.choosingDoor) #skillBarRight > :not(#btnSkillQ){display:none!important}
+#viewport:is(.atObject,.choosingDoor) #skillBarRight{top:12px;transform:none}
+#viewport.atObject #fpHud{z-index:32;outline:none}
+#btnExitFP{min-height:38px;min-width:76px;background:#0b1523e8;letter-spacing:.07em}
+#viewport:is(.atObject,.choosingDoor) :is(#btnExitFP,#btnSkillQ,#dlgChoices button):focus-visible{
+  outline:2px solid #ffe0a1;outline-offset:3px
+}
+#dlgChoices [data-doorway]::after{content:" [E]";padding-inline-start:.55em;color:#ffe2a4;font-family:monospace}
+#dlgChoices:has(:focus-visible) [data-doorway]:not(:focus-visible)::after{visibility:hidden}
+#dlgSpeaker[tabindex="-1"]:focus,#gameCanvas[tabindex="-1"]:focus{outline:none}
 #viewport.visiting > :not(canvas, #visitUI) {visibility:hidden!important;pointer-events:none!important}
 #visitUI, #echoTrail {font-family:"Noto Serif CJK SC","Songti SC",SimSun,serif;color:#fff4d9}
 #visitUI[hidden],#echoTrail[hidden]{display:none}
@@ -1212,12 +1239,83 @@
 #visitUI button:focus-visible{outline:2px solid #ffe4ac;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#visitUI button{transition:none}#visitUI .hot{animation:none}}
 @keyframes signal{50%{transform:translate(-50%,-50%) scale(.83);opacity:.6}}
-</style></head>
+</style><style>
+    #street3DBar{position:absolute;z-index:11;left:50%;bottom:95px;transform:translateX(-50%);display:flex;align-items:center;gap:5px;pointer-events:none}
+    #street3DBar button{pointer-events:auto;min-height:31px;padding:4px 10px;border-radius:6px;border:1px solid #aa8c52;background:#101522ee;color:#ffe3ae;font-size:12px;font-weight:800;touch-action:manipulation}
+    #street3DBar button:hover,#street3DBar button:focus-visible{background:#2b352e;outline:2px solid #f7ce7b;outline-offset:2px}
+    #street3DBar button[aria-pressed=true]{background:#22403a;border-color:#87bca5;color:#d3f8dd}
+    #street3DStatus{font:11px system-ui;color:#e3c99b;background:#101522e8;border-radius:4px;padding:4px 7px}
+    #viewport.dev-preview #street3DBar{bottom:96px}
+    #streetOrbitDialog{width:min(1060px,96vw);max-height:95dvh;color:#ecdcc0;background:#111820;border:1px solid #887247;border-radius:12px;padding:0;overflow:auto}
+    #streetOrbitDialog::backdrop{background:#080b13df}
+    #streetOrbitDialog header,#streetOrbitDialog footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;font:14px system-ui}
+    #streetOrbitDialog strong{font-size:18px;color:#fae2b7}
+    #streetOrbitCanvas{width:100%;display:block;aspect-ratio:16/9;cursor:grab;touch-action:none;background:#121924}
+    #streetOrbitCanvas:active{cursor:grabbing}
+    #streetOrbitDialog button{border:1px solid #887247;border-radius:5px;padding:5px 10px;min-height:34px;background:#252b33;color:#fff1d0;cursor:pointer}
+    #streetOrbitDialog button:focus-visible{outline:2px solid #fae2b7;outline-offset:2px}
+    #streetOrbitDialog footer div{display:flex;gap:7px}
+    @media(max-width:680px){
+      #street3DBar,#viewport.dev-preview #street3DBar{bottom:75px}
+      #street3DStatus{display:none}
+      #streetOrbitDialog footer{flex-wrap:wrap;gap:8px}
+    }
+</style>
+<style>
+  #lotusSign, #lotusNotes {position:absolute;font:600 clamp(12px,1.07cqw,17px)/1.5 "Noto Serif CJK SC","Songti SC",SimSun,serif;color:#ffedc7}
+  #lotusSign[hidden],#lotusNotes[hidden],#lotusPaper[hidden],
+  #viewport:is(.atObject,.choosingDoor,.visiting) :is(#lotusSign,#lotusNotes){display:none!important}
+  #lotusSign,#lotusNote{cursor:pointer;touch-action:manipulation;white-space:nowrap}
+  #lotusSign{z-index:10;transform:translate(-50%,-50%);padding:.42em .78em;letter-spacing:.055em;
+    background:linear-gradient(#153b39,#0c2526);border:1px solid #b79056;
+    box-shadow:0 0 0 2px #0d1618,0 4px 7px #051316c9,inset 0 0 0 2px #102024}
+  #lotusSign:before{content:"";position:absolute;left:11%;right:11%;height:.68em;bottom:calc(100% + 2px);
+    border-inline:2px solid #c29a66;box-shadow:inset 2px 0 #382f24,inset -2px 0 #382f24}
+  #lotusSign b{color:#94ecdf;margin-right:.25em}
+  #lotusNotes{z-index:19;top:132px;right:12px;text-align:right;pointer-events:none}
+  #lotusNote{pointer-events:auto;display:inline-flex;align-items:center;gap:.55em;border:1px solid #877650;
+    background:#0b1a21ed;padding:.36em .75em;border-radius:3px;box-shadow:0 3px 8px #0006;letter-spacing:.06em}
+  #lotusNote kbd{font:600 .9em/1.4 monospace;color:#a3ece1;border:1px solid #60908770;padding-inline:.33em}
+  #lotusNote[aria-expanded=true],#lotusNote:hover,#lotusSign:hover{border-color:#f7d793;color:#fffbd9;background:#1b403f}
+  #lotusNote:focus-visible,#lotusSign:focus-visible{outline:2px solid #ffeca2;outline-offset:3px}
+  #lotusPaper{margin:.32em 0 0 auto;width:15em;text-align:center;
+    background:linear-gradient(120deg,#152e33f7,#0a1620f7);border:1px solid #a88956;
+    padding:.58em .65em .68em;box-shadow:0 6px 20px #0008,inset 0 0 0 3px #071721}
+  @container (max-width:1270px) { #lotusPaper{margin-right:64px} }
+  @container (max-width:930px) { #lotusNotes{right:76px} #lotusPaper{margin-right:0} }
+  #lotusInk{display:block;width:10em;height:auto;margin:0 auto .32em}
+  #lotusHint{display:block;color:#f1dbb3;line-height:1.55;text-wrap:balance}
+</style>
+</head>
 <body>
   <div id="stage-wrap">
     <div id="viewport">
       <canvas id="glCanvas" width="1280" height="720"></canvas>
+      <button id="lotusSign" type="button" hidden><b aria-hidden="true">↙</b><span></span></button>
+      <div id="lotusNotes" hidden>
+        <button type="button" id="lotusNote" aria-controls="lotusPaper" aria-expanded="false" aria-keyshortcuts="N"><span></span><kbd>N</kbd></button>
+        <div id="lotusPaper" hidden role="status" aria-atomic="true">
+          <canvas id="lotusInk" width="288" height="88" role="img"></canvas>
+          <span id="lotusHint"></span>
+        </div>
+      </div>
+      <div id="street3DBar" aria-label="大街画面">
+        <span id="street3DStatus" aria-hidden="true">大街 · 原画</span>
+        <button id="btnStreet3D" type="button" aria-pressed="false" title="切换真实 3D 场景与原画">3D 大街</button>
+        <button id="btnStreetOrbit" type="button" title="旋转看屋顶、台阶和河面">旋转看街</button>
+      </div>
+      <dialog id="streetOrbitDialog" aria-labelledby="streetOrbitTitle">
+        <header><div><strong id="streetOrbitTitle">阴雾镇 · 立体街景</strong><div>转动视角，看屋檐下的灯和河面倒影。</div></div><button type="button" id="btnStreetOrbitClose">回到游戏 · Esc</button></header>
+        <canvas id="streetOrbitCanvas" width="1280" height="720" aria-label="可旋转立体街景"></canvas>
+        <footer><span>拖动旋转 · 滚轮缩放</span><div>
+          <button id="btnStreetRotateLeft" aria-label="向左旋转">↶</button><button id="btnStreetRotateRight" aria-label="向右旋转">↷</button>
+          <button id="btnStreetFit" aria-label="看整个大街模型">全景</button>
+          <button id="btnStreetZoomOut" aria-label="缩小">−</button><button id="btnStreetZoomIn" aria-label="放大">＋</button>
+        </div></footer>
+      </dialog>
+
       <canvas id="gameCanvas" width="1280" height="720"></canvas>
+      <canvas id="sceneMemory" width="1280" height="720" aria-hidden="true"></canvas>
       <!-- Live Performance Telemetry Overlay (toggled in Settings) -->
       <div id="perfOverlay" class="hidden">
         <div>FPS: <b id="perfFps">--</b> | Total: <span id="perfMs">--</span>ms (U:<span id="perfUpdMs">--</span> R:<span id="perfRenMs">--</span>)</div>
@@ -1611,16 +1709,16 @@
       </div>
 
       <!-- Crisp Beveled Dialogue Panel (Zero AI Subtitle Tags!) -->
-      <div id="dialogueBox" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 w-[min(90%,740px)] sg-frame p-3.5 z-30">
+      <div id="dialogueBox" role="dialog" aria-labelledby="dlgSpeaker" aria-describedby="dlgText" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 w-[min(90%,740px)] sg-frame p-3.5 z-30">
         <div class="flex items-start gap-3.5">
           <div class="w-14 h-14 bg-[#070b14] border-2 border-[#8a6c3b] flex items-center justify-center shrink-0 overflow-hidden">
             <img id="dlgPortrait" src="" alt="" class="w-12 h-12 object-contain" style="image-rendering: pixelated;" />
           </div>
           <div class="flex-1 min-w-0">
             <div class="mb-1">
-              <span id="dlgSpeaker" class="font-horror text-sm font-bold text-amber-200 tracking-wide"></span>
+              <span id="dlgSpeaker" tabindex="-1" class="font-horror text-sm font-bold text-amber-200 tracking-wide"></span>
             </div>
-            <p id="dlgText" class="font-horror text-[13px] leading-relaxed text-slate-100 min-h-[38px]"></p>
+            <p id="dlgText" aria-live="polite" class="font-horror text-[13px] leading-relaxed text-slate-100 min-h-[38px]"></p>
             <div id="dlgChoices" class="mt-2.5 flex flex-wrap items-center gap-2"></div>
           </div>
         </div>
@@ -1638,11 +1736,8 @@
         </div>
       </div>
 
-      <!-- Scene Transition Seal (Chinese Title Only — Zero AI English Subtitle!) -->
       <div id="transitionOverlay">
-        <div class="px-7 py-2.5 border-2 border-[#c9a66b] bg-[#0b1322]/90 shadow-[0_0_32px_rgba(0,0,0,0.85)]">
-          <span id="transTitle" class="font-horror text-2xl font-black tracking-[0.3em] text-amber-200">子 时 水 巷</span>
-        </div>
+        <span id="transTitle" role="status" aria-live="polite" aria-atomic="true"></span>
       </div>
 
       <!-- 4-Stage Temple Interior Debug Switcher (Visible ONLY in buddha_hall) -->
@@ -1655,9 +1750,9 @@
       </div>
 
       <!-- Minimal First-Person Overlay (Just a crisp ESC Back Button — Zero Instruction Banners!) -->
-      <div id="fpHud" class="hidden absolute inset-0 pointer-events-none z-25">
-        <button id="btnExitFP" class="absolute top-3 left-3 sg-choice pointer-events-auto flex items-center gap-1.5">
-          <span class="font-pixel text-[10px] text-amber-300">ESC</span> ↩
+      <div id="fpHud" tabindex="-1" role="group" class="hidden absolute inset-0 pointer-events-none z-25">
+        <button id="btnExitFP" type="button" aria-keyshortcuts="Escape" class="absolute top-3 left-3 sg-choice pointer-events-auto flex items-center gap-1.5">
+          <span class="font-pixel text-[10px] text-amber-300">Esc</span> <span id="fpExitText">返回</span>
         </button>
       </div>
 
@@ -1666,11 +1761,13 @@
     </div>
   </div>
 
+  <script src="./three/yinwu-street.js" vite-ignore></script>
   <script>
     // =========================================================================
     // 1. ASSET REGISTRY (3 Normal-Mapped Maps + 24f Exorcist + Paper Clone!)
     // =========================================================================
     const ASSETS = {
+      residentsRef: "./assets/yinwu_residents.png",
       alleyBg: "./assets/map_alley.jpg",
       alleyNormal: "./assets/map_alley_normal.jpg",
       alleyDepth: "./assets/map_alley_depth.jpg",
@@ -3204,6 +3301,9 @@
       const path=canalPath(x,y);
       explorer.clickTarget = path.length ? {x,y,interactId:entity?.id,riverPoints:path} : null;
     }
+    // [E] markers lift above the character and slide clear of HUD rails.
+    // Use the actual painted bounds, in world coordinates, for the same action.
+    const canalPromptBounds = new Map();
     function canalClick(x,y,list) {
       const inTown = currentScene==='street';
       if (!inTown && currentScene!=='pier' && currentScene!=='graveyard') return false;
@@ -3213,12 +3313,24 @@
       const near=getNearestInteractable()?.id;
       for (const e of list) {
         if (inTown && e.id!=='street_to_pier') continue;
+        if (e===lotusPavilion && Math.hypot(x-e.lampX,y-e.lampY-20)<24) {
+          canalWalkTo(e.x,e.y,e); return true;
+        }
+        const tag=canalPromptBounds.get(e.id);
+        if (tag && x>=tag.x-3 && x<=tag.x+tag.w+3 && y>=tag.y-3 && y<=tag.y+tag.h+3) {
+          canalWalkTo(e.x,e.y,e);
+          return true;
+        }
         let d=Math.hypot(x-e.x,y-e.y+16);
-        if (e.type==='portal' || near===e.id) {
+        if (!tag && (e.type==='portal' || near===e.id)) {
           const dx=Math.abs(x-e.x),dy=Math.abs(y-e.y+65);
           if (dx<82 && dy<20) d=Math.min(d,Math.hypot(dx*.65,dy));
         }
         if (d<64 && d<distance) { hit=e; distance=d; }
+      }
+      if (!hit && currentScene==='pier' && pierLotusHit(x,y)) {
+        if (pierLotusReady()) canalWalkTo(pierLotus.stepX,pierLotus.stepY);
+        return true;
       }
       if (hit) canalWalkTo(hit.x,hit.y,hit);
       else if (inTown) return false;
@@ -3232,12 +3344,26 @@
         explorer.clickTarget=null; explorer.vx=explorer.vy=0;
         openDialogue(target.interactId); return [0,0];
       }
+      let bend=false;
       while(path.length && Math.hypot(path[0][0]-explorer.x,path[0][1]-explorer.y)<=11) {
-        path.shift();
-        explorer.vx=explorer.vy=0;
+        // Don't cut the inside corner at the bottom of the ferry steps.
+        if(path.length>1 && Math.hypot(path[0][0]-explorer.x,path[0][1]-explorer.y)>2 &&
+          !canalStraight([explorer.x,explorer.y],path[1])) break;
+        path.shift(); bend=true;
       }
-      if(!path.length) {explorer.clickTarget=null;return [0,0];}
-      return [path[0][0]-explorer.x,(path[0][1]-explorer.y)/.84];
+      if(!path.length) {
+        explorer.vx=explorer.vy=0;
+        explorer.clickTarget=null;return [0,0];
+      }
+      const dx=path[0][0]-explorer.x, dy=(path[0][1]-explorer.y)/.84;
+      if(bend){
+        // Preserve only forward momentum on the next segment. A gently
+        // curved arch must not restart the walk at every pathfinding knot.
+        const along=Math.max(0,(explorer.vx*dx+explorer.vy*dy/.84)/(dx*dx+dy*dy));
+        explorer.vx=dx*along;
+        explorer.vy=dy*along*.84;
+      }
+      return [dx,dy];
     }
 
 
@@ -3359,6 +3485,9 @@
     const imgs = {};
     const keys = {};
     let currentScene = 'street'; // Starts on wide 2048px ① 主要大街!
+    // Per-visit doorway identity, not story progress; no saved-game schema change.
+    let houseEntryScene = 'school_hall';
+    let paperEntryScene = 'home_front';
     let devPreview = null;
     function getDevStageOverride() { return devPreview?.stage ?? null; }
     let isTransitioning = false;
@@ -3765,7 +3894,7 @@
       const bC = document.getElementById('btnSkillC');
       const cdC = document.getElementById('cdSkillC');
       const curPet = typeof getActivePet === 'function' ? getActivePet() : { skillType: 'active', skillName: '灵视', name: '阿柑' };
-      const isPassivePet = currentScene !== 'battle' && curPet && curPet.skillType !== 'active';
+      const isPassivePet = currentScene !== 'battle' && curPet && curPet.skillType !== 'active' && !lotusSightScene();
       if (bQ) {
         bQ.classList.toggle('skill-passive', isPassivePet);
         bQ.classList.toggle('active', (!isPassivePet && spiritMode) || currentScene === 'battle');
@@ -3773,6 +3902,10 @@
           if (keyQ) keyQ.textContent = 'Q';
           if (lblQ) lblQ.textContent = '弹反';
           bQ.title = '[Q] 八卦弹反';
+        } else if (lotusSightScene()) {
+          if (keyQ) keyQ.textContent = 'Q';
+          if (lblQ) lblQ.textContent = L('阴阳眼','Sight');
+          bQ.title = L('[Q] 阴阳眼：照见隐藏纹样','[Q] Spirit Vision: reveal hidden markings');
         } else if (isPassivePet) {
           if (keyQ) keyQ.textContent = '被动';
           if (lblQ) lblQ.textContent = curPet.skillName;
@@ -4267,7 +4400,10 @@
       catBlinkDur: 0,
       lastMouseX: 0, lastMouseY: 0,
       // First-Person Incense Lighting state
-      incensePlanted: [], // array of { x, y }
+      incensePlanted: [], // {x,y,slot} stays session-only, like the original three sticks
+      // Position is local to this viewing. Only confirmed clues / success are saved.
+      lotusPanel:false, lotusTurns:[1,0,0], lotusFocus:0, lotusTurnAt:[-1,-1,-1], lotusOpenAt:-1,
+      ashFocus: 0, ashTurns: [3, 2, 1], ashTurnAt: [-1,-1,-1], ashBloomAt: -1,
       draggingIncense: false,
       incenseDragX: 1100, incenseDragY: 585,
       // First-Person Portal Door state
@@ -4281,6 +4417,7 @@
       teaLevel: 0,
       teaPourAnim: 0,
       teaDrinkAnim: 0,
+      teaHold: null, teaFrom: null, teaReturn: 0,
       draggingTeapot: false,
       teapotDragX: 935, teapotDragY: 515
     };
@@ -4301,9 +4438,69 @@
       echoStep: 0, echoEnding: "",
       alleySealFound: false, paperShopCrafted: false, houseAltarClaimed: false,
       pierCoinClaimed: false, graveyardTalismanClaimed: false, paperShopClaimed: false, pendingBridgeChest: false,
-      endingShown: false
+      endingShown: false,
+      lotusMarks: 0
     };
     const story = { ...storyDefaults };
+
+    // Optional River Glyphs travels with the existing save version. The two
+    // discoveries and the completed shortcut are independent of story/loot.
+    const LOTUS_BITS = Object.freeze({ pier:1, stone:2 });
+    const LOTUS_ORDER = Object.freeze([0,1,2]);
+    const lotusRead = value => [0,1,2,3,7].includes(value) ? value : 0;
+    function lotusFound(id) {
+      return Object.hasOwn(LOTUS_BITS,id) && !!(story.lotusMarks & LOTUS_BITS[id]);
+    }
+    function lotusSightScene() { return currentScene==='pier' || currentScene==='graveyard' || currentScene==='inner_courtyard'; }
+    function lotusCanSolve() { return (story.lotusMarks & 3) === 3; }
+    function lotusSolved() { return story.lotusMarks === 7; }
+    function lotusObserve(id) {
+      if (!Object.hasOwn(LOTUS_BITS,id) || lotusFound(id) ||
+          currentScene !== (id === 'pier' ? 'pier' : 'graveyard') ||
+          !spiritMode || fpActive || isTransitioning || worldMapOpen || activeRpgPanel || dialogueOpen || playerDead) return false;
+      story.lotusMarks |= LOTUS_BITS[id];
+      sound.tone('sine',id==='pier'?440:523, id==='pier'?440:523,.22,.04);
+      sound.tone('sine',id==='pier'?659:784, id==='pier'?659:784,.42,.032,.13);
+      showToast(id==='pier' ? L('已记下水面的纹样。','The water marks are in your notes.')
+        : L('已记下石刻的纹样。','The carving is in your notes.'));
+      saveGameState();
+      return true;
+    }
+    function lotusSolve(positions) {
+      if (!lotusCanSolve() || lotusSolved() || currentScene !== 'inner_courtyard' ||
+          !fpActive || fpMode !== 'incense' || isTransitioning || playerDead ||
+          !Array.isArray(positions) || positions.length !== LOTUS_ORDER.length ||
+          LOTUS_ORDER.some((n,i)=>positions[i]!==n)) return false;
+      story.lotusMarks = 7;
+      sound.tone('sine',392,392,.3,.045);
+      sound.tone('sine',587,587,.4,.043,.12);
+      sound.tone('sine',784,784,.58,.038,.27);
+      saveGameState();
+      return true;
+    }
+    // One glyph alphabet for the reflection, carved stone, note and dials.
+    // Silhouettes remain legible without color and are sized in game pixels.
+    function lotusGlyph(g,x,y,index,size,color='#fbe1a1') {
+      if (index!==0 && index!==1 && index!==2) return;
+      g.save();
+      g.translate(x,y);
+      g.scale(size/24,size/24);
+      g.strokeStyle=g.fillStyle=color;
+      g.lineWidth=2.2; g.lineCap='round'; g.lineJoin='round';
+      g.beginPath();
+      if(index===0) {
+        g.moveTo(-9,-3);g.quadraticCurveTo(-5,-7,0,-3);g.quadraticCurveTo(4,1,9,-3);
+        g.moveTo(-9,4);g.quadraticCurveTo(-5,0,0,4);g.quadraticCurveTo(4,8,9,4);
+        g.stroke();
+      } else if(index===1) {
+        g.moveTo(5,-9);g.bezierCurveTo(-12,-11,-13,12,5,9);
+        g.bezierCurveTo(-4,7,-4,-7,5,-9);g.closePath();g.fill();
+      } else {
+        g.moveTo(0,-10);g.lineTo(8,0);g.lineTo(0,10);g.lineTo(-8,0);g.closePath();g.stroke();
+        g.fillRect(-1.1,-1.1,2.2,2.2);
+      }
+      g.restore();
+    }
 
     // Animated Spirit Fish inside the Vending Machine Aquarium! (Creative Reward!)
     const aquariumFish = [
@@ -4457,6 +4654,7 @@
         if (typeof initial === 'boolean' && typeof value === 'boolean') story[key] = value;
         if (typeof initial === 'number' && Number.isSafeInteger(value) && value >= 0) story[key] = value;
       }
+      story.lotusMarks = lotusRead(saved.lotusMarks);
       // Same one-time drawer reward; prior Echo builds called it paperShopCrafted.
       story.paperShopCrafted = story.paperShopClaimed = story.paperShopClaimed || story.paperShopCrafted;
       // An ending owns its perk. Never infer a choice from a completed step alone.
@@ -4790,6 +4988,39 @@
       { id: 'house_altar',          type: 'facility', name: '红绳镇魂案台 (调查手记)',  x: 755, y: 495, radius: 96 },
       { id: 'house_to_school_hall', type: 'portal',   name: '封锁铁门 →【③ 古镇学校】', x: 1055, y: 515, radius: 94 }
     ];
+    const houseFromStreetEntities = houseEntities.map(e => e.id === 'house_to_school_hall'
+      ? {...e,name:'木门 · 回主要大街'} : e);
+
+
+    // Twin lanterns mark the *unused* lower moon gate and the ferry pavilion.
+    // Append only after solving; the western moon gate and all quest IDs stay intact.
+    const lotusMoonGate = {id:'inner_to_pier', type:'portal', lotus:true, x:1108, y:650, radius:130, lampX:1168, lampY:582,
+      get name(){return L('莲门 · 去码头','Lotus gate · Pier');}};
+    const lotusPavilion = {id:'pier_to_inner', type:'portal', lotus:true, x:1012, y:482, radius:54, lampX:1056, lampY:398,
+      get name(){return L('水亭 · 回内院','Pavilion · Temple');}};
+    const innerWithLotus = [...innerCourtyardEntities, lotusMoonGate];
+    const pierWithLotus = [...pierEntities, lotusPavilion];
+
+    function takeLotusPassage(id) {
+      // Re-check at interaction time: a hidden marker or stale click can't unlock it.
+      if (!lotusSolved() || worldMapOpen || activeRpgPanel || devModeOpen || playerDead ||
+          fpActive || dialogueOpen || isTransitioning || getNearestInteractable()?.id!==id) return;
+      const outbound = id===lotusMoonGate.id;
+      const dest = SCENE_META[outbound ? 'pier' : 'inner_courtyard'];
+      transitionToScene(dest.id, dest.title, dest.sub, false, () => {
+        // Clear the reverse trigger. These are on the painted boards between
+        // the posts and on the flagstones just inside the lower moon gate.
+        explorer.x = 945;
+        explorer.y = outbound ? 478 : 586;
+        explorer.facing4 = outbound ? 'left' : 'up_left';
+        explorer.dir = -1;
+      });
+    }
+
+    function approachLotusGate() {
+      if (getNearestInteractable()?.id === lotusMoonGate.id) openDialogue(lotusMoonGate.id);
+      else explorer.clickTarget={x:lotusMoonGate.x, y:lotusMoonGate.y, interactId:lotusMoonGate.id, echoStop:lotusMoonGate};
+    }
 
     function getActiveEntities() {
       if (currentScene === 'world') return worldEntities;
@@ -4801,10 +5032,10 @@
       if (currentScene === 'home') return homeEntities;
       if (currentScene === 'school_yard') return schoolYardEntities;
       if (currentScene === 'school_hall') return schoolHallEntities;
-      if (currentScene === 'inner_courtyard') return innerCourtyardEntities;
+      if (currentScene === 'inner_courtyard') return lotusSolved() ? innerWithLotus : innerCourtyardEntities;
       if (currentScene === 'buddha_hall') return buddhaHallEntities;
-      if (currentScene === 'house') return houseEntities;
-      if (currentScene === 'pier') return pierEntities;
+      if (currentScene === 'house') return houseEntryScene === 'street' ? houseFromStreetEntities : houseEntities;
+      if (currentScene === 'pier') return lotusSolved() ? pierWithLotus : pierEntities;
       if (currentScene === 'graveyard') return graveyardEntities;
       if (currentScene === 'gate') return gateEntities;
       return courtyardEntities;
@@ -4909,7 +5140,7 @@
       if (playerDead) return;
       if (currentScene === 'battle') { triggerBaguaParry(); return; }
       const curPet = typeof getActivePet === 'function' ? getActivePet() : null;
-      if (curPet && curPet.skillType !== 'active') {
+      if (curPet && curPet.skillType !== 'active' && !lotusSightScene()) {
         sound.tone('sine', 210, 170, 0.09, 0.05);
         showToast(`🐾 【${curPet.name} · ${curPet.skillName}】为被动技能，仅展示且自动生效，无法手动释放`);
         return;
@@ -4939,21 +5170,136 @@
       syncRpgDock();
     }
 
-    function transitionToScene(target, title, sub, bloodTheme = false) {
-      if (isTransitioning || currentScene === target) return;
-      isTransitioning = true;
-      closeDialogue();
-      if (fpActive) closeFirstPersonVending();
-      const ov = document.getElementById('transitionOverlay');
-      document.getElementById('transTitle').textContent = title;
-      ov.classList.toggle('blood', bloodTheme);
-      ov.classList.add('show');
-      sound.playBattleGong();
-
+    // One relay owns travel in both directions. Read the two backing surfaces
+    // in the render turn itself, before non-preserved WebGL buffers are cleared.
+    // Keep the HUD live; only the game artwork passes behind the veil.
+    const sceneMemory = document.getElementById('sceneMemory');
+    const passageShield = document.getElementById('transitionOverlay');
+    const passageName = document.getElementById('transTitle');
+    const passageMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const passageEdges = [
+      ['inner_courtyard','pier',1,0],
+      ['street','pier',0,1], ['pier','graveyard',1,0], ['graveyard','street',1,0],
+      ['gate','street',1,0], ['gate','home_front',1,0], ['street','home_front',0,1],
+      ['home_front','home',1,0], ['home_front','paper_shop',-1,0],
+      ['street','paper_shop',0,1], ['home_front','back_alley',0,-1], ['back_alley','street',0,-1],
+      ['street','school_yard',0,-1], ['school_yard','school_hall',0,-1],
+      ['school_hall','house',1,0], ['street','house',0,-1], ['street','alley',1,0],
+      ['street','inner_courtyard',0,-1], ['alley','inner_courtyard',1,0],
+      ['inner_courtyard','buddha_hall',0,-1], ['inner_courtyard','courtyard',-1,0]
+    ];
+    function passageAxis(from,to){
+      for (const [a,b,x,y] of passageEdges) {
+        if(a===from && b===to) return [x,y];
+        if(b===from && a===to) return [-x,-y];
+      }
+      return [0,0];
+    }
+    let passage=null, placeCaption=null;
+    // Holding the key used for a threshold must not walk straight back through
+    // a differently oriented doorway. A fresh direction still buffers on entry.
+    const travelHeld = new Set();
+    const walkKeys = new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright']);
+    window.addEventListener('keydown',e=>{
+      if(e.altKey || e.ctrlKey || e.metaKey) return;
+      const key=e.key.toLowerCase();
+      if(!e.repeat) travelHeld.delete(key);
+      if(!isTransitioning && !travelHeld.has(key)) return;
+      if(key==='tab') return;
+      if(key==='escape' && devPreview) devPreview.exitQueued=true;
+      else if(walkKeys.has(key) && !travelHeld.has(key)) keys[key]=true;
+      e.preventDefault(); e.stopImmediatePropagation();
+    },true);
+    window.addEventListener('keyup',e=>travelHeld.delete(e.key.toLowerCase()),true);
+    window.addEventListener('blur',()=>{
+      travelHeld.clear();
+      for(const k of Object.keys(keys))keys[k]=false;
+    });
+    function releasePassage(run) {
+      if(passage!==run)return;
+      passage=null;
+      isTransitioning=false;
+      passageShield.classList.remove('show');
+      sceneMemory.classList.remove('carrying');
+      sceneMemory.style.cssText='';
+      for(const anim of run.effects) anim.cancel();
+      if(devPreview?.exitQueued){ placeCaption?.cancel(); leaveDevPreview(); }
+    }
+    function presentPassage(){
+      const run=passage;
+      if(!run)return;
+      if(run.arrive){
+        // The source is drawn once more, including any open portal or dialogue.
+        // No synchronous getImageData, data URL, or readback in the hot loop.
+        try{
+          const g=sceneMemory.getContext('2d');
+          g.clearRect(0,0,SCENE.W,SCENE.H);
+          if(glRenderer.gl && !glRenderer.gl.isContextLost()) g.drawImage(glCanvas,0,0);
+          g.drawImage(gameCanvas,0,0);
+          sceneMemory.classList.add('carrying');
+          run.captured=true;
+        }catch{/* Loss of the optional overlay must never block navigation. */}
+        const enter=run.arrive;
+        run.arrive=null;
+        enter();
+        return;
+      }
+      // This point is reached only after the destination has fully rendered.
+      const [x,y]=run.axis;
+      const quiet=passageMotion.matches;
+      const moving=!quiet && !!(x||y) && !streetViewport.classList.contains('debuff-dizzy');
+      const duration=quiet?115:run.portal?360:430;
+      const timing={duration,easing:'cubic-bezier(.37,0,.35,1)',fill:'both'};
+      if(!run.captured || !sceneMemory.animate){ releasePassage(run); return; }
+      try{
+        const out=[{opacity:1},{opacity:0}];
+        if(moving){
+          // Transform and opacity stay on the compositor, even on a busy GPU.
+          // Overscan covers all translated edges, including the reverse journey.
+          const move=n=>'translate('+x*n+'%,'+y*n+'%) scale(1.032)';
+          out[0].transform='none'; out[1].transform=move(-1.42);
+          for(const canvas of [glCanvas,gameCanvas]) {
+            run.effects.push(canvas.animate([{transform:move(1.42)},{transform:'none'}],timing));
+          }
+        }
+        const blend=sceneMemory.animate(out,timing);
+        run.effects.push(blend);
+        run.playing=true;
+        run.deadline=performance.now()+4000; // Only a failsafe; the compositor may start late.
+        blend.onfinish=blend.oncancel=()=>releasePassage(run);
+        placeCaption=passageName.animate([{opacity:0},{opacity:1,offset:.17},{opacity:1,offset:.72},{opacity:0}],
+          {duration:quiet?820:1220,delay:quiet?0:100});
+      }catch{releasePassage(run);}
+    }
+    function transitionToScene(target, title, sub, bloodTheme = false, onArrival = null) {
+      if (isTransitioning || (currentScene===target && !onArrival)) return;
       const prevScene = currentScene;
-      window._walkTriggerCd = 1.15;
-      setTimeout(() => {
+      isTransitioning=true;
+      placeCaption?.cancel();
+      passageShield.classList.toggle('blood',bloodTheme);
+      passageShield.classList.add('show');
+      for(const k of Object.keys(keys)){
+        if(keys[k]) travelHeld.add(k);
+        keys[k]=false;
+      }
+      passage={axis:passageAxis(prevScene,target),portal:fpActive && fpMode==='portal',effects:[],arrive:()=>{
+        closeDialogue();
+        if(fpActive)closeFirstPersonVending();
+        explorer.vx=explorer.vy=explorer.vz=explorer.jumpZ=explorer.dashTimer=0;
+        explorer.ghosts.length=0;
+        explorer.clickTarget=null;
+        explorer.walk4Float=1;
+        explorer.scaleX=explorer.scaleY=1;
+        explorer.scaleXV=explorer.scaleYV=0;
+        window._walkTriggerCd=.18;
+        const leavingSightArea = lotusSightScene();
         currentScene = target;
+        // River glyphs remain accessible with any companion, but don't carry
+        // the temporary exploration override into unrelated surfaces.
+        if (leavingSightArea && !lotusSightScene() && spiritMode && getActivePet()?.skillType !== 'active') {
+          spiritMode = false;
+          document.getElementById('dialogueBox').classList.remove('spirit-theme');
+        }
         minimapViewOverride = null;
         _lastMinimapUiKey = '';
         particles.length = 0; floatTexts.length = 0;
@@ -4990,14 +5336,16 @@
           explorer.clickTarget = null;
           setQuestCardVisible(true);
         } else if (target === 'pier') {
-          explorer.x = prevScene === 'graveyard' ? 908 : 110;
-          explorer.y = prevScene === 'graveyard' ? 211 : 538;
-          explorer.facing4 = prevScene === 'graveyard' ? 'left' : 'up';
+          // Land just inside the return marker, facing along the arch. The
+          // lower ferry dock remains accessible by descending the west steps.
+          explorer.x = prevScene === 'graveyard' ? 945 : 112;
+          explorer.y = prevScene === 'graveyard' ? 219 : 358;
+          explorer.facing4 = prevScene === 'graveyard' ? 'left' : 'right';
           explorer.clickTarget = null;
           setQuestCardVisible(true);
         } else if (target === 'graveyard') {
-          explorer.x = prevScene === 'pier' ? 370 : 956;
-          explorer.y = prevScene === 'pier' ? 635 : 458;
+          explorer.x = prevScene === 'pier' ? 309 : 956;
+          explorer.y = prevScene === 'pier' ? 653 : 458;
           explorer.facing4 = prevScene === 'pier' ? 'right' : 'left';
           explorer.clickTarget = null;
           setQuestCardVisible(true);
@@ -5016,11 +5364,16 @@
         } else if (target === 'home_front') {
           if (prevScene === 'paper_shop') { explorer.x = 420; explorer.y = 535; explorer.facing4 = 'right'; }
           else if (prevScene === 'home') { explorer.x = 845; explorer.y = 535; explorer.facing4 = 'left'; }
+          else if (prevScene === 'back_alley') { explorer.x = 928; explorer.y = 510; explorer.facing4 = 'down'; }
           else { explorer.x = 640; explorer.y = 565; explorer.facing4 = 'down'; }
           explorer.clickTarget = null;
           setQuestCardVisible(true);
         } else if (target === 'paper_shop') {
-          explorer.x = 640; explorer.y = 585; explorer.facing4 = 'up'; explorer.clickTarget = null;
+          paperEntryScene = prevScene === 'street' ? 'street' : 'home_front';
+          if (prevScene === 'street') { explorer.x = 320; explorer.y = 585; explorer.facing4 = 'right'; }
+          else if (prevScene === 'home_front') { explorer.x = 960; explorer.y = 577; explorer.facing4 = 'left'; }
+          else { explorer.x = 640; explorer.y = 585; explorer.facing4 = 'up'; }
+          explorer.clickTarget = null;
           setQuestCardVisible(true);
         } else if (target === 'home') {
           explorer.x = 845; explorer.y = 548; explorer.facing4 = 'left'; explorer.clickTarget = null;
@@ -5044,7 +5397,8 @@
           explorer.x = 640; explorer.y = 605; explorer.facing4 = 'up'; explorer.clickTarget = null;
           setQuestCardVisible(true);
         } else if (target === 'house') {
-          explorer.x = 920; explorer.y = 525; explorer.facing4 = 'left'; explorer.clickTarget = null;
+          houseEntryScene = prevScene === 'street' ? 'street' : 'school_hall';
+          explorer.x = 960; explorer.y = 525; explorer.facing4 = 'left'; explorer.clickTarget = null;
           setQuestCardVisible(true);
         } else if (target === 'courtyard') {
           story.visitedCourtyard = true; saveGameState();
@@ -5056,15 +5410,80 @@
           setQuestCardVisible(true);
           initBattle();
         }
+        onArrival?.();
+        if(target!=='battle') explorer.groundZ=getCurrentZone(explorer.x,explorer.y).z||0;
+        if(isClearWorldScene()) worldWetness=0;
+        const short=(SCENE_META[target]?.short || title).replace(/^[①-⑨]\s*/,'').replace(/\s+/g,'');
+        passageName.textContent=L(short, (sub||short).split(/[·(]/)[0].trim());
+        if(target==='battle') sound.playBattleGong();
+        else if(!devPreview){
+          // A soft wood/porcelain interval replaces the battle gong on walks.
+          const falling=passage.axis[0]+passage.axis[1]<0;
+          sound.tone('sine',falling?440:330,falling?438:328,.19,.026);
+          sound.tone('sine',falling?330:440,falling?328:438,.34,.019,.10);
+        }
         updateSceneTitle();
         refreshQuestUI();
         syncTempleStageUI();
-      }, 110);
-      setTimeout(() => {
-        ov.classList.remove('show');
-        isTransitioning = false;
-        if (devPreview?.exitQueued) leaveDevPreview();
-      }, 240);
+      }};
+    }
+
+    // Never let selecting a door or handling an object also run, jump,
+    // spend an item, or open whichever entity is behind the close-up.
+    function focusExchange(detail) {
+      const viewport = document.getElementById('viewport');
+      viewport.classList.add(detail ? 'atObject' : 'choosingDoor');
+      explorer.vx = explorer.vy = 0;
+      explorer.clickTarget = null;
+      for (const key of Object.keys(keys)) keys[key] = false;
+      if (detail) {
+        const group = document.getElementById('fpHud');
+        document.getElementById('fpExitText').textContent = L('返回','Back');
+        const label = {
+          noodle: L('面摊','Noodle stall'), incense:L('香炉','Incense'),
+          cat:L('阿柑','A-Gan'), vending:L('贩卖机','Vending machine'), portal:L('山门','Temple gate')
+        }[fpMode];
+        group.setAttribute('aria-label', (label || L('特写','Close-up')) + L('，按 Esc 返回',' · Esc to return'));
+        group.focus({preventScroll:true});
+      } else {
+        // Focus non-travel dialog titles first: Enter should never silently buy or claim.
+        const choice = document.querySelector('#dlgChoices [data-doorway]');
+        (choice || document.getElementById('dlgSpeaker')).focus({preventScroll:true});
+      }
+    }
+    function leaveExchange(detail) {
+      const viewport = document.getElementById('viewport');
+      const mode = detail ? 'atObject' : 'choosingDoor';
+      if (!viewport.classList.contains(mode)) return;
+      viewport.classList.remove(mode);
+      gameCanvas.tabIndex = -1;
+      gameCanvas.focus({preventScroll:true});
+    }
+    function exchangeKey(ev, k) {
+      if ((!dialogueOpen && !fpActive) || visit || activeRpgPanel || worldMapOpen) return false;
+      if (ev.ctrlKey || ev.altKey || ev.metaKey || ev.isComposing) return true;
+      if (!['enter',' ','tab','arrowup','arrowdown','arrowright','arrowleft','e'].includes(k)) return false;
+      const controls = fpActive
+        ? [...document.querySelectorAll('#fpHud button:not(:disabled)'), document.getElementById('btnSkillQ')]
+        : [...document.querySelectorAll('#dlgChoices button:not(:disabled)')];
+      const at = controls.indexOf(document.activeElement);
+      if (k === 'enter' || k === ' ') {
+        if (ev.repeat || at < 0) ev.preventDefault();
+        return true; // native button activation, not a jump
+      }
+      if (k === 'tab' || (!fpActive && ['arrowup','arrowleft','arrowdown','arrowright'].includes(k))) {
+        ev.preventDefault();
+        const prev = k === 'tab' ? ev.shiftKey : k === 'arrowleft' || k === 'arrowup';
+        const n = controls.length;
+        if (n) controls[at < 0 ? (prev ? n - 1 : 0) : (at + (prev ? -1 : 1) + n) % n].focus({preventScroll:true});
+        return true;
+      }
+      if (!fpActive && k === 'e') {
+        const door = document.querySelector('#dlgChoices [data-doorway]');
+        if (door && !ev.repeat) (controls[at] || door).click();
+        return true;
+      }
+      return false;
     }
 
     function openFirstPerson(mode) {
@@ -5077,29 +5496,47 @@
       fp.dragX = fp.coinHomeX; fp.dragY = fp.coinHomeY;
       fp.camZoom = 1; fp.camX = 640; fp.camY = 360; fp.camHoldTimer = 0; fp.pickupAnim = null;
       document.getElementById('fpHud').classList.remove('hidden');
+      focusExchange(true);
       setQuestCardVisible(false);
 
       if (mode === 'vending') {
         story.checkedVending = true; saveGameState();
+      } else if (mode === 'incense') {
+        fp.lotusPanel = false;
+        fp.lotusFocus = 0;
+        fp.lotusTurns = lotusSolved() ? [...LOTUS_ORDER] : [1,0,0];
+        fp.lotusTurnAt = [-1,-1,-1];
+        fp.lotusOpenAt = -1;
+        fp.hoverZone = null;
+        fp.incenseDragX = 1100; fp.incenseDragY = 585;
       } else if (mode === 'portal') {
         fp.portalKnocks = 0;
         fp.portalOpenAnim = 0;
       } else if (mode === 'noodle') {
         if (fp.noodleBites >= 3) fp.noodleBites = 0;
         fp.noodleEatAnim = 0; fp.teaPourAnim = 0; fp.teaDrinkAnim = 0;
+        fp.teaHold = fp.teaFrom = null; fp.teaReturn = 0;
+        fp.teaLevel = fp.teaLevel === 1 ? 1 : 0;
+        fp.hoverZone = null;
       }
       refreshQuestUI();
       sound.playBell();
     }
     function openFirstPersonVending() { openFirstPerson('vending'); }
+    function stepBackFromObject() {
+      if (fpActive && fpMode === 'incense' && fp.lotusPanel) switchLotusPanel();
+      else closeFirstPersonVending();
+    }
     function closeFirstPersonVending() {
       if (!fpActive) return;
+      fp.lotusPanel = false;
       fpActive = false;
       fpMode = null;
       fp.draggingCoin = false;
       fp.draggingIncense = false;
       fp.draggingTeapot = false;
       document.getElementById('fpHud').classList.add('hidden');
+      leaveExchange(true);
       setQuestCardVisible(true);
       refreshQuestUI();
     }
@@ -5297,6 +5734,7 @@
     // H only reveals the route. Both the ground trail and deliberate NPC clicks
     // use the same walkable approach points; neither can move the player by fiat.
     const echoStops={
+      inner_to_pier:[1027,598,'莲门 · 去码头','Lotus gate · Pier'],
       street_to_alley:[1700,462,'古寺山门 · 推门入前院','Temple Gate to Front Courtyard'],
       portal_to_shrine:[1090,486,'古寺山门','Temple gate'],
       inner_to_courtyard:[235,365,'月洞门 · 通往后院','Moon gate to rear yard'],
@@ -5347,7 +5785,12 @@
       if(!target||!echoStops[target.id]||!echoCorners[currentScene])return [];
       // The painted pool extends beyond its collision area. Follow the paving
       // from the entry steps before turning left onto the moon-gate causeway.
-      if(currentScene==='inner_courtyard'&&explorer.x>=385&&explorer.x<530&&explorer.y>462){
+      if (target.id==='inner_to_pier') {
+        // Approach on paving, not through the southern pool. The existing
+        // visibility graph routes around the censer from the other entrances.
+        const bend={x:545,y:498};
+        if(explorer.x<524 && explorer.y>463 && echoClear(explorer,bend)) return [bend];
+      } else if(currentScene==='inner_courtyard'&&explorer.x>=385&&explorer.x<530&&explorer.y>462){
         return [{x:437,y:438},{x:235,y:365}];
       }
       let graph=echoGraphs.get(target.id);
@@ -5917,6 +6360,7 @@
     }
 
     function openDialogue(id) {
+      if (id===lotusMoonGate.id || id===lotusPavilion.id) { takeLotusPassage(id); return; }
       if (currentScene==='courtyard'&&portraits[id]) { beginVisit(id); return; }
       if (id === 'vending') { openFirstPerson('vending'); return; }
       if (id === 'cat_alley') { openFirstPerson('cat'); return; }
@@ -5927,12 +6371,22 @@
         return;
       }
       if (id === 'noodle') { openFirstPerson('noodle'); return; }
-      const data = STORY_DB[id];
+      const fromStreetHouse = id === 'house_to_school_hall' && houseEntryScene === 'street';
+      const data = fromStreetHouse ? {
+        speaker: L('老宅木门 · 主要大街', 'Old house · Main Street'),
+        portraitKey: 'cat',
+        getMortal: () => L('从原来的门出去，回到大街。', 'Take the same door back to Main Street.'),
+        getSpirit: () => L('门外就是大街。', 'Main Street is just beyond the door.'),
+        choices: [
+          {label:L('返回主要大街', 'Return to Main Street'), action:'go_street'},
+          {label:L('留在屋内', 'Stay inside'), action:'close'}
+        ]
+      } : STORY_DB[id];
       if (!data) return;
       dialogueOpen = true; activeDialogueId = id; explorer.clickTarget = null; sound.playBell();
       setQuestCardVisible(false);
 
-      const enData = uiLang === 'en' ? DIALOGUE_EN[id] : null;
+      const enData = uiLang === 'en' && !fromStreetHouse ? DIALOGUE_EN[id] : null;
       document.getElementById('dlgSpeaker').textContent = enData ? enData.speaker : data.speaker;
       document.getElementById('dlgText').textContent = enData
         ? (spiritMode ? enData.spirit() : enData.mortal())
@@ -5945,6 +6399,10 @@
         // Prevent Spirit Vision reward button from being re-claimed once already found
         if (ch.action === 'claim_alley_seal' && story.alleySealFound) return;
         const btn = document.createElement('button');
+        if (idx === 0 && ch.action?.startsWith('go_')) {
+          btn.dataset.doorway = '';
+          btn.setAttribute('aria-keyshortcuts','E');
+        }
         const isDebt = ch.action === 'sign_debt';
         btn.className = isDebt ? 'sg-choice debt' : 'sg-choice';
         btn.textContent = (enData && enData.choices && enData.choices[idx]) ? enData.choices[idx] : ch.label;
@@ -6120,9 +6578,11 @@
             transitionToScene('battle', '沉 月 渡 魂', 'INVOKING SAVED BATTLE SCENE · MOONBRIDGE SANCTUARY', true);
           } else closeDialogue();
         };
+        if (btn.hasAttribute('data-doorway') && btn.textContent.startsWith('[E]')) btn.textContent = btn.textContent.slice(3).trim();
         chWrap.appendChild(btn);
       });
       document.getElementById('dialogueBox').classList.remove('hidden');
+      focusExchange(false);
       const bwTalk = document.getElementById('heroBustWrap');
       if (bwTalk) bwTalk.classList.add('talking');
     }
@@ -6131,6 +6591,7 @@
       dialogueOpen = false;
       activeDialogueId = null;
       document.getElementById('dialogueBox').classList.add('hidden');
+      leaveExchange(false);
       const bwTalk = document.getElementById('heroBustWrap');
       if (bwTalk) bwTalk.classList.remove('talking');
       if (!fpActive) setQuestCardVisible(true);
@@ -6447,12 +6908,28 @@
     // =========================================================================
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
+      if (exchangeKey(e, k)) return;
       if (e.key === 'F10' || k === 'f10') {
         e.preventDefault();
         if (typeof toggleDevMode === 'function') toggleDevMode();
         return;
       }
-      keys[k] = true;
+      if (fpActive && fpMode === 'incense' && !activeRpgPanel && !worldMapOpen &&
+          !isTransitioning && !playerDead && !e.altKey && !e.ctrlKey && !e.metaKey &&
+          (k === 'arrowleft' || k === 'arrowright' || k === 'e' || (k === 't' && currentScene === 'inner_courtyard'))) {
+        e.preventDefault();
+        if (e.repeat || fp.draggingIncense) return;
+        if (k === 't') { switchLotusPanel(); return; }
+        if (fp.lotusPanel) {
+          if (k === 'e') turnLotusDial(fp.lotusFocus);
+          else fp.lotusFocus = (fp.lotusFocus + (k === 'arrowleft' ? 2 : 1)) % 3;
+          return;
+        }
+        if (k !== 'e') fp.ashFocus = (fp.ashFocus + (k === 'arrowleft' ? 2 : 1)) % 3;
+        else useAshSocket(fp.ashFocus);
+        return;
+      }
+      if (!fpActive && !dialogueOpen) keys[k] = true;
       if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].includes(k)) e.preventDefault();
       if (k === 'escape') {
         if (typeof devModeOpen !== 'undefined' && devModeOpen) { closeDevMode(); return; }
@@ -6461,18 +6938,28 @@
         if (activeRpgPanel) { closeRpgPanel(); return; }
         if (emotePopoverOpen) { closeEmotePopover(); return; }
         if (worldMapOpen) { closeWorldMap(); return; }
-        if (fpActive) { closeFirstPersonVending(); return; }
+        if (fpActive) { if (!e.repeat) stepBackFromObject(); return; }
         if (dialogueOpen) { closeDialogue(); return; }
+      }
+      if (fpActive && fpMode === 'noodle' && (k === 'e' || k === 'f') &&
+          !activeRpgPanel && !worldMapOpen && !isTransitioning && !playerDead) {
+        if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          if (k === 'e') eatNoodleBite(); else drinkGingerTea();
+        }
+        return;
       }
       if(k==='e'&&!activeRpgPanel&&!worldMapOpen&&!isTransitioning&&!playerDead){
         if(fpActive&&fpMode==='portal'){
           if(!e.repeat){if(fp.portalSealPeeled)knockPortalRing(542,365);else peelPortalSeal();}
           return;
         }
-        if(dialogueOpen&&(activeDialogueId==='inner_to_courtyard'||activeDialogueId==='street_to_alley')){
-          if(!e.repeat)document.querySelector('#dlgChoices button')?.click();
-          return;
-        }
+
+      }
+      if (fpActive || dialogueOpen) {
+        if (!e.repeat && k === 'q') toggleSpiritRealm();
+        else if (!e.repeat && k === 'm') toggleWorldMap();
+        else if (!e.repeat && k === 'r') toggleRain();
+        return;
       }
       if(k==='e'&&echoCorners[currentScene]&&(e.repeat||activeRpgPanel||worldMapOpen||isTransitioning||playerDead))return;
       if (k === 'm') { toggleWorldMap(); return; }
@@ -6480,7 +6967,10 @@
       if (k === 'g') { toggleRpgPanel('equipment'); return; }
       if (k === 'b') { toggleRpgPanel('bag'); return; }
       if (k === 'r') { toggleRain(); return; }
-      if (k === 'q') { toggleSpiritRealm(); return; }
+      if (k === 'q') {
+        if (!e.repeat || currentScene === 'battle') toggleSpiritRealm();
+        return;
+      }
       if (k === 'c') { triggerShieldSkill(); return; }
       if (currentScene === 'buddha_hall' && !dialogueOpen && !fpActive && !activeRpgPanel && ['1', '2', '3', '4'].includes(k)) {
         setTempleStage(parseInt(k, 10) - 1);
@@ -6551,14 +7041,55 @@
       refreshQuestUI();
     }
 
-    function plantIncenseStick(x, y) {
-      if (fp.incensePlanted.length >= 3) {
-        updateFPHud('🔥 三炷清香已经燃起，气血与理智值已全部回满！按 ESC 退回古祠吧');
+    // Three bronze seats follow the ash ellipse in the original 1280x720 close-up.
+    // Their optional, replayable optical puzzle is independent of the existing heal.
+    const ashSeats = [{x:518,y:427}, {x:640,y:407}, {x:762,y:427}];
+    function ashSlotAt(x, y) {
+      const i = x < 579 ? 0 : x < 701 ? 1 : 2;
+      const seat = ashSeats[i];
+      const onPlate = Math.abs(x-seat.x) <= 61 && Math.abs(y-seat.y) <= 40;
+      const onStem = fp.incensePlanted.length === 3 && Math.abs(x-seat.x) <= 25 &&
+        y >= seat.y - 138 && y < seat.y;
+      return onPlate || onStem ? i : -1;
+    }
+    function resetAshDials() {
+      fp.ashFocus = 0;
+      fp.ashTurns = [3,2,1];
+      fp.ashTurnAt = [-1,-1,-1];
+      fp.ashBloomAt = -1;
+    }
+    function useAshSocket(slot) {
+      if (slot < 0 || slot >= ashSeats.length) return;
+      if (fp.incensePlanted.length < 3) {
+        if (fp.incensePlanted.some(s => s.slot === slot)) {
+          sound.tone('triangle', 205, 154, .10, .025);
+          return;
+        }
+        plantIncenseStick(slot);
+        fp.ashFocus = Math.max(0, ashSeats.findIndex((_,i) => !fp.incensePlanted.some(s=>s.slot===i)));
         return;
       }
-      const px = Math.max(460, Math.min(820, x));
-      const py = Math.max(385, Math.min(450, y));
-      fp.incensePlanted.push({ x: px, y: py });
+      if (fp.ashBloomAt >= 0) {
+        if (time - fp.ashBloomAt > .55) resetAshDials();
+        return;
+      }
+      fp.ashFocus = slot;
+      fp.ashTurns[slot] = (fp.ashTurns[slot]+1)%4;
+      fp.ashTurnAt[slot] = time;
+      sound.tone('triangle', 320, 158, .085, .055);
+      if (fp.ashTurns[slot] !== 0) return;
+      sound.tone('sine', 525 + slot*105, 525 + slot*105, .3, .055);
+      const next = fp.ashTurns.findIndex(v => v !== 0);
+      if (next >= 0) fp.ashFocus = next;
+      else {
+        fp.ashBloomAt = time;
+        sound.tone('sine', 1048, 1048, .62, .045, .16);
+      }
+    }
+    function plantIncenseStick(slot) {
+      if (!ashSeats[slot] || fp.incensePlanted.length >= 3 || fp.incensePlanted.some(s=>s.slot===slot)) return;
+      const {x:px,y:py} = ashSeats[slot];
+      fp.incensePlanted.push({ x:px, y:py, slot });
       sound.playBell();
       spawnParticles(px, py - 90, 16, { colors: ['#fbbf24', '#f97316', '#fef08a'], minSpd: 30, maxSpd: 110, gravity: -55 });
       if (fp.incensePlanted.length >= 3) {
@@ -6621,20 +7152,42 @@
       }
     }
 
-    function pourGingerTea() {
-      if (fp.teaPourAnim > 0) return;
-      if (fp.teaLevel >= 0.92) {
-        updateFPHud('🍵 茶杯已经斟满热姜茶啦！直接点击【白瓷茶杯】趁热喝下！');
-        return;
-      }
+    // Tea poses are in the original painting's 960 x 540 coordinate space.
+    // Moving the kettle must not spend an item or trigger a drink.
+    const teaRest = { x: 690, y: 384, angle: 0 };
+    function teaBusy() {
+      return fp.draggingTeapot || fp.teaReturn > 0 || fp.teaPourAnim > 0 || fp.teaDrinkAnim > 0;
+    }
+    function heldKettle() {
+      const dx = fp.teapotDragX - fp.teaHold.x, dy = fp.teapotDragY - fp.teaHold.y;
+      return { x: 690 + Math.max(-55, Math.min(62, dx * .45)),
+               y: 360 + Math.max(-66, Math.min(8, dy * .55)) - 36 * Math.min(1, Math.max(-dx/80,0)),
+               angle: -Math.max(0, Math.min(.18, -dx * .0015)) };
+    }
+    function aboveTeacup() {
+      const {teapotDragX:x, teapotDragY:y} = fp;
+      return (x-811)**2/82**2 + (y-512)**2/108**2 <= 1;
+    }
+    function setDownKettle(cancel) {
+      if (!fp.draggingTeapot || !fp.teaHold) return;
+      const tapped = Math.hypot(fp.teapotDragX - fp.teaHold.x, fp.teapotDragY - fp.teaHold.y) < 9;
+      const from = heldKettle();
+      fp.draggingTeapot = false;
+      fp.teaHold = null;
+      if (!cancel && (tapped || aboveTeacup())) pourGingerTea(from);
+      else { fp.teaFrom = from; fp.teaReturn = 1; }
+    }
+    window.addEventListener('blur', () => setDownKettle(true));
+    function pourGingerTea(from = teaRest) {
+      if (teaBusy() || fp.teaLevel >= 1) return;
+      fp.teaFrom = from;
       fp.teaPourAnim = 0.001;
       sound.playTeaPour();
-      updateFPHud('🫖 哗啦啦——滚烫的红糖老姜茶倾入白瓷杯，茶香四溢……');
     }
 
     function drinkGingerTea() {
-      if (fp.teaPourAnim > 0) return;
-      if (fp.teaLevel < 0.85) {
+      if (teaBusy()) return;
+      if (fp.teaLevel < 1) {
         pourGingerTea();
         return;
       }
@@ -6665,17 +7218,28 @@
         if (x >= 295 && x <= 635 && y >= 210 && y <= 465) return 'cat_head';
         if (x >= 285 && x <= 645 && y > 465 && y <= 715) return 'cat_body';
       } else if (fpMode === 'incense') {
-        if (x >= 415 && x <= 865 && y >= 340 && y <= 480) return 'ash_bowl';
-        if (Math.hypot(x - 1100, y - 585) < 68) return 'incense_drag';
+        if (currentScene === 'inner_courtyard' && !fp.draggingIncense) {
+          if (Math.abs(x-640)<=130 && Math.abs(y-646)<=27) return 'lotus_switch';
+          if (fp.lotusPanel) {
+            const wheel = lotusWheelAt(x,y);
+            return wheel >= 0 && !lotusSolved() ? 'lotus_wheel_' + wheel : null;
+          }
+        }
+        if (ashSlotAt(x, y) !== -1) return 'ash_bowl';
+        if (fp.incensePlanted.length < 3 && Math.hypot(x - 1100, y - 585) < 68) return 'incense_drag';
       } else if (fpMode === 'portal') {
         if (!fp.portalSealPeeled && x >= 595 && x <= 685 && y >= 250 && y <= 410) return 'portal_seal';
         if (Math.hypot(x - 542, y - 365) < 76) return 'ring_left';
         if (Math.hypot(x - 738, y - 365) < 76) return 'ring_right';
       } else if (fpMode === 'noodle') {
+        if (y >= 629 && y <= 661 && !fp.draggingTeapot) {
+          if (Math.abs(x - 398) <= 74 && fp.noodleBites < 3 && !fp.noodleEatAnim) return 'noodle_bowl';
+          if (Math.abs(x - 850) <= 53 && !teaBusy()) return 'teacup';
+        }
         if (x >= 335 && x <= 605 && y >= 415 && y <= 605) return 'noodle_bowl';
         if (x >= 545 && x <= 695 && y >= 518 && y <= 638) return 'chopsticks';
         if (x >= 745 && x <= 875 && y >= 512 && y <= 618) return 'teacup';
-        if (x >= 845 && x <= 1025 && y >= 432 && y <= 578) return 'teapot';
+        if (x >= 815 && x <= 1028 && y >= 438 && y <= 580) return 'teapot';
       }
       return null;
     }
@@ -6726,23 +7290,14 @@
       if (fp.draggingIncense) {
         fp.draggingIncense = false;
         if (getFPHoverZone(fp.incenseDragX, fp.incenseDragY) === 'ash_bowl') {
-          plantIncenseStick(fp.incenseDragX, fp.incenseDragY);
+          useAshSocket(ashSlotAt(fp.incenseDragX,fp.incenseDragY));
         } else updateFPHud('🕯️ 请把线香直接拖到中央【青铜香炉灰】里插上！');
         fp.incenseDragX = 1100; fp.incenseDragY = 585;
       }
-      if (fp.draggingTeapot) {
-        fp.draggingTeapot = false;
-        const dCup = Math.hypot(fp.teapotDragX - 810, fp.teapotDragY - 545);
-        const dHome = Math.hypot(fp.teapotDragX - 935, fp.teapotDragY - 515);
-        if (dCup < 130 || dHome < 55) {
-          pourGingerTea();
-        } else {
-          updateFPHud('🫖 把【紫砂茶壶】拖到左侧【白瓷茶杯】上方松手（或直接点击茶壶）即可倒茶！');
-        }
-        fp.teapotDragX = 935; fp.teapotDragY = 515;
-      }
+      if (fp.draggingTeapot) setDownKettle(false);
     });
     gameCanvas.addEventListener('mouseleave', () => {
+      if (fpMode === 'noodle') { setDownKettle(true); fp.hoverZone = null; }
       mousePos.active = false; fp.draggingCoin = false; fp.draggingIncense = false; fp.draggingTeapot = false;
       fp.dragX = fp.coinHomeX; fp.dragY = fp.coinHomeY;
       fp.incenseDragX = 1100; fp.incenseDragY = 585;
@@ -6793,10 +7348,12 @@
             updateFPHud(`🐱 阿柑蹭了蹭你的手心！亲密度 ${fp.catHappiness}%`);
           }
         } else if (fpMode === 'incense') {
-          if (z === 'incense_drag' && fp.incensePlanted.length < 3) {
+          if (z === 'lotus_switch') switchLotusPanel();
+          else if (fp.lotusPanel) turnLotusDial(lotusWheelAt(p.x,p.y));
+          else if (z === 'incense_drag' && fp.incensePlanted.length < 3) {
             fp.draggingIncense = true; fp.incenseDragX = p.x; fp.incenseDragY = p.y; sound.playButtonClick();
           } else if (z === 'ash_bowl') {
-            plantIncenseStick(p.x, p.y);
+            useAshSocket(ashSlotAt(p.x,p.y));
           }
         } else if (fpMode === 'portal') {
           if (z === 'portal_seal') peelPortalSeal();
@@ -6804,7 +7361,12 @@
           else if (z === 'ring_right') knockPortalRing(738, 365);
         } else if (fpMode === 'noodle') {
           if (z === 'noodle_bowl' || z === 'chopsticks') eatNoodleBite();
-          else if (z === 'teapot') { fp.draggingTeapot = true; fp.teapotDragX = p.x; fp.teapotDragY = p.y; sound.playButtonClick(); }
+          else if (z === 'teapot' && !teaBusy()) {
+            if (fp.teaLevel >= 1) { showToast(L('杯已满，点杯饮茶。', 'Cup full. Tap the cup to drink.')); return; }
+            fp.teaHold = { x:p.x, y:p.y };
+            fp.draggingTeapot = true; fp.teapotDragX = p.x; fp.teapotDragY = p.y;
+            sound.playButtonClick();
+          }
           else if (z === 'teacup') drinkGingerTea();
         }
         return;
@@ -6814,7 +7376,16 @@
         const wx = currentScene === 'world' ? p.x + worldCam.x : (currentScene === 'street' ? p.x + streetCamX : p.x);
         const wy = currentScene === 'world' ? p.y + worldCam.y : (currentScene === 'street' ? p.y + streetCamY : p.y);
         const list = getActiveEntities();
+        if (currentScene==='graveyard' && routeLotusStone(wx,wy)) return;
         if (canalClick(wx,wy,list)) return;
+        if (currentScene==='inner_courtyard' && lotusSolved()) {
+          const tag=canalPromptBounds.get(lotusMoonGate.id);
+          if ((tag && wx>=tag.x-3 && wx<=tag.x+tag.w+3 && wy>=tag.y-3 && wy<=tag.y+tag.h+3) ||
+              Math.hypot(wx-lotusMoonGate.lampX,wy-lotusMoonGate.lampY-20)<24 ||
+              Math.hypot(wx-lotusMoonGate.x,wy-lotusMoonGate.y)<64) {
+            approachLotusGate(); return;
+          }
+        }
         if(echoCorners[currentScene]){
           // The well and Qingzhi overlap. Resolve to the closest actual click,
           // never the first entity in array order. Only the click initiates motion.
@@ -7237,15 +7808,11 @@
     function teleportToSceneId(sceneId) {
       if (sceneId === 'alley') {
         closeWorldMap();
-        transitionToScene('street', '① 主 要 大 街 · 古 寺 外', 'OUTER TEMPLE PLAZA ON MAIN STREET', false);
-        const journey = devPreview;
-        setTimeout(() => {
-          if (currentScene === 'street' && journey === devPreview) {
-            explorer.x = 1560; explorer.y = 462; explorer.facing4 = 'up';
-            streetCamX = Math.max(0, Math.min(STREET_W - SCENE.W, explorer.x - SCENE.W * 0.5));
-            streetCamY = Math.max(0, Math.min(STREET_H - SCENE.H, explorer.y - SCENE.H * 0.52));
-          }
-        }, 125);
+        transitionToScene('street', '① 主 要 大 街 · 古 寺 外', 'OUTER TEMPLE PLAZA ON MAIN STREET',false,()=>{
+          explorer.x = 1560; explorer.y = 462; explorer.facing4 = 'up';
+          streetCamX = Math.max(0, Math.min(STREET_W - SCENE.W, explorer.x - SCENE.W * 0.5));
+          streetCamY = Math.max(0, Math.min(STREET_H - SCENE.H, explorer.y - SCENE.H * 0.52));
+        });
         return;
       }
       const meta = SCENE_META[sceneId];
@@ -7337,7 +7904,8 @@
           b.textContent = e.name.split(' ')[0];
           b.onclick = () => {
             closeWorldMap();
-            if (currentScene==='pier' || currentScene==='graveyard' || e.id==='street_to_pier') canalWalkTo(e.x,e.y,e);
+            if (e===lotusMoonGate) approachLotusGate();
+            else if (currentScene==='pier' || currentScene==='graveyard' || e.id==='street_to_pier') canalWalkTo(e.x,e.y,e);
             else explorer.clickTarget = { x: e.x, y: Math.min(currentScene==='street'?STREET_H-76:660, e.y + 18), interactId: e.id };
             showToast(`🧭 正在前往：${e.name.split(' ')[0]}`);
           };
@@ -7424,7 +7992,7 @@
     function setPerceptionMode(m) {
       glRenderer.mode = m;
     }
-    document.getElementById('btnExitFP').onclick = closeFirstPersonVending;
+    document.getElementById('btnExitFP').onclick = stepBackFromObject;
     document.getElementById('btnSkillQ').onclick = toggleSpiritRealm;
     document.getElementById('btnSkillX').onclick = () => currentScene === 'battle' ? triggerBattleCast() : triggerExploreCast();
     document.getElementById('btnSkillC').onclick = triggerShieldSkill;
@@ -7472,7 +8040,7 @@
       aquariumFish.length = 2;
       fp.fpFish.length = 2;
       fp.insertedCoins = 0; fp.coinAnim = fp.dispensedItem = fp.pickupAnim = null;
-      fp.catHappiness = 20; fp.portalSealPeeled = false; fp.incensePlanted.length = 0;
+      fp.catHappiness = 20; fp.portalSealPeeled = false; fp.incensePlanted.length = 0; resetAshDials();
       battle.chest = null; lootDrops.length = 0;
       hiddenTreasures.forEach(t => { t.found = false; });
       PET_ROSTER.forEach((p, i) => { p.bond = startingBonds[i]; });
@@ -7508,8 +8076,7 @@
       };
       if (currentScene === 'street') startStreet();
       else {
-        transitionToScene('street', L('晴 日 · 阴 雾 镇', 'A CLEAR DAY IN YINWU'), 'NEW JOURNEY · MAIN STREET', false);
-        setTimeout(() => { if (currentScene === 'street') startStreet(); }, 125);
+        transitionToScene('street', L('晴 日 · 阴 雾 镇', 'A CLEAR DAY IN YINWU'), 'NEW JOURNEY · MAIN STREET', false, startStreet);
       }
     }
     document.getElementById('btnEndReset').onclick = resetNewGame;
@@ -8563,7 +9130,7 @@
             if (activePetId === pid) return;
             activePetId = pid;
             const pet = getActivePet();
-            if (pet.skillType !== 'active' && spiritMode) {
+            if (pet.skillType !== 'active' && spiritMode && !lotusSightScene()) {
               spiritMode = false;
               updateSceneTitle();
             }
@@ -8885,6 +9452,7 @@
       const rain = getSceneRain();
       if (rain !== lastRainMix) { lastRainMix = rain; sound.setRain(rain); }
       updateLivingWorldFX(dt);
+      if (currentScene==='graveyard' || stoneDwell) updateLotusStone(dt);
       if (sound.stepCd > 0) sound.stepCd -= dt;
       if (catWarnCd > 0) catWarnCd -= dt;
       if (hitStop > 0) { hitStop -= dt; return; }
@@ -8936,6 +9504,7 @@
         }
       }
 
+      if (currentScene==='pier' || pierGaze) readPierLotus(dt);
       if (visit) updateVisit(dt);
       else if (fpActive) updateFirstPerson(dt);
       else if (currentScene !== 'battle') updateExplore(dt);
@@ -9067,8 +9636,7 @@
           });
         }
         if (fp.portalOpenAnim >= 1) {
-          fp.portalOpenAnim = 0;
-          closeFirstPersonVending();
+          fp.portalOpenAnim = 1;
           transitionToScene('inner_courtyard', '古 寺 前 院 · 内 院', 'TEMPLE FRONT COURTYARD', false);
           return;
         }
@@ -9078,12 +9646,13 @@
           fp.noodleEatAnim += dt / 0.88;
           if (fp.noodleEatAnim >= 1) fp.noodleEatAnim = 0;
         }
+        if (fp.teaReturn > 0) fp.teaReturn = Math.max(0, fp.teaReturn - dt / .24);
         if (fp.teaPourAnim > 0) {
-          fp.teaPourAnim += dt / 1.05;
-          fp.teaLevel = Math.min(1, fp.teaLevel + dt * 1.15);
-          if (Math.random() < dt * 28) {
+          fp.teaPourAnim += dt / 1.26;
+          fp.teaLevel = Math.max(0, Math.min(1, (fp.teaPourAnim - .25) / .5));
+          if (fp.teaLevel > 0 && fp.teaLevel < 1 && Math.random() < dt * 18) {
             particles.push({
-              x: 810 + (Math.random() - 0.5) * 18, y: 534,
+              x: 810 + (Math.random() - 0.5) * 14, y: 538,
               vx: (Math.random() - 0.5) * 35, vy: -35 - Math.random() * 45,
               life: 0.45, maxLife: 0.45, size: 2.5 + Math.random() * 2,
               color: '#fbbf24', gravity: 110
@@ -9113,7 +9682,7 @@
           });
         }
       }
-      if (fpMode === 'incense' && fp.incensePlanted.length > 0 && Math.random() < dt * 14) {
+      if (fpMode === 'incense' && !fp.lotusPanel && fp.incensePlanted.length > 0 && Math.random() < dt * 14) {
         const st = fp.incensePlanted[Math.floor(Math.random() * fp.incensePlanted.length)];
         particles.push({
           x: st.x + (Math.random() - 0.5) * 6, y: st.y - 122,
@@ -9253,6 +9822,9 @@
       if (debuffs.fear > 0) spd *= 0.68;
       if (debuffs.slow > 0) spd *= 0.55;
       if (debuffs.stun > 0) spd *= 0.18;
+      // The last sprint frame can exceed twice the arrival radius at 20 Hz.
+      // Don't bounce across a target forever. No change to keyboard movement.
+      if (explorer.clickTarget?.riverPoints && mag>0 && dt>0) spd=Math.min(spd,mag/dt);
       if (explorer.dashTimer > 0) {
         explorer.dashTimer -= dt;
         if (Math.random() < 0.75) explorer.ghosts.push({ x: explorer.x, y: explorer.y, z: explorer.jumpZ, dir: explorer.dir, f: Math.floor(explorer.runFrameFloat) % 8, a: 0.48 });
@@ -9323,7 +9895,9 @@
         } else if (currentScene === 'home_front') {
           if (explorer.y <= 437 && explorer.x >= 845 && explorer.x <= 1020) goM('back_alley');
         } else if (currentScene === 'paper_shop') {
-          if (explorer.y >= 664) goM('home_front');
+          if (explorer.x <= 170 && explorer.y >= 547 && explorer.y <= 622) goM('street');
+          else if (explorer.x >= 1095 && explorer.y >= 541 && explorer.y <= 603) goM('home_front');
+          else if (explorer.y >= 664) goM(paperEntryScene);
         } else if (currentScene === 'home') {
           if (explorer.x >= 1045 && explorer.y >= 485 && explorer.y <= 610) goM('home_front');
         } else if (currentScene === 'school_yard') {
@@ -9333,7 +9907,7 @@
           if (explorer.x <= 128 && explorer.y >= 505 && explorer.y <= 630) goM('school_yard');
           else if (explorer.x >= 1155 && explorer.y >= 505 && explorer.y <= 630) goM('house');
         } else if (currentScene === 'house') {
-          if (explorer.x >= 1095 && explorer.y >= 455 && explorer.y <= 565) goM('school_hall');
+          if (explorer.x >= 1095 && explorer.y >= 455 && explorer.y <= 565) goM(houseEntryScene);
         } else if (currentScene === 'alley') {
           if (explorer.x <= 140 && explorer.y >= 490 && explorer.y <= 630) goM('street');
         }
@@ -9866,9 +10440,9 @@
       ctx.restore();
     }
 
-    function drawPromptTag(x, y, label, borderCol = 'rgba(45, 212, 191, 0.85)') {
+    function drawPromptTag(x, y, label, borderCol = 'rgba(45, 212, 191, 0.85)', canalId = null) {
       if (ctx === pxCtx) {
-        worldTextQueue.push({ kind: 'prompt', x, y, label, borderCol });
+        worldTextQueue.push({ kind: 'prompt', x, y, label, borderCol, canalId });
         return;
       }
       ctx.save();
@@ -9886,6 +10460,7 @@
       }
       const sx = Math.round(x / 3) * 3, sy = Math.round(y / 3) * 3;
       const bx = Math.round((sx - w / 2) / 3) * 3, by = sy - h;
+      if (canalId) canalPromptBounds.set(canalId,{x:bx,y:by,w,h});
       ctx.fillStyle = 'rgba(8, 12, 22, 0.94)';
       ctx.fillRect(bx, by, w, h);
       ctx.strokeStyle = '#b58d4e'; ctx.lineWidth = 3;
@@ -9931,6 +10506,7 @@
 
       // Unified 1280x720 HD-2D 2px Pixel-Grid World Render Pass (zero 427x240 mosaic downsampling!)
       worldTextQueue.length = 0;
+      canalPromptBounds.clear();
       ctx = mainCtx;
       mainCtx.save();
       mainCtx.imageSmoothingEnabled = false;
@@ -10032,7 +10608,7 @@
       // Flush crisp Chinese text overlays (prompt tags, emotes, combat numbers) on mainCtx
       for (const item of worldTextQueue) {
         if (item.kind === 'prompt') {
-          drawPromptTag(item.x, item.y, item.label, item.borderCol);
+          drawPromptTag(item.x, item.y, item.label, item.borderCol, item.canalId);
         } else if (item.kind === 'emote') {
           mainCtx.save();
           mainCtx.globalAlpha = item.alpha;
@@ -10487,12 +11063,239 @@
       ctx.fillRect(0, 470, SCENE.W, 250);
     }
 
+    // The lower panel on the inner court burner is separate from the three
+    // incense seats. Visiting or guessing can never mark a clue as observed.
+    const lotusWheelX = [464,640,816];
+    function lotusWheelAt(x,y) {
+      return lotusWheelX.findIndex(cx => Math.hypot(x-cx,y-420) <= 78);
+    }
+    function switchLotusPanel() {
+      if (fp.draggingIncense || currentScene !== 'inner_courtyard') return;
+      fp.lotusPanel = !fp.lotusPanel;
+      fp.hoverZone = null;
+      gameCanvas.style.cursor = 'default';
+      sound.tone('triangle',fp.lotusPanel?238:396,fp.lotusPanel?396:238,.16,.036);
+      const hud=document.getElementById('fpHud');
+      hud.setAttribute('aria-label', fp.lotusPanel
+        ? L('河纹盘，左右选轮，E 转动，Esc 返回香炉','River dials. Left or right to select, E to turn, Esc for incense.')
+        : L('香炉，T 查看河纹盘，Esc 返回','Incense. T for river dials, Esc to return.'));
+      hud.focus({preventScroll:true});
+    }
+    function turnLotusDial(i) {
+      if (!fp.lotusPanel || i<0 || i>2 || lotusSolved()) return;
+      fp.lotusFocus=i;
+      const mark=fp.lotusTurns[i]=(fp.lotusTurns[i]+1)%3;
+      fp.lotusTurnAt[i]=time;
+      sound.tone('triangle',212,126,.075,.035);
+      const note=[330,440,523][mark];
+      sound.tone('sine',note,note,.21,.032,.035);
+      if (lotusCanSolve() && LOTUS_ORDER.every((n,j)=>fp.lotusTurns[j]===n) &&
+          lotusSolve(fp.lotusTurns)) {
+        fp.lotusOpenAt=time;
+        fp.hoverZone=null;
+        gameCanvas.style.cursor='default';
+      }
+    }
+    function drawLotusLatch() {
+      const hot=mousePos.active && fp.hoverZone==='lotus_switch';
+      const accent=hot || lotusCanSolve() ? '#9ff7da' : '#f7cf83';
+      ctx.save(); ctx.translate(640,646);
+      ctx.lineWidth=2;
+      // Enamel nameplate with scalloped brass corners.
+      for (const [r,ink,line] of [[1,'#151516','#775033'],[.93,hot?'#244442':'#102226',accent]]) {
+        ctx.save(); ctx.scale(r,r);
+        ctx.beginPath();
+        for(const [x,y] of [[-113,-25],[113,-25],[130,-8],[130,8],[113,25],[-113,25],[-130,8],[-130,-8]]) ctx.lineTo(x,y);
+        ctx.closePath(); ctx.fillStyle=ink; ctx.fill(); ctx.strokeStyle=line; ctx.stroke();
+        ctx.restore();
+      }
+      for(const x of [-101,101]) {
+        ctx.fillStyle=accent; ctx.fillRect(x-5,-2,10,4); ctx.fillRect(x-2,-5,4,10);
+      }
+      ctx.font='700 19px "Noto Serif SC",serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillStyle=hot?'#fffbe1':'#ffebc2';
+      ctx.fillText(fp.lotusPanel ? L('T   返回香炉','T   Incense') : L('T   河纹盘','T   River dials'),0,1);
+      ctx.restore();
+    }
+    function drawLotusMechanism() {
+      const solved=lotusSolved(), still=echoStill.matches;
+      const glow=spiritMode?'#ffb294':'#90f8d9', gold='#f8d795';
+      const held=lotusFound('pier'), stone=lotusFound('stone');
+      const age=still || fp.lotusOpenAt<0 ? 1 : Math.min(1,(time-fp.lotusOpenAt)/.67);
+      const known=[held,held,stone];
+      ctx.save();
+      const shade=ctx.createLinearGradient(0,0,0,720);
+      shade.addColorStop(0,'#070d1752'); shade.addColorStop(.42,'#0b1923bc'); shade.addColorStop(1,'#090c14d8');
+      ctx.fillStyle=shade;ctx.fillRect(0,0,1280,720);
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      function words(str,x,y,sz,c) {
+        ctx.font='700 '+sz+'px "Noto Serif SC",Georgia,serif';
+        ctx.strokeStyle='#071119';ctx.lineWidth=5;ctx.strokeText(str,x,y);
+        ctx.fillStyle=c;ctx.fillText(str,x,y);
+      }
+      function circle(r,c,dy=0) {
+        ctx.fillStyle=c; ctx.beginPath(); ctx.arc(0,dy,r,0,Math.PI*2); ctx.fill();
+      }
+      // Lotus and crossing filaments float above the mouth of the actual censer.
+      ctx.save(); ctx.translate(640,179);
+      const open=solved?age:0, wave=still?0:Math.sin(time*1.9);
+      drawBloom(0,-24,80+22*open+3*wave,solved?'#79ffbf56':'#f5ba7138');
+      for (const k of [-3,3,-2,2,-1,1,0]) {
+        ctx.save(); ctx.rotate(k*(.19+.23*open));
+        const h=64-7*Math.abs(k);
+        ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-16,-12,-11,-h*.68,0,-h);
+        ctx.bezierCurveTo(10,-h*.58,14,-13,0,0);
+        ctx.fillStyle=solved?['#338879','#256959','#195556','#153b43'][Math.abs(k)]:'#2f3939';ctx.fill();
+        ctx.lineWidth=2;ctx.strokeStyle=solved?glow:'#cda066';ctx.stroke();
+        if(solved && age<1) {
+          ctx.globalAlpha=1-age;
+          ctx.fillStyle='#fff1c3';ctx.fillRect(-2,-h-age*46,4,5);
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+      for(let i=0;i<3;i++){
+        const x=lotusWheelX[i], mark=fp.lotusTurns[i];
+        const match=known[i] && mark===LOTUS_ORDER[i];
+        const focus=!solved && fp.lotusFocus===i;
+        const hover=mousePos.active && fp.hoverZone==='lotus_wheel_'+i;
+        const ink=match?glow:gold;
+        ctx.save(); ctx.translate(x,257);
+        ctx.beginPath();ctx.moveTo(640-x,-78);ctx.quadraticCurveTo((640-x)*.26,-70,0,-20);
+        ctx.moveTo(0,19);ctx.lineTo(0,90);ctx.strokeStyle=match?glow:'#ae8555';ctx.lineWidth=match?2:1;ctx.stroke();
+        circle(25,known[i]?ink:'#827460'); circle(23,'#101c24');
+        if(known[i]) lotusGlyph(ctx,0,0,LOTUS_ORDER[i],29,ink);
+        else words('?',0,1,20,'#cfbc99');
+        if(match){
+          const y=still?52:24+59*((time*.65+i/3)%1);
+          drawBloom(0,y,16,spiritMode?'#ff966d99':'#6affde99');
+          ctx.fillStyle=ink;ctx.fillRect(-2,Math.round(y)-2,4,5);
+        }
+        ctx.translate(0,163);
+        // Weathered brass with three turning, faceted jade inserts.
+        const roll=still?0:Math.pow(Math.max(0,1-(time-fp.lotusTurnAt[i])/.21),3);
+        circle(79,'#040d12ae',9);circle(77,'#291e1c',5);circle(76,focus||hover?gold:'#966639');
+        circle(73,'#523e2c');circle(70,'#c59155');circle(68,'#203132');
+        ctx.save();ctx.rotate(-roll*Math.PI*2/3);
+        for(let j=0;j<36;j++) {
+          ctx.rotate(Math.PI/18);ctx.fillStyle=j%3?'#85735a':ink;
+          ctx.fillRect(j%3?-1:-3,-66,j%3?2:6,j%3?5:9);
+        }
+        circle(54,'#ab8958');circle(51,'#101e22');
+        const jade=ctx.createLinearGradient(0,-49,0,49);
+        jade.addColorStop(0,match?'#388579':'#42605b');jade.addColorStop(.48,'#18363a');jade.addColorStop(1,match?'#245e5e':'#17212b');
+        circle(48,jade);
+        ctx.strokeStyle='#f4dfa45e'; ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,44,3.54,4.93);ctx.stroke();
+        lotusGlyph(ctx,0,2,mark,52,'#091719');lotusGlyph(ctx,0,-1,mark,52,ink);
+        ctx.restore();
+        if(focus||hover) {
+          ctx.fillStyle=focus?'#fff1b9':gold;
+          ctx.beginPath();ctx.moveTo(-11,92);ctx.lineTo(0,77);ctx.lineTo(11,92);ctx.fill();
+        }
+        ctx.restore();
+      }
+      const missing=!held && !stone ? L('码头西桥头、乱葬岗小碑','west pier bridge and graveyard stone')
+        : !held ? L('码头西桥头的倒影','pier · west bridge reflection') : L('乱葬岗下方木桥尽头的小碑','graveyard · lower bridge stone');
+      const lead=solved ? L('莲门已开  ·  从内院右下角可到码头','Lotus gate open  ·  Lower right of the courtyard to the pier')
+        : lotusCanSolve()?L('照着上方的纹样转动铜轮','Match the bronze dials to the marks above')
+        : L('还缺：'+missing+'   ·   到那里开阴阳眼 Q','Missing: '+missing+'   ·   Use Q there');
+      words(lead,640,554,21,solved?glow:'#ffe3b2');
+      if(!solved) words(L('点击铜轮    ·    ← → 选择    E 转动','Click to turn    ·    ← → Select    E Turn'),640,591,17,'#ddded2');
+      ctx.restore();
+      drawLotusLatch();
+    }
+
+    function drawAshDials() {
+      const full = fp.incensePlanted.length === 3, solved = fp.ashBloomAt >= 0;
+      const hover = mousePos.active && fp.hoverZone === 'ash_bowl' ? ashSlotAt(mousePos.x, mousePos.y) : -1;
+      const ink = spiritMode ? '#ffb7a3' : '#9bffe4';
+      ctx.save();
+      for (let i=0; i<3; i++) {
+        const {x,y} = ashSeats[i], planted = fp.incensePlanted.some(s => s.slot === i);
+        const lit = full && fp.ashTurns[i] === 0;
+        const focus = !solved && i === fp.ashFocus;
+        ctx.save();
+        ctx.translate(x,y); ctx.scale(1,.48);
+        const disc = (radius, fill, dy=0) => {
+          ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(0,dy,radius,0,Math.PI*2); ctx.fill();
+        };
+        disc(47,'rgba(43,27,22,.43)',7);
+        disc(44,'#392f24',4); disc(44,focus || i === hover ? '#ffd68a' : '#ac895a');
+        disc(40,lit ? '#15443e' : '#263637');
+        ctx.save();
+        for (let n=0;n<12;n++) {
+          ctx.rotate(Math.PI/6);
+          ctx.fillStyle = n % 3 ? '#748072' : '#bc965e';
+          ctx.fillRect(-2,-38,4,6);
+        }
+        ctx.restore();
+        disc(30,'#67583f'); disc(27,'#32332c'); disc(10,planted ? '#211e19' : '#110f0e');
+        if (full) {
+          // Align the moving gold notch with the fixed inlay on the near edge.
+          ctx.fillStyle = lit ? ink : '#ffe6aa';
+          ctx.beginPath(); ctx.moveTo(-9,50);ctx.lineTo(0,37);ctx.lineTo(9,50);ctx.fill();
+          if (spiritMode && !lit) {
+            ctx.fillStyle = ink; ctx.fillRect(-3,12,6,21);
+          }
+          const ease = echoStill.matches ? 0 : Math.max(0,1-(time-fp.ashTurnAt[i])/.16);
+          ctx.rotate((fp.ashTurns[i] - ease*ease)*Math.PI/2);
+          ctx.fillStyle = lit ? ink : '#ffc567';
+          ctx.fillRect(-4,9,8,16); ctx.fillRect(-9,23,18,7); ctx.fillRect(-5,29,10,8);
+        } else if (!planted) {
+          ctx.strokeStyle = focus ? '#fff2b4' : '#cba679'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0,0,15,0,Math.PI*2); ctx.stroke();
+        }
+        ctx.restore();
+        if (lit) drawBloom(x,y+13,27,spiritMode?'#ff756457':'#53fcd356');
+        if (focus) {
+          ctx.fillStyle = '#55351c';ctx.fillRect(x-7,y+31,14,9);
+          ctx.fillStyle = '#ffe3a3';ctx.fillRect(x-5,y+33,10,5);
+        }
+      }
+      if (solved) {
+        const t = echoStill.matches ? 1 : Math.min(1,(time-fp.ashBloomAt)/.65);
+        drawBloom(640,240,60*t,spiritMode?'#ff70482e':'#75ffcb2e');
+        ctx.save(); ctx.translate(640,266); ctx.scale(t,t);
+        ctx.lineWidth = 2; ctx.strokeStyle = ink; ctx.fillStyle = spiritMode ? '#b0403d55' : '#64e8bb55';
+        for (let i=-2;i<=2;i++) {
+          ctx.save(); ctx.rotate(i*.56); ctx.beginPath();
+          ctx.moveTo(0,0);ctx.quadraticCurveTo(-24,-26,0,-55);ctx.quadraticCurveTo(24,-26,0,0);
+          ctx.fill();ctx.stroke();ctx.restore();
+        }
+        ctx.restore();
+        if (!echoStill.matches) {
+          ctx.save();ctx.fillStyle=ink;
+          for (let i=0;i<14;i++) {
+            const f=((time-fp.ashBloomAt)*.42 + i*.13)%1;
+            const dx=(i%2 ? 1 : -1)*(61+Math.sin(i*19+f*4)*24);
+            ctx.globalAlpha=t*Math.sin(f*Math.PI)*.8;
+            ctx.fillRect(Math.round(640+dx),Math.round(305-98*f),2,3);
+          }
+          ctx.restore();
+        }
+      }
+      const help = !full ? L('点空座插香','Click an empty seat') :
+        solved ? L('莲纹已合 · 点击香座或按 E 再转','Lotus aligned · Click a seat or press E to replay') :
+        L('转动香座，让金纹朝向下方三角','Turn each gold mark to the bottom triangle');
+      ctx.font = '600 17px "Noto Serif SC",serif'; ctx.textAlign = 'center';
+      ctx.shadowColor = '#050808'; ctx.shadowBlur = 5; ctx.lineWidth = 4;
+      ctx.strokeStyle = '#08120fd9'; ctx.fillStyle = '#ffeac1';
+      const hint = solved ? help : help + L('    ·    ← → 选择    E 确认','    ·    ← → Select    E Use');
+      ctx.strokeText(hint,640,588); ctx.fillText(hint,640,588);
+      ctx.restore();
+    }
+
     function renderFirstPersonIncense() {
       if (imgs.fpIncense) ctx.drawImage(imgs.fpIncense, 0, 0, SCENE.W, SCENE.H);
       if (spiritBlend > 0.05) {
         ctx.fillStyle = `rgba(120, 12, 24, ${(spiritBlend * 0.30).toFixed(2)})`;
         ctx.fillRect(0, 0, SCENE.W, SCENE.H);
       }
+      if (currentScene === 'inner_courtyard') {
+        if (fp.lotusPanel) { drawLotusMechanism(); return; }
+        drawLotusLatch();
+      }
+      drawAshDials();
       // Draw planted incense sticks with glowing embers!
       for (const st of fp.incensePlanted) {
         ctx.strokeStyle = '#92400e'; ctx.lineWidth = 6;
@@ -10504,10 +11307,7 @@
         ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(st.x, st.y - 124, 4, 0, Math.PI * 2); ctx.fill();
       }
       if (spiritBlend > 0.25) {
-        drawPromptTag(640, 220, '👁️（阴界烟雾）村中亡魂正双手合十为你续添理智值…', 'rgba(251, 191, 36, 0.95)');
-      }
-      if (fp.hoverZone === 'ash_bowl' && fp.incensePlanted.length < 3) {
-        
+        drawPromptTag(640, 180, '👁️（阴界烟雾）村中亡魂正双手合十为你续添理智值…', 'rgba(251, 191, 36, 0.95)');
       }
       // Draggable Incense Stick Tray (Bottom-Right)
       const rem = 3 - fp.incensePlanted.length;
@@ -10616,15 +11416,29 @@
         ctx.fillRect(0, 0, SCENE.W, SCENE.H);
       }
 
-      // If bowl eaten (3/3), softly darken/clear broth surface to show empty bowl shimmer
-      if (fp.noodleBites >= 3) {
-        ctx.save();
-        ctx.beginPath(); ctx.ellipse(470, 480, 116, 40, 0, 0, Math.PI * 2);
-        const g = ctx.createRadialGradient(470, 476, 12, 470, 480, 116);
-        g.addColorStop(0, 'rgba(245, 222, 179, 0.72)');
-        g.addColorStop(0.65, 'rgba(180, 125, 68, 0.76)');
-        g.addColorStop(1, 'rgba(120, 74, 34, 0.82)');
-        ctx.fillStyle = g; ctx.fill();
+      // Leave a rim of exposed porcelain as the serving shrinks. Draw in the
+      // source coordinates so neither the painted rim nor the outside pattern moves.
+      if (fp.noodleBites > 0) {
+        const amount = fp.noodleBites - (fp.noodleEatAnim ? 1 - Math.min(1, fp.noodleEatAnim * 2.2) : 0);
+        ctx.save(); ctx.scale(4/3, 4/3);
+        ctx.beginPath();
+        ctx.moveTo(263,368); ctx.bezierCurveTo(264,326,440,317,444,368);
+        ctx.bezierCurveTo(426,399,289,400,263,368); ctx.clip();
+        const glaze = ctx.createLinearGradient(323,336,326,397);
+        glaze.addColorStop(0, '#999183'); glaze.addColorStop(.35, '#d5cdb2');
+        glaze.addColorStop(.83, '#a29a85'); glaze.addColorStop(1,'#6e645b');
+        ctx.fillStyle = glaze; ctx.fillRect(260,329,190,70);
+        ctx.beginPath(); ctx.ellipse(355,379,58,12,0,0,2*Math.PI);
+        ctx.fillStyle='#ab63253d'; ctx.fill();
+        ctx.strokeStyle='#ffe8bd99'; ctx.lineWidth=1.5; ctx.stroke();
+        ctx.fillStyle='#7a702b'; ctx.fillRect(333,378,5,2); ctx.fillRect(363,376,3,3);
+        ctx.fillStyle='#9b661f88'; ctx.fillRect(307,363,3,4); ctx.fillRect(393,367,4,2);
+        if (amount < 3 && imgs.fpNoodle) {
+          const r = Math.max(0, 1-amount*.18);
+          ctx.globalAlpha = Math.min(1, (3-amount)*2);
+          ctx.beginPath(); ctx.ellipse(354,364+amount*4,92*r,35*r,0,0,2*Math.PI); ctx.clip();
+          ctx.drawImage(imgs.fpNoodle,264,337,179,54,354-89*r,364+amount*4-27*r,179*r,54*r);
+        }
         ctx.restore();
       }
 
@@ -10639,12 +11453,12 @@
         ctx.restore();
       }
 
-      // Filled amber-gold hot ginger tea inside the porcelain teacup!
-      if (fp.teaLevel > 0.02) {
+      // The liquid rises with the stream, then recedes as the player drinks.
+      const lv = Math.max(fp.teaLevel, Math.max(0, 2 * fp.teaDrinkAnim - 1));
+      if (lv > 0.02) {
         ctx.save();
-        const lv = Math.min(1, fp.teaLevel);
         ctx.beginPath();
-        ctx.ellipse(810, 540 - lv * 4, 34 * (0.72 + lv * 0.28), 11.5 * (0.72 + lv * 0.28), 0, 0, Math.PI * 2);
+        ctx.ellipse(811, 542 - lv * 5, 40 * (0.68 + lv * 0.32), 13.6 * (0.68 + lv * 0.32), 0, 0, Math.PI * 2);
         const tg = ctx.createRadialGradient(804, 534, 4, 810, 538, 36);
         tg.addColorStop(0, 'rgba(253, 224, 71, 0.86)');
         tg.addColorStop(0.55, 'rgba(217, 119, 6, 0.88)');
@@ -10694,79 +11508,75 @@
         ctx.restore();
       }
 
-      // Animated Tilting Clay Teapot Pouring Amber Ginger Tea Stream!
-      if (fp.teaPourAnim > 0) {
-        const p = fp.teaPourAnim;
-        const tilt = Math.sin(Math.min(1, p * 1.15) * Math.PI) * 0.48;
-        const liftY = Math.sin(Math.min(1, p * 1.15) * Math.PI) * 62;
-        ctx.save();
-        // Draw parabolic pouring stream from spout tip into cup (810, 536)
-        if (p > 0.14 && p < 0.88) {
-          const sAlpha = Math.sin(((p - 0.14) / 0.74) * Math.PI);
-          ctx.strokeStyle = `rgba(245, 158, 11, ${(0.88 * sAlpha).toFixed(2)})`;
-          ctx.lineWidth = 7; ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(848, 460 - liftY * 0.55);
-          ctx.quadraticCurveTo(818, 476 - liftY * 0.2, 810, 536);
-          ctx.stroke();
-          ctx.strokeStyle = `rgba(254, 240, 138, ${(0.82 * sAlpha).toFixed(2)})`;
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(848, 460 - liftY * 0.55);
-          ctx.quadraticCurveTo(818, 476 - liftY * 0.2, 810, 536);
-          ctx.stroke();
-        }
-        // Stylized floating/tilting clay teapot silhouette for smooth tactile pour feel
-        ctx.translate(920, 495 - liftY);
-        ctx.rotate(-tilt);
-        // Handle
-        ctx.strokeStyle = '#5c3322'; ctx.lineWidth = 10;
-        ctx.beginPath(); ctx.arc(54, -4, 24, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
-        // Spout
-        ctx.fillStyle = '#6d3b27';
-        ctx.beginPath(); ctx.moveTo(-48, -6); ctx.lineTo(-82, -26); ctx.lineTo(-76, -12); ctx.lineTo(-46, 12); ctx.closePath(); ctx.fill();
-        // Clay body
-        const pg = ctx.createRadialGradient(-16, -18, 10, 0, 0, 62);
-        pg.addColorStop(0, '#9a583d'); pg.addColorStop(0.6, '#6b3824'); pg.addColorStop(1, '#3b1c12');
-        ctx.fillStyle = pg;
-        ctx.beginPath(); ctx.ellipse(0, 4, 56, 44, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#2d140c'; ctx.lineWidth = 3; ctx.stroke();
-        // Lid & knob
-        ctx.fillStyle = '#7c432b';
-        ctx.beginPath(); ctx.ellipse(0, -34, 28, 10, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(0, -44, 7, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+      if (fp.draggingTeapot || fp.teaReturn || fp.teaPourAnim) renderKettle();
+      const overBowl = fp.hoverZone === 'noodle_bowl' || fp.hoverZone === 'chopsticks';
+      if (overBowl && fp.noodleBites < 3) drawBloom(470, 485, 90, 'rgba(253, 224, 71, 0.22)');
+      if (fp.draggingTeapot || fp.hoverZone === 'teacup') drawBloom(811, 537, 53, 'rgba(251, 191, 36, .32)');
+      else if (fp.hoverZone === 'teapot' && !teaBusy()) drawBloom(929, 510, 72, 'rgba(251, 146, 60, .26)');
+      if (!fp.draggingTeapot && fp.noodleBites < 3 && !fp.noodleEatAnim) {
+        drawPromptTag(398, 657, L('[E] 吃面', '[E] Noodles') + '  ' + (3-fp.noodleBites) + '/3');
       }
-
-      // Dragging teapot ghost indicator
       if (fp.draggingTeapot) {
+        drawPromptTag(821, 657, aboveTeacup() ? L('松手斟茶', 'Release to pour') : L('拖到茶杯上方', 'Drag over the cup'));
+      } else if (!teaBusy()) {
+        drawPromptTag(850, 657, fp.teaLevel === 1 ? L('[F] 喝茶', '[F] Drink') : L('[F] 斟茶', '[F] Pour'));
+      }
+    }
+
+    // Trace the painted kettle including the handle opening. Only the original
+    // footprint is repaired while lifted; at rest the painting is untouched.
+    const kettlePath = new Path2D('M617 360 Q621 355 630 356 L644 367 L656 358 Q654 347 681 342 C679 329 701 329 700 342 Q726 347 724 358 L730 363 C746 348 772 359 769 383 Q768 406 736 410 Q722 436 688 432 Q653 432 642 406 L641 398 L632 391 Q628 373 617 360 Z M740 371 Q762 359 757 384 Q755 398 741 399 Q743 382 740 371 Z');
+    function renderKettle() {
+      const art = imgs.fpNoodle;
+      if (!art) return;
+      const p = fp.teaPourAnim;
+      const smooth = v => { v=Math.max(0,Math.min(1,v)); return v*v*(3-2*v); };
+      const from = fp.teaFrom || teaRest;
+      const mix = (a,b,f) => ({x:a.x+(b.x-a.x)*f, y:a.y+(b.y-a.y)*f, angle:a.angle+(b.angle-a.angle)*f});
+      const tip = { x: 679, y: 309, angle: -.55 };
+      const pose = fp.draggingTeapot ? heldKettle()
+        : fp.teaReturn ? mix(teaRest, from, smooth(fp.teaReturn))
+        : p < .75 ? mix(from, tip, smooth(p / .25)) : mix(tip, teaRest, smooth((p - .75) / .25));
+      const {x,y,angle} = pose;
+      ctx.save();
+      ctx.scale(4/3,4/3);
+      ctx.save();
+      // Reconstruct the timber rail and counter beneath the pot, preserving the saucer.
+      ctx.clip(new Path2D('M677 330 H703 V339 H771 V415 H744 V435 H660 V421 L642 413 L645 402 Q641 394 628 392 L612 370 V339 H677Z'));
+      ctx.drawImage(art,642,329,28,10,676,329,28,10);
+      ctx.drawImage(art,478,339,135,50,612,339,139,50);
+      ctx.drawImage(art,771,339,5,50,751,339,22,50);
+      ctx.drawImage(art,171,389,68,47,612,389,165,47);
+      ctx.fillStyle = 'rgba(36,16,17,.26)'; ctx.fillRect(613,389,160,52);
+      for (let i=0;i<5;i++) {
+        ctx.beginPath(); ctx.ellipse(696,425,46-i*5,10-i*1.6,0,0,Math.PI*2);
+        ctx.fillStyle = '#1e0e0c16'; ctx.fill();
+      }
+      if (spiritBlend > .05) { ctx.fillStyle = 'rgba(120,12,26,' + spiritBlend*.34 + ')'; ctx.fillRect(610,327,170,115); }
+      ctx.restore();
+      if (p > .22 && p < .78) {
+        const a = smooth((p-.22)/.04)*smooth((.78-p)/.04);
+        // A local spout coordinate follows precisely the same transform as the clay.
+        const sx = x-66*Math.cos(angle)+24*Math.sin(angle);
+        const sy = y-66*Math.sin(angle)-24*Math.cos(angle);
         ctx.save();
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]);
-        ctx.beginPath(); ctx.moveTo(fp.teapotDragX, fp.teapotDragY); ctx.lineTo(810, 536); ctx.stroke();
-        ctx.setLineDash([]);
-        drawBloom(fp.teapotDragX, fp.teapotDragY, 42, 'rgba(251, 191, 36, 0.35)');
-        drawPromptTag(810, 488, '🫖 松手给茶杯倒热姜茶！', 'rgba(253, 224, 71, 0.98)');
+        ctx.globalAlpha = a;
+        ctx.beginPath(); ctx.moveTo(sx,sy);
+        ctx.quadraticCurveTo(sx-13,sy+11,608,403);
+        ctx.lineCap='round'; ctx.lineWidth=5; ctx.strokeStyle='#bc5f15'; ctx.stroke();
+        ctx.lineWidth=2; ctx.strokeStyle='#ffe896'; ctx.stroke();
+        for (let i=0; i<2; i++) {
+          const t = ((p-.2)*6+i*.5)%1;
+          ctx.globalAlpha = a*(1-t);
+          ctx.beginPath(); ctx.ellipse(608,403,3+t*21,1+t*6,0,0,Math.PI*2);
+          ctx.strokeStyle='#fff4ae';ctx.lineWidth=1.4;ctx.stroke();
+        }
         ctx.restore();
       }
-
-      // Interactive Hover & Affordance Tags
-      const bob = Math.sin(time * 4.5) * 3;
-      if (fp.hoverZone === 'noodle_bowl' || fp.hoverZone === 'chopsticks') {
-        drawBloom(470, 485, 90, 'rgba(253, 224, 71, 0.25)');
-        
-      } else if (fp.noodleBites === 0 && fp.noodleEatAnim === 0) {
-        
-      }
-
-      if (fp.hoverZone === 'teapot') {
-        drawBloom(935, 510, 75, 'rgba(251, 146, 60, 0.32)');
-        
-      } else if (fp.hoverZone === 'teacup') {
-        drawBloom(810, 550, 56, 'rgba(251, 191, 36, 0.36)');
-        
-      } else if (fp.teaLevel >= 0.85 && fp.teaPourAnim === 0) {
-        
-      }
+      ctx.translate(x,y); ctx.rotate(angle); ctx.translate(-690,-384);
+      ctx.clip(kettlePath,'evenodd'); ctx.drawImage(art,0,0,960,540);
+      if (spiritBlend > .05) { ctx.fillStyle = 'rgba(120,12,26,' + spiritBlend*.34 + ')'; ctx.fillRect(610,327,170,115); }
+      ctx.restore();
     }
 
     function renderHazardsMonstersAndDrops(sceneName) {
@@ -11065,8 +11875,52 @@
       ];
     }
 
+    // The same folded amber-and-jade lotus below both eaves. Paint before the
+    // walker so the existing character and near-rail depth order is unchanged.
+    function paintLotusThreshold(gate) {
+      const temple=gate===lotusMoonGate, t=echoStill.matches ? 0 : time;
+      const x=gate.lampX, y=gate.lampY;
+      const pulse=.9+.1*Math.sin(2.4*t);
+      ctx.save();
+      ctx.globalCompositeOperation='lighter';
+      drawBloom(gate.x,gate.y+3,58*pulse,'rgba(67,220,199,.31)');
+      drawBloom(x,y+20,36*pulse,'rgba(255,171,63,.53)');
+      // The reflection breaks on the wet stone / plank seams.
+      for(let i=0;i<5;i++){
+        const dx=Math.round(3*Math.sin(1.9*t+i*2.7));
+        ctx.fillStyle=i%2?'rgba(136,255,233,.44)':'rgba(255,218,136,.56)';
+        ctx.fillRect(x-8+dx,(temple ? 693 : 482)+i*4,14-i*2,2);
+      }
+      ctx.globalCompositeOperation='source-over';
+      ctx.translate(x,y);
+      ctx.fillStyle='#452b36';ctx.fillRect(-1,0,2,13);ctx.fillRect(-7,10,14,3);
+      ctx.fillStyle='#bf6340';ctx.fillRect(-2,25,4,11);ctx.fillRect(-4,34,8,2);
+      ctx.fillStyle='#662d3b';ctx.fillRect(-5,12,10,15);ctx.fillRect(-10,17,20,8);
+      ctx.fillStyle='#ff9f43';ctx.fillRect(-3,12,6,13);ctx.fillRect(-8,18,16,6);
+      ctx.fillStyle='#fff6bd';ctx.fillRect(-2,15,4,8);
+      for(const side of [-1,1]){
+        ctx.fillStyle='#23655e';ctx.fillRect(side*9-4,20,8,5);ctx.fillRect(side*5-4,24,8,4);
+        ctx.fillStyle='#88e8bd';ctx.fillRect(side*9-3,20,6,2);ctx.fillRect(side*5-2,24,4,2);
+      }
+      ctx.restore();
+    }
+
     function renderGenericSceneEntities(list) {
-      drawExplorerSprite(118);
+      if (list===innerWithLotus) paintLotusThreshold(lotusMoonGate);
+      if (list===pierWithLotus) paintLotusThreshold(lotusPavilion);
+      if (list===innerWithLotus && explorer.x>935 && explorer.y>465) {
+        // Let shoes disappear behind the foreground eave rather than walk on
+        // its tiles. Keep the face visible even at the deepest keyboard step.
+        ctx.save();
+        const top=explorer.y-explorer.jumpZ-42;
+        ctx.beginPath();ctx.rect(0,0,1280,720);
+        ctx.moveTo(990,Math.max(top,565));ctx.lineTo(1032,Math.max(top,550));
+        ctx.lineTo(1165,Math.max(top,480));ctx.lineTo(1230,Math.max(top,456));
+        ctx.lineTo(1230,720);ctx.lineTo(1050,720);ctx.lineTo(1050,Math.max(top,604));
+        ctx.lineTo(990,Math.max(top,578));ctx.closePath();ctx.clip('evenodd');
+        drawExplorerSprite(118);
+        ctx.restore();
+      } else drawExplorerSprite(118);
       if (currentScene==='pier' || currentScene==='graveyard') drawRiverNearRail();
       if (dialogueOpen) return; // A conversation already owns E; hide unrelated portal prompts.
       const nearest = getNearestInteractable();
@@ -11086,7 +11940,8 @@
         }
         if (isNear || e.type === 'portal') {
           const prefix = isNear ? '[E] ' : '';
-          drawPromptTag(e.x, e.y - 54 + bob, prefix + e.name, isNear ? 'rgba(253, 224, 71, 0.95)' : 'rgba(94, 234, 212, 0.78)');
+          drawPromptTag(e.x, e.y - (e.lotus ? 82 : 54) + bob, prefix + e.name, isNear ? 'rgba(253, 224, 71, 0.95)' : 'rgba(94, 234, 212, 0.78)',
+            currentScene==='pier' || currentScene==='graveyard' || e.lotus ? e.id : null);
         }
       }
     }
@@ -11163,335 +12018,198 @@
       });
     }
 
-    // Small native-resolution sprite cels, drawn once and cached. Clothing retains
-    // its silhouette as the faces blanch, then split into a mask above tidal roots.
-    const neighbourCels = new Map();
-    const tidalRootLayers = new Map();
-    function neighbourSprite(r) {
-      const { costume: role, stage, frame: f } = r;
-      const sick = stage === 1, twisted = stage === 2;
-      const walk = r.walking && !twisted;
-      const pose = twisted ? f : Math.floor(f/2);
-      const otherWard = ['silk','kites','letter','teaBoat','scribe','fruit'].includes(r.id);
-      const id = [role, otherWard, stage, pose, walk, r.blink].join('/');
-      if (neighbourCels.has(id)) return neighbourCels.get(id);
-      const cel = document.createElement('canvas');
-      cel.width = 80; cel.height = 64;
-      let c = cel.getContext('2d');
-      c.translate(40,4);
-      const p = (x,y,w,h,color) => {c.fillStyle = color; c.fillRect(x,y,w,h);};
-      const line = (x0,y0,x1,y1,color,width=1) => {
-        const n = Math.max(1, Math.abs(x1-x0), Math.abs(y1-y0));
-        for (let a=0; a<=n; a++) p(Math.round(x0+(x1-x0)*a/n),Math.round(y0+(y1-y0)*a/n),width,width,color);
-      };
-      const band = (x,y,w,h,base,lit,rim) => {
-        p(x,y,w,h,base); p(x,y,w,1,lit); p(x,y,1,h,lit);
-        p(x+w-1,y+1,1,h-1,rim); p(x+1,y+h-1,w-1,1,rim);
-      };
-      const disk = (x,y,rad,color) => {
-        for (let j=-rad;j<=rad;j++) {
-          const dx=Math.round(Math.sqrt(rad*rad-j*j));
-          p(x-dx,y+j,2*dx+1,1,color);
-        }
-      };
-      const ink = '#191626', edge = '#362433', coin = sick ? '#a9a184' : '#ffc569';
-      const shadow = sick ? '#788890' : '#c77963', skin = sick ? '#e4ebdf' : '#ffdbad';
-      const blush = sick ? '#a0b6bb' : '#ef9679', silk = sick ? '#bec5bc' : '#fff3d2';
-      const scarlet = sick ? '#8c354b' : '#dc4341';
-      const elder = role === 'herb', lady = role === 'fan' || role === 'lamp';
-      const hair = elder ? '#777683' : role === 'lamp' ? '#482633' : '#282032';
-      const gloss = elder ? '#f1cfb1' : role === 'lamp' ? '#9a594b' : '#63506a';
-      const half = elder ? '#ad9f95' : role === 'lamp' ? '#753d40' : '#46394d';
-      const dyes = {
-        fan:['#8d3843','#e75c48','#ffab69'], book:['#1f4667','#4283ad','#8cdad2'],
-        basket:['#663829','#ba602a','#f4a54d'], tea:['#306045','#558d62','#b1d173'],
-        scroll:['#3b366a','#5e6699','#96bbb9'], herb:['#2a535b','#45948f','#9ee6bd'],
-        lamp:['#6c3457','#ab5070','#ef92a2']
-      };
-      const otherDyes = {
-        fan:['#413366','#7f598f','#db94bc'], book:['#684937','#9b634a','#e9ac75'],
-        basket:['#285359','#308787','#7bc1b4'], tea:['#532c46','#ba5848','#f6ad75'],
-        scroll:['#384260','#476e80','#a1c1a8'], lamp:['#325567','#42898c','#95ddc8']
-      };
-      const [dark,cloth,fold] = twisted ? ['#342237','#713042','#ca7557'] : (otherWard ? otherDyes : dyes)[role];
-      const pulse = Math.sin(pose*Math.PI/(twisted ? 6:3));
-      const up = walk ? [0,1,1,0,1,1][pose] : (pulse>.4 ? 1 : 0);
-      const stride = walk ? Math.round(2*pulse) : 0;
-      const twist = (side,index,front) => {
-        // Nested pixel ribbons with a copper rim, suction cups and tapered tips.
-        const nodes = [], shift = pose * Math.PI/6 + index*2.2 + (side === -1 ? 2.7 : 0);
-        const reach = [32,27,19,10][index], depth = [28,42,52,56][index];
-        for (let i=0;i<=46;i++) {
-          const u = i/46, ripple = Math.sin(shift - u*5.2);
-          const x = side * (4 + reach*u + Math.sin(u*Math.PI*2+index)*4 + ripple*3*u);
-          const y = 34+(depth-34)*u + Math.sin(u*Math.PI*(index===0?1.25:1.75))*6 + u*3.5*Math.cos(shift-u*6);
-          nodes.push([Math.round(x),Math.round(Math.min(56,y)), Math.floor((1-u)*3.5)]);
-        }
-        for (const [x,y,radius] of nodes) disk(x,y,radius+1,ink);
-        for (const [x,y,radius] of nodes) {
-          disk(x,y,radius,front?'#782539':'#412135');
-          p(x,y-radius,1,1,front?'#d66a48':'#925046');
-        }
-        for (let i=10; i<39; i+=7) {
-          const [x,y,radius]=nodes[i]; p(x,y+radius,2,1,front?'#f9ba79':'#d67256');
-        }
-      };
-      function drawTide(front) {
-        const key = pose*2 + Number(front);
-        let lace = tidalRootLayers.get(key);
-        if (!lace) {
-          lace = document.createElement('canvas');
-          lace.width=80; lace.height=64;
-          const base=c;
-          c = lace.getContext('2d');
-          c.translate(40,4);
-          for(const side of [-1,1]) {
-            twist(side,front ? 1:0,front);
-            twist(side,front ? 3:2,front);
-          }
-          c = base;
-          tidalRootLayers.set(key,lace);
-        }
-        c.drawImage(lace,-40,-4);
-      }
-      if (twisted) {
-        drawTide(false);
-      } else {
-        for (const s of [-1,1]) {
-          const x=s*4-3 + s*Math.abs(stride), y=52+Math.min(0,s*stride);
-          p(x-1,46,8,y-43,ink); p(x,47,5,5,dark); p(x,49,5,2,silk);
-          p(x,y,7,4,ink);p(x+6,y+1,2,3,ink);p(x+1,y+1,6,1,half);p(x+4,y,2,1,'#8b716e');
-        }
-      }
-      c.save(); c.translate(0,-up);
-      if (lady) {
-        p(-13,15,25,24,ink); p(-14,25,4,17,ink);
-        p(-13,26,2,14,hair); p(-13,28,1,8,half);
-        if(role==='lamp') {
-          p(-16,13,7,20,ink);p(-15,15,5,16,hair);p(-15,18,2,8,half);
-          p(-17,21,2,14,ink);p(-18,33,3,4,ink);
-          p(-16,14,5,3,scarlet);p(-16,14,2,2,coin);
-        }
-      }
-      // Robe, contrasting woven sash, slanted collar, bell sleeves.
-      p(-8,28,17,5,ink); p(-10,32,21,10,ink); p(-11,42,23,6,ink);
-      if(lady){
-        p(-13,47,25,3,ink);p(-12,48,23,2,dark);p(-12,50,21,1,ink);
-        p(-13,45,3,3,dark);p(-12,46,2,2,coin);
-      }
-      p(-12,46,25,3,ink); p(-10,48,20,2,ink);
-      p(-8,30,16,15,dark); p(-10,41,21,6,dark);p(-8,46,17,3,dark);
-      p(-8,31,14,6,cloth); p(-9,40,15,6,cloth);
-      p(-8,46,14,2,cloth); p(-6,41,2,6,fold);p(4,42,2,5,dark);
-      p(-10,46,20,1,role==='tea' ? silk : coin);
-      line(-4,30,4,36,dark,3); line(-5,30,3,36,silk,2);
-      line(6,30,-1,36,dark,3); line(6,30,-1,36,fold,2);
-      p(-8,37,17,4,ink); p(-8,37,16,2,lady ? '#47385c' : scarlet);
-      p(-6,37,13,1,lady ? coin : '#f99c50');p(0,37,4,3,coin);p(1,38,2,2,edge);
-      p(1,40,2,5,scarlet);p(2,43,2,1,coin);
-      for(const s of [-1,1]){
-        const x= s<0 ? -13 : 7, y=32+Math.round(stride*s*.5);
-        p(x+1,y,6,2,ink);p(x,y+2,8,8,ink);p(x+1,y+10,6,1,ink);
-        band(x+1,y+1,6,8,cloth,fold,dark);p(x+1,y+7,6,1,silk);
-        p(x+2,y,4,2,fold);p(x+5,y+4,1,3,dark);
-        p(x+2,y+9,5,3,ink);p(x+3,y+9,3,2,skin);
-      }
-      // The visible cheek shifts a few pixels towards the direction of travel.
-      c.save();
-      if(walk && !sick) c.translate(1,0);
-      // A cold porcelain mask still wears its owner's headdress.
-      disk(0,17,15,ink); disk(0,17,14,hair); disk(0,16,13,half);
-      p(-10,21,22,8,ink);p(-7,27,16,4,ink);
-      if (twisted) {
-        p(-10,15,22,10,'#6d423f');p(-9,23,19,5,'#b39778');p(-6,26,13,4,'#ceae86');
-        p(-8,14,18,11,'#e1c899');p(-7,25,11,2,'#ead7ab');p(6,18,3,8,'#9d714e');
-        line(-9,15,-5,21,edge);line(9,12,6,17,edge);line(6,18,9,24,edge);
-        line(-6,27,-8,22,'#65403c');line(4,25,7,27,edge);
-        if (lady || role==='scroll') {
-          // Broken opera-mask painted with four tiny votive eyes.
-          for (const [x,y] of [[-5,18],[6,18],[-3,23],[4,23]]) {
-            disk(x,y,3,ink); disk(x,y,2,'#b12b2d'); p(x-1,y-1,2,2,'#ffbe5f');p(x,y-1,1,2,'#fff9cd');
-          }
-          p(0,14,2,9,'#9c4734');
-        } else {
-        disk(1,20,6,ink);p(-6,18,15,5,ink);p(-8,19,18,2,ink);
-        disk(1,20,4,'#922338');disk(1,20,3,'#fd4f29');p(0,17,2,7,'#2d1129');
-        p(-1,17,2,2,'#fff6c8');p(4,20,1,2,'#ffcb55');
-        }
-        p(-4,27,11,2,ink); for(let x=-3;x<=5;x+=2)p(x,26,1,2,'#fff1bd');
-        p(-1,28,5,4,edge);p(0,28,2,4,ink);
-      } else {
-        p(-11,16,23,9,shadow);p(-9,24,19,4,shadow);p(-6,27,14,3,blush);
-        p(-9,15,19,10,skin);p(-8,21,17,6,skin);p(-5,26,12,3,skin);
-        p(-10,18,2,5,skin);p(9,18,2,6,blush);p(-11,18,3,2,blush);
-        for (const x of [-6,5]) {
-          p(x-1,17,4,1,elder ? gloss : hair);
-          if (role==='scroll') p(x<0?x+3:x-2,18,2,1,hair);
-          p(x-1,24,5,2,blush);
-          if (r.blink) {p(x-1,22,5,1,ink); continue;}
-          if (!sick && (elder || role==='tea')) {
-            p(x-1,21,5,1,ink);p(x,20,3,1,ink);p(x-2,22,2,1,ink);p(x+3,22,2,1,ink);
-            continue;
-          }
-          if (sick) {
-            p(x-1,19,6,5,'#75838b');p(x-1,20,5,4,'#353347');p(x,19,4,6,ink);
-            p(x+1,21,1,1,'#e87f62');p(x+1,25,1,x<0?4:2,'#3f4759');
-          } else {
-            p(x-1,20,6,4,'#fff8e7');
-            p(x-1,19,6,1,ink);p(x,20,4,5,ink);p(x+1,23,2,1,lady? '#a45043':'#685468');
-            p(x,20,1,2,'#fff9e4');p(x+2,22,1,1,'#fbb974');
-            if(lady) p(x<0?x-2:x+4,18,2,2,ink);
-          }
-        }
-        p(0,26,3,sick?2:1,sick? '#635260':'#a75042');
-        if (!sick && (role==='book' || role==='fan' || role==='tea')) {
-          p(0,26,3,2,'#9a4c43');p(1,27,2,1,'#ed8674');
-          p(-1,25,1,1,blush);p(3,25,1,1,blush);
-        }
-        if (role==='scroll') {
-          p(-4,25,4,1,half);p(3,25,4,1,half);p(-5,26,2,1,half);p(6,26,2,1,half);
-          p(-1,28,5,3,hair);p(0,31,3,2,half);
-        }
-        if (elder) {
-          p(-4,25,10,2,half);p(-3,25,8,1,silk);p(-6,26,3,2,gloss);p(5,26,3,2,gloss);
-          p(-2,28,6,5,half);p(-1,28,3,5,silk);p(0,33,2,2,gloss);
-        }
-      }
-      // Glossy, broken fringe; off-centre parting and sideburns.
-      p(-12,11,24,5,hair);p(-10,12,4,5,hair);p(-4,11,4,4,half);
-      p(-12,14,3,6,hair);p(-13,17,2,7,half);p(10,12,3,9,hair);
-      p(-8,15,4,2,hair);p(1,13,3,4,hair); p(5,15,3,1,hair);
-      p(-11,10,6,3,half);p(-10,10,4,1,gloss);p(-5,9,2,2,gloss);
-      p(-8,14,1,2,half);p(3,9,5,2,gloss);p(8,11,2,2,half);
-      p(-12,10,1,5,gloss);p(10,10,2,2,gloss);
-      if (role==='basket') {
-        // Woven sun hat.
-        for(let j=0; j<=11;j++) {
-          const hw = 2 + Math.round(j*1.52);
-          p(-hw-1,j-1,hw*2+3,2,ink);
-          p(-hw,j-1,hw*2+1,1,'#c67a38');
-          p(-hw,j-1,hw,1,'#f2ad48');
-          p(-hw+1,j-1,2,1,silk);
-        }
-        p(-21,11,43,3,ink);p(-20,11,41,1,coin);p(-17,12,34,1,'#955138');
-        for (let j=-3; j<=3;j++) line(0,0,j*5,10,j<0?'#ce8330':'#a96030');
-      } else if (role==='tea' || role==='scroll' || role==='book') {
-        const chef=role==='tea', student=role==='book';
-        const edgeColor=chef ? '#b1a79d' : '#24304a', mid=chef?silk:student?'#416487':'#3e435b';
-        p(-11,1,22,9,ink);p(-9,-1,18,6,ink);p(-13,6,26,6,ink);
-        band(-10,2,20,6,mid,chef?'#fffcf3':'#7f83a8',edgeColor);
-        p(-8,0,15,5,mid);p(-8,0,15,1,chef?'#ffffff':'#7f83a8');p(-12,7,24,4,edgeColor);
-        p(-12,7,23,2,chef?scarlet:'#50485e');p(0,7,4,4,coin);p(1,8,2,2,scarlet);
-        if (!chef && !student) {p(-4,-3,9,4,ink);p(-3,-2,7,3,half);p(-15,8,3,9,ink);p(-15,9,2,7,scarlet);}
-        if(student) { p(-7,3,15,1,coin); p(-4,2,2,2,fold); }
-      } else {
-        const bx = role==='fan' ? -9:0;
-        disk(bx,3,6,ink);disk(bx,3,5,hair);
-        p(bx-4,1,4,2,half);p(bx-4,1,3,1,gloss);p(bx-5,6,11,2,scarlet);
-        line(-15,8,10,4,coin);p(-16,8,4,2,silk);
-        if (lady) {
-          disk(-12,9,4,edge);disk(-12,8,3,scarlet);p(-13,7,2,2,silk);p(-11,9,3,2,coin);
-          p(-15,11,1,8,coin);p(-16,18,3,3,scarlet);p(-15,19,1,1,coin);
-          p(11,10,4,3,coin);p(12,14,2,3,scarlet);
-        }
-      }
-      c.restore();
-      if (twisted) {
-        drawTide(true);
-        // The sunken market: a little hanging loop of ink under the chin.
-        for(const s of [-1,1]) for(let j=0;j<15;j++){
-          const x=s*(3+Math.round(j*.5+Math.sin(j*.44+pose*Math.PI/6)*3));
-          p(x,28+j,3,2,ink);p(x,28+j,2,1,j%3?'#8e3540':'#ef9e59');
-        }
-      } else {
-        // Market trades and idle gestures, all drawn in the sprite's own grid.
-        const lift = Math.round(1.5*pulse);
-        if (role==='fan') {
-          line(11,41,19+lift,30+lift,ink,2);line(11,41,19+lift,30+lift,coin);
-          disk(19+lift,30+lift,7,ink);disk(19+lift,30+lift,6,coin);disk(19+lift,30+lift,5,silk);
-          line(16+lift,33+lift,22+lift,29+lift,dark);
-          p(19+lift,28+lift,2,2,scarlet);p(17+lift,30+lift,2,2,scarlet);
-        } else if (role==='lamp') {
-          const x=17+lift;
-          line(11,39,x,35,edge,2);line(x,35,x,42,coin);
-          p(x-4,40,9,12,ink);p(x-6,42,13,8,edge);
-          band(x-5,42,11,7,scarlet,'#ff8150','#95334a'); p(x-3,42,7,7,'#ff9440');
-          p(x-2,42,4,6,'#ffe176');p(x-1,43,2,4,silk); p(x-2,50,5,1,coin);
-          p(x-1,52,2,4,scarlet);p(x-2,55,4,1,coin);
-        } else if (role==='book') {
-          band(0,33,16,11,ink,'#24728c',ink);p(1,34,13,7,'#26557c');
-          p(1,35,2,7,silk);p(9,35,4,5,silk);p(11,36,1,3,ink);
-          p(1,42,13,1,'#d5c184');p(9,40,4,3,skin);
-        } else if (role==='scroll') {
-          band(10,30+lift,6,18,silk,coin,dark);p(9,30+lift,8,2,edge);p(9,46+lift,8,2,edge);
-          p(10,37+lift,6,3,scarlet);p(10,40,4,3,skin);p(12,34+lift,1,3,'#57343b');
-        } else if (role==='tea') {
-          band(-9,39,31,4,'#854c2e',coin,edge);
-          for(const x of [-5,4,13]){
-            p(x,34,7,6,ink);band(x,34,7,4,silk,'#fff4c3','#76a5a8');p(x+1,34,5,1,'#9c4d26');
-            p(x+2+lift,31,1,2,'#fff8d7cc');p(x+3+lift,29,1,2,'#fff8d780');
-          }
-        } else {
-          p(10,39,17,10,edge);p(12,47,13,4,ink);
-          band(11,39,15,9,'#b77535','#e3ae60','#7c4326');
-          for(let j=12;j<=24;j+=3)p(j,41,1,7,'#68382e');
-          for(let j=42;j<=47;j+=3)p(11,j,15,1,coin);
-          if(elder) {
-            for(let j=0; j<7; j++){
-              const x=10+j*3, y=33+(j*19)%7;
-              line(17+j,y+5,x,y,'#1e4a41',2);p(x,y,2,3,j%2?'#8bd980':'#729362');
-              p(x+1,y,1,1,'#ccea8a');
-            }
-          } else {
-            for(let j=0;j<4;j++){
-              disk(12+j*4,38-j%2,3,edge);disk(12+j*4,37-j%2,2,j%2?scarlet:'#fba532');
-              p(11+j*4,36-j%2,1,1,silk);p(12+j*4,34-j%2,2,1,'#809644');
-            }
-          }
-          p(10,40,17,2,coin);p(10,42,16,1,edge);
-        }
-      }
-      c.restore();
+    // Yinwu concept sheets 1 & 2. Cells are actual cutouts; do not redraw faces,
+    // accessories or clothing. Anchors sit at centre x52, sole y136 of each 104×140.
+    // Only the ordinary man (front) and woman (side/back) have incomplete turnarounds.
+    const residentRows = Object.freeze({
+      courier:0, plums:10, porter:9, teacher:1, herbalist:4, potter:3, tea:6,
+      kites:11, scribe:7, silk:5, fruit:8, letter:0, teaBoat:2
+    });
+    const residentNames = [
+      'student','teacher','boatman','watchman','apothecary',
+      'effigy','cook','monk','elder','man','woman','child'
+    ];
+    // Source height, facing of side artwork (+1 = right), overall scale, eye line and profile eye.
+    const residentMetrics = [
+      [127,-1,.95,39,39], [130,1,1,38,65], [130,1,.99,40,67], [125,1,.97,44,72],
+      [130,1,1,37,67], [127,-1,.96,39,34], [130,1,.99,37,66], [127,-1,1,37,37],
+      [124,1,.94,42,72], [71,1,.98,87,52], [69,1,1,87,59], [53,1,.72,101,57]
+    ];
+    const neighbourCels = new Map(), residentBodies = new Map(), tidalRootLayers = new Map();
+    const residentBuffer = (w,h) => Object.assign(document.createElement('canvas'), {width:w,height:h});
+
+    function residentView(r, angle=0) {
+      const row = residentRows[r.id];
+      // The monk walks the north/south alley; everyone else follows the river axis.
+      const along = r.id==='scribe', dx = !r.walking || along ? 0 : r.facing;
+      const dz = !r.walking ? 1 : along ? -r.facing : 0;
+      const near = dx*Math.sin(angle)+dz*Math.cos(angle);
+      const right = dx*Math.cos(angle)-dz*Math.sin(angle);
+      let view = Math.abs(right)>.70 ? 1 : near<0 ? 2 : 0;
+      if(row===9)view=0;
+      if(row===10 && view===0)view=1;
+      const flip = view===1 ? residentMetrics[row][1]*(right<0?-1:1) : 1;
+      return {row,view,flip};
+    }
+
+    function residentBase(row, view, stage) {
+      const key = row*9 + view*3 + stage;
+      const cached = residentBodies.get(key);
+      if(cached)return cached;
+      const [h,,,eye,sideEye] = residentMetrics[row], top=136-h;
+      const image=residentBuffer(104,140), c=image.getContext('2d');
+      c.imageSmoothingEnabled=false;
+      if(stage) c.filter=stage===1?'saturate(.23) contrast(1.08)':'saturate(.35) contrast(1.17)';
+      c.drawImage(imgs.residentsRef,view*104,row*140,104,140,0,0,104,140);
+      c.filter='none';
       c.globalCompositeOperation='source-atop';
-      if(sick) p(-40,-4,80,64,'#28415c29');
-      else if(!twisted) p(-40,-4,80,64,'#3a243617');
-      const light=c.createLinearGradient(-15,-2,11,48);
-      light.addColorStop(0,sick ? '#9be6eb30':'#ffd78128');
-      light.addColorStop(.38,'#21182900');
-      light.addColorStop(1,'#1622463d');
-      p(-40,-4,80,64,light);
-      neighbourCels.set(id,cel);
+      const shade=c.createLinearGradient(0,top,0,136);
+      const face=(eye-top)/h;
+      if(stage===0) {
+        shade.addColorStop(0,'#ffd58533'); shade.addColorStop(.32,'#ed98600c');
+        shade.addColorStop(1,'#251e4833');
+      } else if(stage===1) {
+        // The same clothes lose warmth; cold porcelain cheek, hollow brow and wet hem.
+        shade.addColorStop(0,'#50708c47'); shade.addColorStop(face,'#97c5ca31');
+        shade.addColorStop(face+.24,'#587e9842'); shade.addColorStop(1,'#101a3e78');
+      } else {
+        shade.addColorStop(0,'#38162985'); shade.addColorStop(face,'#1e0a21b5');
+        shade.addColorStop(face+.10,'#a74a4879'); shade.addColorStop(.8,'#4a122ba0');
+        shade.addColorStop(1,'#210d25f2');
+      }
+      c.fillStyle=shade;c.fillRect(0,0,104,140);
+      if(stage===1 && view!==2){
+        const nose=view===1?sideEye:52;
+        const porcelain=c.createRadialGradient(nose,eye+.05*h,1,nose,eye+.05*h,h*.19);
+        porcelain.addColorStop(0,'#ddfff281');porcelain.addColorStop(.63,'#bce3f04a');
+        porcelain.addColorStop(1,'#95c9dc00');c.fillStyle=porcelain;c.fillRect(0,top,104,h);
+      }
+      residentBodies.set(key,image);
+      return image;
+    }
+
+    // Tapered filaments grow *out of* the familiar coat rather than replacing it
+    // with a new enemy. Two layers straddle the hem. The twelve poses are shared.
+    function residentTide(frame,front) {
+      const k=frame*2+Number(front);
+      if(tidalRootLayers.has(k))return tidalRootLayers.get(k);
+      const out=residentBuffer(164,144), c=out.getContext('2d');
+      const t=frame*Math.PI/6;
+      for(const side of [-1,1])for(let i=0;i<(front?2:3);i++){
+        const a=t+i*1.78+side*1.3, wave=Math.sin(a);
+        const low=front || i===2;
+        const length=front?48+i*19:60+i*6;
+        const p0=[side*(front?i*9-3:8),front?96+i*10:89+i*9];
+        const p1=[side*(14+9*i),low?146:36+32*i+wave*12];
+        const p2=[side*(length+18+wave*10),low?150-14*i+8*wave:38+12*i+wave*9];
+        const p3=[side*(length+wave*6),low?123+wave*9:71-24*i+wave*9];
+        const points=[];
+        for(let n=0;n<=36;n++){
+          const u=n/36,v=1-u;
+          const coord=axis=>p0[axis]*v*v*v+3*p1[axis]*v*v*u+3*p2[axis]*v*u*u+p3[axis]*u*u*u;
+          const wiggle=Math.sin(a+u*7)*u;
+          points.push([Math.round(82+coord(0)+side*wiggle*4),Math.round(coord(1)+wiggle*7),
+            Math.max(1,Math.round((front?7:6)*v))]);
+        }
+        for(let pass=0;pass<3;pass++){
+          c.fillStyle=pass===0?'#150f20':pass===1?front?'#6e2032':'#4d203c':front?'#db674d':'#b84450';
+          for(const [x,y,r] of points) {
+            if(pass===2)c.fillRect(x-r+1,y-r,Math.max(1,r),2);
+            else c.fillRect(x-r+pass,y-r+pass,2*r+2-pass*2,2*r+2-pass*2);
+          }
+        }
+        if(front)for(let j=6;j<30;j+=4) {
+          const [x,y,r]=points[j];
+          c.fillStyle='#ffb86e';c.fillRect(x,y+r-2,2,2);
+        }
+      }
+      tidalRootLayers.set(k,out);
+      return out;
+    }
+
+    // One reusable pose buffer per route, not a fresh canvas for each frame.
+    function neighbourSprite(r, angle=0) {
+      if(!imgs.residentsRef || r.stage===3)return null;
+      const {row,view,flip}=residentView(r,angle);
+      const [h,,,eye,sideEye]=residentMetrics[row];
+      const f=r.frame, stage=r.stage, twisted=stage===2;
+      const id=[stage,view,flip,r.walking,f,r.blink].join('/');
+      let cel=neighbourCels.get(r.id);
+      if(!cel){cel=residentBuffer(164,144);neighbourCels.set(r.id,cel)}
+      if(cel.pose===id)return cel;
+      const c=cel.getContext('2d'), source=residentBase(row,view,stage);
+      c.clearRect(0,0,164,144); c.imageSmoothingEnabled=false;
+      if(twisted)c.drawImage(residentTide(f,false),0,0);
+      const turn=f*Math.PI/6, sway=Math.sin(turn);
+      const travel=r.walking&&!twisted;
+      const lift=twisted?6+Math.round(sway*3):travel?Math.round(2*Math.abs(sway)):Math.round(sway);
+      c.save();c.translate(82,136);c.scale(flip*128/h,128/h);c.translate(-52,-136);
+      const stride=travel?Math.round(sway*4*h/128):0;
+      const up=Math.round(lift*h/128);
+      const top=136-h, shin=136-Math.round(h*.2), length=136-shin;
+      // Preserve the source silhouette all the way down to the boots. A subtle
+      // shear pivots the leading foot at the knee while the other stays planted.
+      c.drawImage(source,0,top,104,shin-top+1,0,top-up,104,shin-top+1);
+      if(!twisted){
+        const edge=Math.round(h*.145);
+        for(const sign of [-1,1]){
+          const outer=sign<0?0:52+edge;
+          c.drawImage(source,outer,shin,52-edge,length,outer,shin-up,52-edge,length);
+        }
+        const motion=view===1 ? stride:0;
+        const pivot=shin-up;
+        c.save(); c.translate(0,pivot);c.transform(1,0,motion/length,1+up/length,0,0);
+        c.drawImage(source,52-edge,shin,edge*2,length,52-edge,0,edge*2,length);
+        c.restore();
+        if(view===1 && travel && Math.abs(stride)>1){
+          // Repeat only the near shoe, underlapping the cuff, for the far step.
+          const foot=Math.round(h*.078), sole=Math.round(h*.095);
+          c.drawImage(source,52-sole,136-foot,sole*2,foot,52-sole-stride,136-foot-1,sole*2,foot);
+        }
+      }
+      if(r.blink && !stage && view!==2) {
+        // Borrow closed-lid colours from each actor, retaining their original face.
+        const stripe=Math.max(2,Math.round(h*.035));
+        const cx=view===1?sideEye:52, w=Math.round(h*(view===1?.055:.175));
+        c.drawImage(source,cx-(w>>1),eye-stripe, w,1, cx-(w>>1),eye-up-1,w,stripe);
+      }
+      c.restore();
+      if(twisted)c.drawImage(residentTide(f,true),0,0);
+      if(stage===0){
+        if(!cel.shade)cel.shade=residentBuffer(164,144);
+        const shadow=cel.shade.getContext('2d');
+        shadow.globalCompositeOperation='copy';shadow.drawImage(cel,0,0);
+        shadow.globalCompositeOperation='source-in';
+        shadow.fillStyle='#140e25';shadow.fillRect(0,0,164,144);
+      }
+      cel.pose=id;
       return cel;
     }
 
     function drawStreetResident(r) {
-      const {x,y,stage,facing} = r, twisted = stage === 2;
-      const spr = neighbourSprite(r);
-      const size = Math.round(1.96 * getSceneDepthScale(y,'street') * r.stature * 64);
-      const width = Math.round(size*1.25), baseY = Math.round(size*60/64);
-      ctx.save();
-      ctx.translate(x,y);
-      // Never obscure the player's feet when crossing the lane.
-      const close = y>=explorer.y && Math.abs(y-explorer.y)<54 && Math.abs(x-explorer.x)<(twisted?48:29);
-      if (close) ctx.globalAlpha = .42;
-      ctx.imageSmoothingEnabled = false;
-      if(stage===0) {
-        ctx.fillStyle='#19294958';
-        ctx.beginPath();ctx.ellipse(14,7,32,8,.44,0,Math.PI*2);ctx.fill();
+      const {x,y,stage}=r, twisted=stage===2;
+      const spr=neighbourSprite(r);
+      if(!spr)return;
+      const row=residentRows[r.id];
+      const scale=getSceneDepthScale(y,'street')*r.stature*residentMetrics[row][2];
+      const size=Math.round(117*scale), width=Math.round(size*164/128), height=Math.round(size*144/128);
+      const left=-Math.round(width/2), top=-Math.round(size*136/128);
+      const close=y>=explorer.y && Math.abs(y-explorer.y)<54 && Math.abs(x-explorer.x)<(twisted?48:29);
+      ctx.save();ctx.translate(x,y);ctx.imageSmoothingEnabled=false;
+      if(close)ctx.globalAlpha=.42;
+      if(!stage) {
+        // Low sun falls from the left. Cast a foreshortened silhouette, not a disc.
+        ctx.save();ctx.globalAlpha*=.26;ctx.transform(1,0,-.52,-.29,0,1);
+        ctx.drawImage(spr.shade,left,top,width,height);ctx.restore();
+      } else {
+        ctx.save();ctx.globalAlpha*=.16;ctx.translate(0,3);ctx.scale(1,-.36);
+        ctx.drawImage(spr,left,top,width,height);ctx.restore();
       }
-      ctx.scale(facing,1);
-      ctx.fillStyle=stage===0?'#191a3678':'#0708189e';
-      ctx.beginPath();ctx.ellipse(0,-1,twisted?34:21,6,0,0,Math.PI*2);ctx.fill();
-      if(stage>0){
-        ctx.save();
-        ctx.globalAlpha*=.18;
-        ctx.scale(1,-.38);
-        ctx.drawImage(spr,-Math.round(width/2),-baseY-3,width,size);
-        ctx.restore();
-      }
-      if(r.costume==='lamp' && !twisted)drawBloom(25,-14,29+Math.sin(r.frame*2),'#ff942f66');
-      ctx.drawImage(spr,-Math.round(width/2),-baseY,width,size);
-      if(twisted)drawBloom(2,Math.round(-size*.56),12,'#ff371b77');
+      ctx.fillStyle=stage===0?'#171a3380':'#050716b8';
+      ctx.beginPath();ctx.ellipse(0,0,(twisted?41:23)*scale,7*scale,0,0,Math.PI*2);ctx.fill();
+      if(row===3 && !twisted)drawBloom(-size*.28,-size*.22,24+Math.sin(r.frame*2),'#ffa54673');
+      ctx.drawImage(spr,left,top,width,height);
+      if(twisted)drawBloom(0,-size*.24,18,'#fc352f4a');
       ctx.restore();
     }
 
@@ -11630,18 +12348,21 @@
       const lanPulse = 1.0 + Math.sin(time * 4.2) * 0.09;
       const camX = Math.round(streetCamX);
       const camY = Math.round(streetCamY);
-      drawHd2dBackdrop(getStreetStagePlate(phase), 'rgba(125, 16, 48, 0.28)', camX, camY, STREET_W, STREET_H);
-      paintStreetPhaseAtmosphere(phase, camX, camY);
+      const used3D = streetApi?.paint(ctx,{camX,camY,phase,time,spirit:spiritBlend})===true;
+      if(!used3D){
+        drawHd2dBackdrop(getStreetStagePlate(phase), 'rgba(125, 16, 48, 0.28)', camX, camY, STREET_W, STREET_H);
+        paintStreetPhaseAtmosphere(phase, camX, camY);
+      }
 
       // World-space lantern blooms, subtle canal water shimmer, explorer & all town portals!
       ctx.save();
       ctx.translate(-camX, -camY);
 
-      drawStreetCanalSkiff();
-      // Animated subtle moonlight/lantern ripples on the bottom 青雾水巷运河 canal
+      if(!used3D)drawStreetCanalSkiff();
+      // Keep the 2D ripples in 2D only; the 3D river carries its own wake.
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 16; i++) {
+      if(!used3D)for (let i = 0; i < 16; i++) {
         const rx = 120 + i * 135 + Math.sin(time * 1.4 + i * 1.7) * 18;
         const ry = 1196 + (i % 3) * 18;
         const rw = 26 + Math.sin(time * 2.5 + i) * 10;
@@ -11671,7 +12392,7 @@
         [1246, 878, 'rgba(45, 212, 191, 0.22)'], // Alley green spirit lamp
         [1235, 1020, 'rgba(251, 191, 36, 0.30)'] // ⑦ Pier river-lantern post
       ];
-      if (phase === 1 || phase === 2) for (const [lx, ly, col] of streetLanterns) {
+      if (!used3D && (phase === 1 || phase === 2)) for (const [lx, ly, col] of streetLanterns) {
         drawBloom(lx, ly, 54 * lanPulse, col);
       }
       // Explorer's own warm brass lantern aura
@@ -11810,7 +12531,8 @@
             const tagCol = e.id === 'vending'
               ? (isNear ? 'rgba(253, 224, 71, 0.95)' : 'rgba(45, 212, 191, 0.88)')
               : (isNear ? 'rgba(253, 224, 71, 0.95)' : 'rgba(94, 234, 212, 0.78)');
-            drawPromptTag(ex, ey - (e.id === 'vending' ? 116 : 54) + bob, prefix + e.name, tagCol);
+            drawPromptTag(ex, ey - (e.id === 'vending' ? 116 : 54) + bob, prefix + e.name, tagCol,
+              e.id==='street_to_pier' ? e.id : null);
           }
         }
       }
@@ -12094,10 +12816,132 @@
     }
 
 
+    // This light floats in the water. The viewpoint is on the west stair;
+    // walking to it uses the same stone path and collision as the arch.
+    const pierLotus = {x:425,y:370,stepX:358,stepY:254};
+    let pierGaze = 0;
+    function pierLotusNear() {
+      return Math.hypot(explorer.x-pierLotus.stepX,explorer.y-pierLotus.stepY) <= 86;
+    }
+    function pierLotusHit(x,y) {
+      const dx = Math.abs(x-pierLotus.x), dy = y-pierLotus.y;
+      return (dx<=36 && dy>=-43 && dy<=27) || (dx<=68 && dy>27 && dy<=78);
+    }
+    function pierLotusReady() {
+      return !fpActive && !visit && !dialogueOpen && !worldMapOpen &&
+        !activeRpgPanel && !isTransitioning && !playerDead && !devModeOpen && !emotePopoverOpen &&
+        devEl('settingsPopover').classList.contains('hidden') && devEl('endingModal').classList.contains('hidden');
+    }
+    function readPierLotus(dt) {
+      if (currentScene!=='pier' || !spiritMode || !pierLotusNear() ||
+          lotusFound('pier') || !pierLotusReady()) {
+        pierGaze=0;
+        return;
+      }
+      pierGaze+=dt;
+      if (pierGaze>=.34) {
+        lotusObserve('pier');
+        pierGaze=0;
+      }
+    }
+    function drawPierLotus() {
+      const {x,y}=pierLotus;
+      const t=echoStill.matches ? 0 : time;
+      const near=pierLotusNear(), active=near && spiritMode && pierLotusReady();
+      const hover=mousePos.active && pierLotusHit(mousePos.x,mousePos.y);
+      const light=spiritMode ? '#77f6e4' : '#ffc773';
+      const bob=Math.round(1.4*Math.sin(t*2));
+      ctx.save();
+      ctx.translate(x,y+bob);
+      // The streak breaks on the current, rather than mirroring the full sprite.
+      ctx.save();
+      ctx.globalCompositeOperation='lighter';
+      ctx.fillStyle=light;
+      for (let i=0;i<17;i++) {
+        const w=7+(i*13)%19;
+        ctx.globalAlpha=(1-i/17)*(.39+.13*Math.sin(t*2.6+i*.88));
+        ctx.fillRect(Math.round((5+i*.45)*Math.sin(t*2.4+i*1.73)-w/2),4+i*3,w,2);
+      }
+      for (let i=0;i<2;i++) {
+        const a=(.15+i*.5+t*.42)%1;
+        ctx.globalAlpha=(1-a)*.72;
+        ctx.strokeStyle=light; ctx.lineWidth=1.5;
+        ctx.beginPath();ctx.ellipse(0,1,15+30*a,2+7*a,0,.25,2.94);
+        ctx.stroke();
+      }
+      ctx.globalAlpha=hover || near ? .46 : .32;
+      drawBloom(0,-11,48+Math.sin(t*2)*4,light);
+      ctx.restore();
+
+      // Folded two-tone paper petals, floating wick and three tiny fireflies.
+      ctx.fillStyle='#18252d';ctx.fillRect(-12,0,24,3);
+      for (let side=0;side<2;side++) {
+        ctx.save();if (side) ctx.scale(-1,1);
+        ctx.fillStyle='#742f32';ctx.fillRect(0,-7,14,8);ctx.fillRect(14,-10,5,6);
+        ctx.fillStyle='#cd644c';ctx.fillRect(0,-8,12,7);ctx.fillRect(10,-13,4,9);
+        ctx.fillStyle='#ffa05e';ctx.fillRect(2,-9,6,7);ctx.fillRect(11,-7,5,4);
+        ctx.fillStyle='#ffd995';ctx.fillRect(6,-11,3,7);ctx.fillRect(13,-9,6,2);
+        ctx.fillStyle='#f2a980';ctx.fillRect(8,-13,3,5);
+        ctx.restore();
+      }
+      ctx.fillStyle=light;ctx.fillRect(-4,-15,8,10);ctx.fillRect(-2,-19,4,6);
+      ctx.fillStyle='#fffbd1';ctx.fillRect(-2,-14,4,7);
+      ctx.fillRect(Math.round(Math.sin(t*4))-1,-22,2,4);
+      for(let i=0;i<3;i++) {
+        const px=Math.round(Math.sin(i*3.7+t*.8+1)*22);
+        const py=Math.round(-22-i*6+5*Math.sin(t*1.6+i));
+        ctx.fillStyle=light;ctx.fillRect(px-1,py-1,3,3);
+        if(Math.cos(t*2.2+i*2)>.65){
+          ctx.fillStyle='#fffbe4';ctx.fillRect(px-4,py,9,1);ctx.fillRect(px,py-4,1,9);
+        }
+      }
+
+      if (active) {
+        // Three slots read left to right. The missing third lives on the stone.
+        const reveal=lotusFound('pier') || echoStill.matches ? 1 : Math.min(1,pierGaze/.34);
+        for (let i=0;i<3;i++) {
+          const gx=44*(i-1), gy=52+Math.round(1.2*Math.sin(t*2+i));
+          ctx.save();
+          ctx.translate(gx,gy);
+          ctx.scale(1,.76);
+          ctx.globalAlpha=.46+.54*reveal;
+          ctx.fillStyle='rgba(4,25,32,.34)';
+          ctx.strokeStyle=i===2?'rgba(222,198,153,.62)':'rgba(255,219,147,.84)';
+          ctx.lineWidth=1.65;
+          if(i===2)ctx.setLineDash([4,4]);
+          // The broken rim catches the current; leave the two marks intact.
+          ctx.beginPath();ctx.arc(0,0,18,0,Math.PI*2);ctx.fill();
+          ctx.beginPath();ctx.arc(0,0,18,.19,2.97);ctx.stroke();
+          ctx.beginPath();ctx.arc(0,0,18,3.35,6.12);ctx.stroke();
+          ctx.setLineDash([]);
+          if (i<2) lotusGlyph(ctx,0,0,LOTUS_ORDER[i],26,'#baffef');
+          for (let j=0;j<4;j++) {
+            const sway=Math.round(3*Math.sin(t*2.4+i*.91+j*2.3));
+            ctx.globalAlpha=(.37+.16*Math.cos(t*1.6+i+j))*reveal;
+            ctx.fillStyle=j%2?'#ffecb5':'#a6ffe2';
+            ctx.fillRect((j===0?-24:j===1?13:-5)+sway,[0,-1,19,-20][j],8+j,1.6);
+          }
+          if (i<2) {
+            ctx.globalAlpha=.30*reveal;
+            ctx.translate(Math.round(3*Math.sin(t*3+i)),26);
+            ctx.scale(1,-.31);
+            lotusGlyph(ctx,0,0,LOTUS_ORDER[i],25,'#77f6e4');
+          }
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+      if ((near || hover) && !active && pierLotusReady()) {
+        if (near) drawPromptTag(x,y+64,L('[Q] 看倒影','[Q] Read reflection'));
+        else if (hover) drawPromptTag(x,y+64,L('走到西桥头','Walk to west stair'));
+      }
+    }
+
     function renderPier() {
       const lanPulse = 1.0 + Math.sin(time * 3.4) * 0.10;
       drawHd2dBackdrop(imgs.pierBg, 'rgba(14, 116, 144, 0.28)');
       drawFerryCanal();
+      drawPierLotus();
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       drawBloom(125, 286, 62 * lanPulse, 'rgba(251, 191, 36, 0.20)');
@@ -12106,9 +12950,101 @@
       drawBloom(703, 213, 51 * lanPulse, 'rgba(251, 191, 36, 0.18)');
       drawBloom(explorer.x, explorer.y - explorer.jumpZ - 42, 64, 'rgba(251, 191, 36, 0.20)');
       ctx.restore();
-      renderGenericSceneEntities(pierEntities);
+      renderGenericSceneEntities(getActiveEntities());
     }
 
+    // The small tilted stone beyond the *lower* footbridge. The carving sits
+    // on the painted face; the walking target is beside it, on the existing lane.
+    // Never use the old mound's interaction, loot, or E prompt for this clue.
+    const bridgeStone = { x:758, foot:485, face:464, reach:86 };
+    let stoneDwell = 0;
+    function byLotusStone() {
+      return currentScene==='graveyard' &&
+        Math.hypot(explorer.x-bridgeStone.x,explorer.y-bridgeStone.foot) <= bridgeStone.reach;
+    }
+    function canReadLotusStone() {
+      return byLotusStone() && !playerDead && !isTransitioning && !visit && !fpActive && !dialogueOpen &&
+        !activeRpgPanel && !worldMapOpen && !devModeOpen && !emotePopoverOpen &&
+        devEl('settingsPopover').classList.contains('hidden') && devEl('endingModal').classList.contains('hidden');
+    }
+    function hitsLotusStone(x,y) {
+      return Math.abs(x-bridgeStone.x)<=22 && Math.abs(y-bridgeStone.face)<=25;
+    }
+    function routeLotusStone(x,y) {
+      if (!hitsLotusStone(x,y)) return false;
+      // Readers on the upper terrace can inspect the same stone from behind
+      // without being sent on a long detour round the hillside.
+      if (byLotusStone() && explorer.y<455) explorer.clickTarget=null;
+      else canalWalkTo(810,514);
+      return true;
+    }
+    function updateLotusStone(dt) {
+      if (!spiritMode || !canReadLotusStone()) { stoneDwell=0; return; }
+      stoneDwell=Math.min(.34,stoneDwell+dt);
+      if (stoneDwell>=.34 && !lotusFound('stone')) lotusObserve('stone');
+    }
+    function paintLotusStone() {
+      const near=canReadLotusStone(), sight=near && spiritMode, known=lotusFound('stone');
+      const hover=mousePos.active && hitsLotusStone(mousePos.x,mousePos.y);
+      const t=echoStill.matches ? .5 : time, pulse=.5+.5*Math.sin(t*3.9);
+      const focus=sight ? (echoStill.matches || known ? 1 : stoneDwell/.34) : 0;
+      ctx.save();
+      // Match the tilt of the painted slate. Old gold leaf catches the lantern
+      // even with Spirit Sight off; wet incisions light up in the other realm.
+      ctx.save();
+      ctx.translate(bridgeStone.x,bridgeStone.face);
+      ctx.rotate(-.21);
+      drawBloom(0,-2,26+8*pulse,sight?'#45e3cd75':known?'#ffa75c25':'#ffb33069');
+      ctx.fillStyle='#1c1820bf';ctx.fillRect(-5,-12,10,24);
+      ctx.fillStyle=sight?'#8af4dc':known?'#c89b5a':'#ffe2a4';
+      ctx.fillRect(-4,-12,8,1);ctx.fillRect(-4,11,8,1);
+      if (focus) {
+        lotusGlyph(ctx,0,0,LOTUS_ORDER[2],11,'#aaffed');
+      } else {
+        ctx.fillRect(-1,-8,2,4);ctx.fillRect(-3,-5,6,1);
+        ctx.fillRect(1,-1,2,3);ctx.fillRect(-2,2,2,6);
+        ctx.fillRect(-4,5,7,1);
+      }
+      ctx.restore();
+      if (!known || sight) {
+        ctx.fillStyle=sight?'#bcffec':'#ffe7aa';
+        for (let i=0;i<4;i++) {
+          const step=(t*.55+i*.25)%1;
+          ctx.globalAlpha=.16+.8*Math.sin(step*Math.PI);
+          const x=754+Math.round(Math.sin(i*3+step*4)*9), y=449-Math.round(26*step);
+          ctx.fillRect(x,y,2,3);
+          if (i===1) { ctx.fillRect(x-3,y,8,2);ctx.fillRect(x,y-4,2,10); }
+        }
+      }
+      ctx.globalAlpha=1;
+      if (near && !sight && (!known || hover)) drawPromptTag(651,426,L('[Q] 读碑纹','[Q] Read carving'));
+      else if (hover && !byLotusStone() && !isTransitioning)
+        drawPromptTag(651,426,L('走到桥头小碑旁','Walk to bridge stone'));
+      if (sight && focus>0) {
+        // Three seal sockets in the old retaining wall: only the rightmost
+        // bears a figure. Keep it clear of the hero, even standing on the bridge.
+        ctx.globalAlpha=Math.min(1,focus*2);
+        for (let i=0;i<7;i++) {
+          const u=(i+(t*.9)%1)/7;
+          ctx.fillStyle=i%2?'#bfe1ba':'#e5ba74';
+          ctx.fillRect(743-Math.round(27*u),451-Math.round(41*u*(2-u)),2,2);
+        }
+        ctx.lineWidth=1.6;
+        for (let i=0;i<3;i++) {
+          const x=604+i*44, y=414;
+          if (i===2) drawBloom(x,y,33+3*pulse,'#4be0cd60');
+          ctx.setLineDash(i===2?[]:[4,4]);
+          ctx.beginPath();ctx.arc(x,y,18,0,Math.PI*2);
+          ctx.fillStyle='rgba(6,25,37,.86)';ctx.fill();
+          ctx.strokeStyle=i===2?'#ffdb93':'rgba(222,198,153,.7)';ctx.stroke();
+          if (i!==2) continue;
+          ctx.strokeStyle='#ffe096';ctx.lineWidth=1;
+          ctx.beginPath();ctx.arc(x,y,21,-Math.PI/2,Math.PI*(focus*2-.5));ctx.stroke();
+          lotusGlyph(ctx,x,y,LOTUS_ORDER[2],25,'#aaffed');
+        }
+      }
+      ctx.restore();
+    }
     function renderGraveyard() {
       const lanPulse = 1.0 + Math.sin(time * 4.8) * 0.14;
       drawHd2dBackdrop(imgs.graveyardBg, 'rgba(136, 19, 55, 0.32)');
@@ -12124,6 +13060,7 @@
       }
       drawBloom(explorer.x, explorer.y - explorer.jumpZ - 42, 64, 'rgba(251, 191, 36, 0.20)');
       ctx.restore();
+      paintLotusStone();
       renderGenericSceneEntities(graveyardEntities);
     }
 
@@ -12445,7 +13382,7 @@
 
       templeGrounds.paint();
       paintEchoTracks();
-      renderGenericSceneEntities(innerCourtyardEntities);
+      renderGenericSceneEntities(getActiveEntities());
     }
 
     // Cache tinted/blended offscreen canvas for Buddha sprite lighting integration
@@ -12793,7 +13730,7 @@
         ctx.restore();
       }
 
-      renderGenericSceneEntities(houseEntities);
+      renderGenericSceneEntities(houseEntryScene === 'street' ? houseFromStreetEntities : houseEntities);
     }
 
     function renderAlley() {
@@ -14434,7 +15371,7 @@
         ? structuredClone(objects) : JSON.parse(JSON.stringify(objects));
       const bonds = PET_ROSTER.map(p => p.bond);
       const state = {
-        currentScene, streetCamX, streetCamY, time, spiritMode, spiritBlend, yangFlame, yangLastTier,
+        currentScene, houseEntryScene, paperEntryScene, streetCamX, streetCamY, time, spiritMode, spiritBlend, yangFlame, yangLastTier,
         isRaining, worldWetness, heartbeatTimer, hitStop, shakeTime, shakeMag, debuffDotTick, catWarnCd,
         realmWave: {...realmWave}, playerDead, artPack, uiLang, puddleReflectEnabled,
         activePetId, selectedPetPreviewId, _lastEquipHpBonus, echoHintUntil, echoWell, minimapViewOverride,
@@ -14451,7 +15388,7 @@
         });
         PET_ROSTER.forEach((p,i) => { p.bond = bonds[i]; });
         ({
-          currentScene, streetCamX, streetCamY, time, spiritMode, spiritBlend, yangFlame, yangLastTier,
+          currentScene, houseEntryScene, paperEntryScene, streetCamX, streetCamY, time, spiritMode, spiritBlend, yangFlame, yangLastTier,
           isRaining, worldWetness, heartbeatTimer, hitStop, shakeTime, shakeMag, debuffDotTick, catWarnCd,
           realmWave, playerDead, artPack, uiLang, puddleReflectEnabled, activePetId, selectedPetPreviewId,
           _lastEquipHpBonus, echoHintUntil, echoWell, minimapViewOverride
@@ -14705,13 +15642,201 @@
       };
     })();
 
+    // Renderer-only opt-in. Quest state, the camera anchor and navigation
+    // remain owned by the original game. Losing WebGL does not reset anything.
+    const streetViewport = document.getElementById('viewport');
+    const street3dButton = document.getElementById('btnStreet3D');
+    const inspectButton = document.getElementById('btnStreetOrbit');
+    const street3dStatus = document.getElementById('street3DStatus');
+    const orbitDialog = document.getElementById('streetOrbitDialog');
+    const orbitCanvas = document.getElementById('streetOrbitCanvas');
+    const orbitCtx = orbitCanvas.getContext('2d');
+    const streetApi = window.yinwuStreet3d;
+    const streetOrbitOpen = () => orbitDialog.open;
+    let inspectAngle=0, inspectZoom=.9, inspectFrame=0, pointer=null, showFullStreet=false;
+    function syncThreeStreet(state='2d',reason=''){
+      streetViewport.dataset.streetRenderer=state;
+      street3dButton.setAttribute('aria-pressed',String(state==='3d'));
+      street3dButton.textContent = state==='3d' ? L('2D 原画','2D Art') : L('3D 大街','3D Street');
+      if(street3dStatus)street3dStatus.textContent=state==='3d'
+        ? L('大街 · 立体','Street · 3D') : L('大街 · 原画','Street · 2D');
+      if(reason && typeof showToast==='function')showToast(L('3D 暂不可用，已保留原画和当前位置。','3D unavailable. Original art and position kept.'));
+      if(reason && orbitDialog.open)orbitDialog.close();
+    }
+    // Not a second quest tracker. Only sketch a symbol the player has
+    // actually observed; the paper closes on movement and never owns Q/E.
+    const lotusSign = document.getElementById('lotusSign');
+    const lotusNotes = document.getElementById('lotusNotes');
+    const lotusNote = document.getElementById('lotusNote');
+    const lotusPaper = document.getElementById('lotusPaper');
+    const lotusInk = document.getElementById('lotusInk');
+    const lotusHint = document.getElementById('lotusHint');
+    let lotusInkKey = '', lotusSignX, lotusSignY;
+    function lotusExploring(){
+      return (currentScene==='street' || lotusSightScene()) && !lotusSolved() &&
+        !fpActive && !visit && !dialogueOpen && !worldMapOpen && !activeRpgPanel &&
+        !isTransitioning && !playerDead && !devModeOpen && !streetOrbitOpen() &&
+        !emotePopoverOpen && document.getElementById('settingsPopover').classList.contains('hidden') &&
+        document.getElementById('endingModal').classList.contains('hidden');
+    }
+    function foldLotusNote(){
+      if(lotusPaper.hidden)return;
+      lotusPaper.hidden=true;
+      lotusNote.setAttribute('aria-expanded','false');
+    }
+    function syncLotusNotes(){
+      const exploring=lotusExploring();
+      // The two cords hang from the right eave over the east alley. As
+      // the alley leaves the frame let the original pier label take over.
+      const x=1610-Math.round(streetCamX), y=622-Math.round(streetCamY);
+      const sign=exploring && currentScene==='street' && !lotusFound('pier') &&
+        x>146 && x<1144 && y>202 && y<614;
+      if(lotusSign.hidden===sign)lotusSign.hidden=!sign;
+      if(sign){
+        if(lotusSignX!==x){lotusSign.style.left=x/SCENE.W*100+'%';lotusSignX=x;}
+        if(lotusSignY!==y){lotusSign.style.top=y/SCENE.H*100+'%';lotusSignY=y;}
+        const label=L('码头 · 看河灯','Pier · Lantern');
+        if(lotusSign.lastElementChild.textContent!==label){
+          lotusSign.lastElementChild.textContent=label;
+          lotusSign.title=L('沿东巷走到码头','Walk down the east lane to the pier');
+        }
+      }
+      const river=lotusFound('pier'), stone=lotusFound('stone');
+      const show=exploring && (river || stone);
+      if(lotusNotes.hidden===show)lotusNotes.hidden=!show;
+      if(!show){foldLotusNote();return;}
+      const stamp=uiLang+':'+story.lotusMarks;
+      if(stamp===lotusInkKey)return;
+      lotusInkKey=stamp;
+      const known=[river,river,stone];
+      const names=L(['水纹','弯月','菱形'],['Ripple','Crescent','Diamond']);
+      const g=lotusInk.getContext('2d');
+      g.clearRect(0,0,288,88);
+      g.save();g.scale(2,2);
+      known.forEach((seen,i)=>{
+        const x=24+48*i;
+        g.fillStyle='#08181e';g.fillRect(x-19,3,38,38);
+        g.strokeStyle=seen?'#a88d58':'#617373';g.setLineDash(seen?[]:[3,3]);
+        g.strokeRect(x-18.5,3.5,37,37);
+        if(seen)lotusGlyph(g,x,22,LOTUS_ORDER[i],26,i===2?'#f1c68a':'#9febe2');
+        else{g.fillStyle='#9aacad';g.fillRect(x-4,21,8,2);}
+      });
+      g.restore();
+      lotusInk.setAttribute('aria-label',known.map((seen,i)=>seen?names[i]:L('空','Unknown')).join(' · '));
+      lotusNote.firstElementChild.textContent=L('拓印 ','Glyphs ')+known.filter(Boolean).length+'/3';
+      lotusHint.textContent=!river?L('码头西桥头 · [Q] 看倒影','Pier · West steps [Q] See reflection')
+        : !stone?L('乱葬岗 · 下方木桥尽头 [Q] 看小碑','Graveyard · Lower bridge [Q] Read stone')
+        : L('古寺内院 · [E] 查看香炉','Inner court · [E] Censer');
+    }
+    lotusSign.onclick=()=>{
+      if(!lotusExploring() || currentScene!=='street' || lotusFound('pier') || lotusSign.hidden)return;
+      const pier=streetEntities.find(e=>e.id==='street_to_pier');
+      if(pier)canalWalkTo(pier.x,pier.y,pier);
+      lotusSign.blur();
+    };
+    lotusNote.onclick=()=>{
+      syncLotusNotes();
+      if(lotusNotes.hidden)return;
+      if(!lotusPaper.hidden){foldLotusNote();return;}
+      lotusPaper.hidden=false;
+      lotusNote.setAttribute('aria-expanded','true');
+    };
+    document.addEventListener('pointerdown',e=>{if(!lotusNotes.contains(e.target))foldLotusNote();},true);
+    for(const b of [lotusNote,lotusSign])b.onkeydown=e=>{
+      if(e.key==='Enter' || e.key===' '){e.stopPropagation();if(e.repeat)e.preventDefault();}
+    };
+    window.addEventListener('keydown',e=>{
+      if(e.ctrlKey || e.metaKey || e.altKey || e.isComposing || lotusNotes.hidden || !lotusExploring())return;
+      const key=e.key.toLowerCase();
+      if(key==='n' || (key==='escape' && !lotusPaper.hidden)){
+        e.preventDefault();e.stopImmediatePropagation();
+        if(!e.repeat)lotusNote.click();
+      }else if(walkKeys.has(key) || key==='q' || key==='e'){
+        foldLotusNote();lotusNote.blur();
+      }
+    },true);
+    function syncStreetControls(){
+      const visible=currentScene==='street'&&!fpActive&&!visit&&!dialogueOpen&&!activeRpgPanel&&!worldMapOpen&&!isTransitioning;
+      street3dButton.hidden=inspectButton.hidden=!visible;
+      if (street3dStatus) street3dStatus.hidden=!visible;
+      if(visible){
+        const st=streetApi?.inspect().state||'2d';
+        const expected=st==='3d'?L('2D 原画','2D Art'):L('3D 大街','3D Street');
+        if(street3dButton.textContent!==expected)street3dButton.textContent=expected;
+      }
+    }
+    streetApi?.subscribe(syncThreeStreet);
+    street3dButton.onclick=()=>{
+      if(currentScene!=='street')return;
+      if(!streetApi){syncThreeStreet('2d','unavailable');return}
+      streetApi.enable(streetApi.inspect().state!=='3d');
+      syncStreetControls();
+    };
+    function drawOrbitFrame(ts){
+      if(!orbitDialog.open)return;
+      if(!streetApi?.renderOrbit(orbitCtx,showFullStreet?1120:explorer.x,showFullStreet?620:explorer.y,inspectAngle,inspectZoom,ts/1000,getWorldStage())){
+        orbitDialog.close();return;
+      }
+      inspectFrame=requestAnimationFrame(drawOrbitFrame);
+    }
+    inspectButton.onclick=()=>{
+      if(currentScene!=='street')return;
+      if(!streetApi || (!streetApi.inspect().enabled&&!streetApi.enable(true)))return;
+      inspectAngle=0;inspectZoom=.9;pointer=null;showFullStreet=false;
+      document.getElementById('settingsPopover').classList.add('hidden');
+      for(const k of Object.keys(keys))keys[k]=false;
+      orbitDialog.showModal();
+      inspectFrame=requestAnimationFrame(drawOrbitFrame);
+    };
+    document.getElementById('btnStreetOrbitClose').onclick=()=>orbitDialog.close();
+    orbitDialog.addEventListener('close',()=>{
+      cancelAnimationFrame(inspectFrame);pointer=null;
+      inspectButton.focus({preventScroll:true});
+    });
+    orbitCanvas.addEventListener('pointerdown',e=>{pointer={id:e.pointerId,x:e.clientX}; orbitCanvas.setPointerCapture(e.pointerId)});
+    orbitCanvas.addEventListener('pointermove',e=>{
+      if(pointer?.id!==e.pointerId)return;
+      inspectAngle+=(e.clientX-pointer.x)*.009;pointer.x=e.clientX;
+    });
+    for(const kind of ['pointerup','pointercancel','lostpointercapture'])orbitCanvas.addEventListener(kind,()=>{pointer=null});
+    function orbitZoom(delta){inspectZoom=Math.max(.37,Math.min(2.2,inspectZoom+delta));}
+    orbitCanvas.addEventListener('wheel',e=>{e.preventDefault();orbitZoom(-Math.sign(e.deltaY)*.13)},{passive:false});
+    document.getElementById('btnStreetRotateLeft').onclick=()=>{inspectAngle-=Math.PI/4};
+    document.getElementById('btnStreetRotateRight').onclick=()=>{inspectAngle+=Math.PI/4};
+    document.getElementById('btnStreetFit').onclick=()=>{
+      showFullStreet=!showFullStreet;inspectZoom=showFullStreet ? .43 : .9;
+      if(showFullStreet)inspectAngle=-.27;
+    };
+    document.getElementById('btnStreetZoomIn').onclick=()=>orbitZoom(.18);
+    document.getElementById('btnStreetZoomOut').onclick=()=>orbitZoom(-.18);
+    window.addEventListener('keydown',e=>{
+      if(!orbitDialog.open || e.key==='Tab')return;
+      e.stopImmediatePropagation();
+      if(e.key==='Escape'){e.preventDefault();orbitDialog.close()}
+      if(e.key==='ArrowLeft'){e.preventDefault();inspectAngle-=.13}
+      if(e.key==='ArrowRight'){e.preventDefault();inspectAngle+=.13}
+    },true);
+    syncThreeStreet();
+
     function loop(ts) {
-      if (devModeOpen) { lastTs = ts; requestAnimationFrame(loop); return; }
+      syncStreetControls();
+      if (devModeOpen || streetOrbitOpen()) { syncLotusNotes(); lastTs = ts; requestAnimationFrame(loop); return; }
       const t0 = performance.now();
       if (!lastTs) lastTs = ts;
       const dt = Math.min(0.05, (ts - lastTs) / 1000);
       lastTs = ts;
-      update(dt);
+      // Two completed frames are enough to animate a crossing. Let the
+      // compositor do the work; enemies, saves and control input stay paused.
+      if(passage?.playing){
+        if(t0>=passage.deadline) releasePassage(passage);
+        requestAnimationFrame(loop);
+        return;
+      }
+      if(!isTransitioning)update(dt);
+      syncLotusNotes();
+      if(placeCaption && (fpActive || dialogueOpen || worldMapOpen || activeRpgPanel)){
+        placeCaption.cancel(); placeCaption=null;
+      }
       const tUpd = performance.now();
       perfStats.gpuDrawCalls = 0;
       perfStats.canvas2dOps = 0;
@@ -14719,6 +15844,7 @@
       const target = ctx, origDrawImg = target.drawImage;
       target.drawImage = function(...args) { perfStats.canvas2dOps++; return origDrawImg.apply(this, args); };
       try { render(); } finally { target.drawImage = origDrawImg; }
+      if(isTransitioning)presentPassage();
       const tEnd = performance.now();
       perfStats.updateMs = perfStats.updateMs * 0.9 + (tUpd - t0) * 0.1;
       perfStats.renderMs = perfStats.renderMs * 0.9 + (tEnd - tUpd) * 0.1;

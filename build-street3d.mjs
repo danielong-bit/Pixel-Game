@@ -1,0 +1,14 @@
+import {build} from 'esbuild';
+import {cp,mkdir,stat} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {dirname,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+const r=createRequire(import.meta.url);
+const root=fileURLToPath(new URL('..',import.meta.url));
+const t=resolve(dirname(r.resolve('three')),'../LICENSE');
+const publicDir = (await stat(resolve(root,'public')).catch(()=>null))?.isDirectory();
+const rel = publicDir ? 'public/three' : 'three';
+const dir=resolve(root,rel);
+await mkdir(dir,{recursive:true});
+await build({absWorkingDir:root,entryPoints:['src/street3d/world.js'],bundle:true,minify:true,legalComments:'inline',target:'es2022',format:'iife',outfile:rel+'/yinwu-street.js'});
+await cp(t,resolve(dir,'LICENSE.three.txt'));
