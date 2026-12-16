@@ -5,16 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "npm run build:street3d && vite build",
+    "build": "vite build",
     "preview": "vite preview --port=3000 --host=0.0.0.0",
-    "lint": "tsc --noEmit",
-    "build:street3d": "node scripts/build-street3d.mjs"
+    "lint": "tsc --noEmit"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
     "typescript": "^5.8.2",
-    "vite": "^6.2.0",
-    "three": "0.185.0",
-    "esbuild": "0.25.12"
+    "vite": "^6.2.0"
   }
 }

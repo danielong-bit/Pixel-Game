@@ -812,14 +812,295 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(254, 240, 138, 0.14) !important;
     }
     .sanity-mini-track {
-      width: 54px;
-      height: 6px;
-      border-radius: 999px;
-      background: rgba(15, 23, 42, 0.95);
-      border: 1px solid rgba(129, 140, 248, 0.42);
+      width: 76px;
+      height: 5px;
+      border-radius: 3px;
+      background: rgba(15, 21, 32, 0.92);
+      border: 1px solid rgba(194, 152, 92, 0.36);
       overflow: hidden;
       display: inline-block;
       vertical-align: middle;
+    }
+
+    /* === MINIMALIST CHINESE FOLKLORE EXPLORATION HUD === */
+    #viewport.is-explore-mode .folk-combat-row,
+    #viewport.is-explore-mode #btnSkillX,
+    #viewport.is-explore-mode #btnSkillC,
+    #viewport.is-explore-mode #bottomHudCenter {
+      display: none !important;
+    }
+    #viewport.is-explore-mode #heroHudLeft {
+      gap: 9px;
+      align-items: center;
+    }
+    #viewport.is-explore-mode .folk-bars-panel {
+      background: linear-gradient(135deg, rgba(11, 15, 23, 0.86) 0%, rgba(8, 12, 19, 0.78) 100%) !important;
+      border: 1px solid rgba(194, 152, 92, 0.44) !important;
+      border-radius: 4px !important;
+      padding: 7px 12px !important;
+      min-width: 212px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.56) !important;
+    }
+    .folk-explore-header {
+      display: none;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 5px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: #efe3ca;
+    }
+    #viewport.is-explore-mode .folk-explore-header {
+      display: flex;
+    }
+    .folk-explore-meta {
+      font-size: 11px;
+      color: #c8b698;
+      letter-spacing: 0.04em;
+    }
+    #viewport.is-explore-mode #realmPip,
+    #viewport.is-explore-mode #yangTierTag {
+      background: transparent !important;
+      border: none !important;
+      padding: 0 !important;
+      border-radius: 0 !important;
+    }
+    #viewport.is-explore-mode #sanityBar {
+      background: linear-gradient(90deg, #b9382c 0%, #d9a452 60%, #fde68a 100%) !important;
+    }
+    #viewport.is-explore-mode .folk-meta-row {
+      gap: 7px;
+      color: #dcd0bc;
+    }
+    #viewport.is-explore-mode .folk-mini-btn {
+      background: rgba(24, 29, 40, 0.72);
+      border: 1px solid rgba(194, 152, 92, 0.34);
+      color: #d8c8ab;
+      border-radius: 3px;
+      padding: 1px 6px;
+      font-size: 10px;
+      transition: transform 0.14s ease, opacity 0.14s ease, border-color 0.14s ease;
+    }
+    #viewport.is-explore-mode .folk-mini-btn:hover {
+      border-color: #d9a452;
+      color: #fef3c7;
+    }
+    #viewport.is-explore-mode #skillBarRight {
+      gap: 8px;
+      right: 12px;
+      bottom: 14px;
+      top: auto;
+      transform: none;
+      flex-direction: row;
+    }
+    #viewport.is-explore-mode #skillBarRight .skill-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, rgba(16, 21, 31, 0.92) 0%, rgba(9, 13, 21, 0.95) 100%);
+      border: 1px solid rgba(194, 152, 92, 0.56);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(239, 227, 202, 0.12);
+      transition: transform 0.15s ease, opacity 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    #viewport.is-explore-mode #btnSkillE.can-interact {
+      border-color: #f5c66c;
+      box-shadow: 0 0 18px rgba(217, 164, 82, 0.48), inset 0 0 10px rgba(217, 164, 82, 0.22);
+      transform: translateY(-2px);
+    }
+    #viewport.is-explore-mode #bottomLeftMenu {
+      left: 10px;
+      top: auto;
+      bottom: 14px;
+      transform: none;
+      flex-direction: row;
+      padding: 4px 5px;
+      gap: 4px;
+      background: rgba(11, 15, 23, 0.88);
+      border: 1px solid rgba(194, 152, 92, 0.44);
+      border-radius: 4px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.62);
+    }
+    #viewport.is-explore-mode .menu-dock-btn {
+      width: 42px;
+      height: 40px;
+      border-radius: 3px;
+      background: rgba(18, 24, 36, 0.65);
+      border: 1px solid rgba(194, 152, 92, 0.24);
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+    }
+    #viewport.is-explore-mode .menu-dock-btn:hover {
+      transform: translateY(-2px);
+      border-color: #d9a452;
+    }
+    #viewport.is-explore-mode #emotePopover {
+      left: 10px;
+      top: auto;
+      bottom: 68px;
+      transform: none;
+    }
+    #viewport.is-explore-mode #minimapWrap {
+      border: 1px solid rgba(194, 152, 92, 0.56) !important;
+      border-radius: 4px !important;
+      background: rgba(10, 14, 22, 0.92) !important;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.68) !important;
+    }
+
+    /* === XUAN-PAPER ANTIQUE SCROLL TOWN ATLAS ([M]) === */
+    .atlas-scroll-shell {
+      width: 100%;
+      max-width: 980px;
+      background: linear-gradient(180deg, #17120e 0%, #0f0c09 100%);
+      border: 1px solid #9f7c46;
+      border-radius: 4px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(239, 227, 202, 0.16);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .atlas-scroll-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      background: linear-gradient(180deg, #1d1610 0%, #140f0b 100%);
+      border-bottom: 1px solid rgba(159, 124, 70, 0.42);
+    }
+    .atlas-tab-btn {
+      padding: 6px 13px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      border-radius: 3px;
+      border: 1px solid rgba(159, 124, 70, 0.36);
+      background: rgba(28, 22, 16, 0.72);
+      color: #c8b698;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+    }
+    .atlas-tab-btn:hover {
+      border-color: #d9a452;
+      color: #f4e7cf;
+    }
+    .atlas-tab-btn.active {
+      background: #8f2d24;
+      border-color: #d9a452;
+      color: #faf0dc;
+      font-weight: 700;
+    }
+    .atlas-scroll-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.72fr) minmax(260px, 1fr);
+      min-height: 410px;
+    }
+    @media (max-width: 760px) {
+      .atlas-scroll-body {
+        grid-template-columns: 1fr;
+      }
+    }
+    .atlas-map-pane {
+      position: relative;
+      background: #120e0b;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border-right: 1px solid rgba(159, 124, 70, 0.35);
+    }
+    .atlas-dossier-pane {
+      background: linear-gradient(180deg, #f3e8d2 0%, #e7d6b5 100%);
+      color: #1e1914;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: inset 10px 0 22px rgba(68, 46, 22, 0.14);
+    }
+    .atlas-dossier-eyebrow {
+      font-size: 11px;
+      color: #7c5636;
+      letter-spacing: 0.08em;
+    }
+    .atlas-dossier-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1d140e;
+      letter-spacing: 0.08em;
+      line-height: 1.3;
+      margin-top: 4px;
+    }
+    .atlas-dossier-divider {
+      height: 1px;
+      background: linear-gradient(90deg, rgba(143, 45, 36, 0.45) 0%, rgba(159, 124, 70, 0.35) 65%, transparent 100%);
+      margin: 10px 0;
+    }
+    .atlas-dossier-desc {
+      font-size: 12.5px;
+      line-height: 1.72;
+      color: #362a20;
+    }
+    .atlas-sublist {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .atlas-subitem-btn {
+      width: 100%;
+      text-align: left;
+      padding: 6px 10px;
+      border-radius: 3px;
+      background: rgba(124, 86, 54, 0.09);
+      border: 1px solid rgba(124, 86, 54, 0.24);
+      color: #2c2017;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+    }
+    .atlas-subitem-btn:hover {
+      background: rgba(143, 45, 36, 0.12);
+      border-color: rgba(143, 45, 36, 0.48);
+      transform: translateX(2px);
+    }
+    .atlas-cta-primary {
+      width: 100%;
+      min-height: 42px;
+      border-radius: 3px;
+      background: #9b2c23;
+      border: 1px solid #5e1913;
+      color: #faf0dc;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(94, 25, 19, 0.28);
+      transition: transform 0.14s ease, background-color 0.14s ease;
+    }
+    .atlas-cta-primary:hover {
+      background: #b53429;
+      transform: translateY(-1px);
+    }
+    .atlas-cta-secondary {
+      width: 100%;
+      min-height: 36px;
+      border-radius: 3px;
+      background: transparent;
+      border: 1px solid rgba(98, 70, 42, 0.5);
+      color: #4b3522;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+    .atlas-cta-secondary:hover {
+      background: rgba(98, 70, 42, 0.10);
+      border-color: #6b4926;
     }
     #sanityBar {
       display: block;
@@ -1466,8 +1747,7 @@
 <style>#viewport { container-type: inline-size; }
 /* Canvas detail views own input. Suppress the world controls, including
    #heroHudLeft's !important display override, while keeping sight available. */
-#street3DBar[hidden], #street3DBar [hidden]{display:none!important}
-#viewport:is(.atObject,.choosingDoor) :is(#heroHudLeft,#bottomLeftMenu,#bottomHudCenter,#debuffBar,#minimapWrap,#templeStageBar,#street3DBar,#echoTrail),
+#viewport:is(.atObject,.choosingDoor) :is(#heroHudLeft,#bottomLeftMenu,#bottomHudCenter,#debuffBar,#minimapWrap,#templeStageBar,#echoTrail),
 #viewport:is(.atObject,.choosingDoor) #skillBarRight > :not(#btnSkillQ){display:none!important}
 #viewport:is(.atObject,.choosingDoor) #skillBarRight{top:12px;transform:none}
 #viewport.atObject #fpHud{z-index:32;outline:none}
@@ -1513,27 +1793,6 @@
 #visitUI button:focus-visible{outline:2px solid #ffe4ac;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#visitUI button{transition:none}#visitUI .hot{animation:none}}
 @keyframes signal{50%{transform:translate(-50%,-50%) scale(.83);opacity:.6}}
-</style><style>
-    #street3DBar{display:none!important;position:absolute;z-index:18;right:14px;bottom:14px;left:auto;transform:none;align-items:center;gap:6px;pointer-events:none}
-    #street3DBar button{pointer-events:auto;min-height:32px;padding:4px 11px;border-radius:6px;border:1px solid #b59256;background:rgba(15,22,30,0.92);color:#f4dfba;font-size:12px;font-weight:700;touch-action:manipulation;box-shadow:0 4px 12px rgba(0,0,0,0.6)}
-    #street3DBar button:hover,#street3DBar button:focus-visible{background:#22303c;border-color:#f5d38c;outline:2px solid #f7ce7b;outline-offset:2px}
-    #street3DBar button[aria-pressed=true]{background:#22403a;border-color:#87bca5;color:#d3f8dd}
-    #street3DStatus{font:11px "Noto Serif SC",serif;color:#d8c298;background:rgba(14,20,28,0.88);border:1px solid rgba(181,146,86,0.45);border-radius:4px;padding:4px 8px}
-    #viewport.dev-preview #street3DBar{bottom:14px}
-    #streetOrbitDialog{width:min(1060px,96vw);max-height:95dvh;color:#ecdcc0;background:#111820;border:1px solid #887247;border-radius:12px;padding:0;overflow:auto}
-    #streetOrbitDialog::backdrop{background:#080b13df}
-    #streetOrbitDialog header,#streetOrbitDialog footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;font:14px system-ui}
-    #streetOrbitDialog strong{font-size:18px;color:#fae2b7}
-    #streetOrbitCanvas{width:100%;display:block;aspect-ratio:16/9;cursor:grab;touch-action:none;background:#121924}
-    #streetOrbitCanvas:active{cursor:grabbing}
-    #streetOrbitDialog button{border:1px solid #887247;border-radius:5px;padding:5px 10px;min-height:34px;background:#252b33;color:#fff1d0;cursor:pointer}
-    #streetOrbitDialog button:focus-visible{outline:2px solid #fae2b7;outline-offset:2px}
-    #streetOrbitDialog footer div{display:flex;gap:7px}
-    @media(max-width:680px){
-      #street3DBar,#viewport.dev-preview #street3DBar{bottom:10px;right:10px}
-      #street3DStatus{display:none}
-      #streetOrbitDialog footer{flex-wrap:wrap;gap:8px}
-    }
 </style>
 <style>
   #lotusSign, #lotusNotes {position:absolute;font:600 clamp(12px,1.07cqw,17px)/1.5 "Noto Serif CJK SC","Songti SC",SimSun,serif;color:#ffedc7}
@@ -1749,21 +2008,6 @@
           <span id="lotusHint"></span>
         </div>
       </div>
-      <div id="street3DBar" aria-label="大街画面">
-        <span id="street3DStatus" aria-hidden="true">大街 · 原画</span>
-        <button id="btnStreet3D" type="button" aria-pressed="false" title="切换真实 3D 场景与原画">3D 大街</button>
-        <button id="btnStreetOrbit" type="button" title="旋转看屋顶、台阶和河面">旋转看街</button>
-      </div>
-      <dialog id="streetOrbitDialog" aria-labelledby="streetOrbitTitle">
-        <header><div><strong id="streetOrbitTitle">灵佛镇 · 立体街景</strong><div>转动视角，看屋檐下的灯笼、古寺山门与运河倒影。</div></div><button type="button" id="btnStreetOrbitClose">回到游戏 · Esc</button></header>
-        <canvas id="streetOrbitCanvas" width="1280" height="720" aria-label="可旋转立体街景"></canvas>
-        <footer><span>拖动旋转 · 滚轮缩放</span><div>
-          <button id="btnStreetRotateLeft" aria-label="向左旋转">↶</button><button id="btnStreetRotateRight" aria-label="向右旋转">↷</button>
-          <button id="btnStreetFit" aria-label="看整个大街模型">全景</button>
-          <button id="btnStreetZoomOut" aria-label="缩小">−</button><button id="btnStreetZoomIn" aria-label="放大">＋</button>
-        </div></footer>
-      </dialog>
-
       <canvas id="gameCanvas" width="1280" height="720"></canvas>
       <canvas id="sceneMemory" width="1280" height="720" aria-hidden="true"></canvas>
       <!-- Live Performance Telemetry Overlay (toggled in Settings) -->
@@ -1836,7 +2080,11 @@
           <div id="heroTensionTag" class="font-horror">神色如常</div>
         </div>
         <div class="folk-bars-panel">
-          <div class="folk-bar-row">
+          <div class="folk-explore-header font-horror">
+            <span class="font-bold tracking-widest text-[#f4e7cf]">林小盏</span>
+            <span id="exploreMetaWhisper" class="folk-explore-meta">阳界 · 清醒 · 血封 0/3</span>
+          </div>
+          <div class="folk-bar-row folk-combat-row">
             <span class="folk-bar-icon text-red-400" title="气血 / 护盾">♥</span>
             <div class="folk-bar-track">
               <div id="hpBar" class="h-full bg-gradient-to-r from-red-700 via-red-500 to-rose-400 transition-all duration-150" style="width:100%"></div>
@@ -1846,7 +2094,7 @@
             <span id="realmPip" class="ml-0.5 px-1.5 py-0.2 font-horror text-[10px] rounded-sm bg-[#0a1324]/90 text-teal-300 border border-teal-500/40">阳界</span>
             <span id="worldPhasePip" hidden style="font-size:10px;color:#ffe2a6;border:1px solid #725c37;border-radius:3px;padding:1px 5px;white-space:nowrap;background:#181225"></span>
           </div>
-          <div class="folk-bar-row">
+          <div class="folk-bar-row folk-combat-row">
             <span id="staminaIcon" class="folk-bar-icon text-blue-400" title="体力 (Stamina)">⚡</span>
             <div class="folk-bar-track">
               <div id="staminaBar" class="h-full bg-gradient-to-r from-blue-700 via-blue-500 to-cyan-300 transition-all duration-100" style="width:100%"></div>
@@ -1854,11 +2102,11 @@
             <span id="staminaTxt" class="folk-bar-num text-blue-200">100</span>
           </div>
           <div class="folk-meta-row font-horror">
-            <span class="text-indigo-200/95">🧠理智 <span class="sanity-mini-track"><span id="sanityBar"></span></span> <b id="yangTxt" class="text-cyan-200">100</b></span>
-            <span id="yangTierTag" class="text-[9px] px-1 rounded bg-emerald-950/80 border border-emerald-500/40 text-emerald-300">清醒</span>
-            <span class="text-slate-600">|</span>
-            <button id="btnSlotR" class="folk-mini-btn active-cyan" title="雨景切换 (R)">[R] 雨</button>
-            <button id="btnOpenSettings" class="folk-mini-btn active-cyan" title="打开设置（音量 / 画质）">⚙️ 设置</button>
+            <span class="text-[#dfd1b8]">灯芯 <span class="sanity-mini-track"><span id="sanityBar"></span></span> <b id="yangTxt" class="text-[#fde68a]">100</b></span>
+            <span id="yangTierTag" class="text-[10px] text-[#9ec8b8]">清醒</span>
+            <span class="text-slate-600">·</span>
+            <button id="btnSlotR" class="folk-mini-btn active-cyan" title="雨景切换 (R)">雨景</button>
+            <button id="btnOpenSettings" class="folk-mini-btn active-cyan" title="打开设置（音量 / 画质）">设置</button>
           </div>
         </div>
       </div>
@@ -2121,39 +2369,50 @@
         </div>
       </div>
 
-      <!-- Two-Layer Town & Interior Map Modal: 全镇舆图 / 古寺内部 / 学校内部 / 九州大地图 -->
-      <div id="worldMapModal" class="hidden absolute inset-0 z-40 bg-[#050811]/85 backdrop-blur-sm items-center justify-center p-4 pointer-events-auto">
-        <div class="sg-frame w-full max-w-[840px] p-4 flex flex-col gap-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#3a2d1b] pb-2">
-            <div class="flex items-center gap-2.5">
-              <span class="text-lg">🗺️</span>
-              <div>
-                <div id="mapModalTitle" class="font-horror text-base font-bold text-amber-200 tracking-wider">灵佛镇 · 全镇舆图</div>
-                <div id="mapModalSub" class="font-horror text-[11px] text-slate-400">以灵佛镇主要大街为中枢，连通废弃学校、老宅、纸扎铺、码头与灵佛古寺（点击直达 / 步行穿梭）</div>
+      <!-- Xuan-Paper Antique Scroll Town Atlas: 左交互舆图 + 右地点详情与传送 -->
+      <div id="worldMapModal" class="hidden absolute inset-0 z-40 bg-[#05080f]/86 backdrop-blur-sm items-center justify-center p-4 pointer-events-auto">
+        <div class="atlas-scroll-shell font-horror">
+          <div class="atlas-scroll-topbar">
+            <div>
+              <div id="mapModalTitle" class="text-base font-bold text-[#f4e6ca] tracking-[0.14em]">灵佛镇 · 宣纸舆图</div>
+              <div id="mapModalSub" class="text-[11px] text-[#baa688] mt-0.5">点击左侧地标查看志录详情 · 双击或点右侧按钮即刻前往</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnMapTabTown" class="atlas-tab-btn active">全镇舆图</button>
+              <button id="btnMapTabTemple" class="atlas-tab-btn">古寺内部</button>
+              <button id="btnMapTabSchool" class="atlas-tab-btn">学堂内部</button>
+              <button id="btnToggleWorldLayer" class="hidden" aria-hidden="true"></button>
+              <button id="btnCloseMap" class="atlas-tab-btn">关闭 [M]</button>
+            </div>
+          </div>
+
+          <div class="atlas-scroll-body">
+            <!-- Left Interactive Xuan-Paper Map Canvas -->
+            <div class="atlas-map-pane">
+              <canvas id="fullMapCanvas" width="640" height="400" class="w-full h-auto block cursor-pointer rounded-sm border border-[#7c6036]/60"></canvas>
+              <div id="atlasCanvasHint" class="mt-2 flex items-center justify-between text-[11px] text-[#b4a080]">
+                <span>单击选中地标 · 双击直达 · 金灯为林小盏当前所在</span>
+                <span id="mapSealPill" class="text-[#e39686]">血封 0/3</span>
               </div>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button id="btnMapTabTown" class="sg-choice text-[11px] py-1 px-2.5 font-bold">全镇舆图</button>
-              <button id="btnMapTabTemple" class="sg-choice text-[11px] py-1 px-2.5 font-bold">古寺内部</button>
-              <button id="btnMapTabSchool" class="sg-choice text-[11px] py-1 px-2.5 font-bold">学堂内部</button>
-              <button id="btnToggleWorldLayer" class="hidden sg-choice text-[11px] py-1 px-2.5 bg-amber-900/50 border-amber-500 text-amber-200 font-bold" aria-hidden="true">🌏 大地图</button>
-              <button id="btnCloseMap" class="sg-choice text-[11px] py-1 px-2">✕ 关闭 [M]</button>
-            </div>
-          </div>
 
-          <div class="relative bg-[#070d1a] border border-[#5a4526] rounded-sm overflow-hidden flex items-center justify-center">
-            <canvas id="fullMapCanvas" width="780" height="370" class="w-full h-auto block cursor-pointer"></canvas>
-          </div>
-
-          <!-- Dynamic Quick Teleport & Landmark Auto-Walk Bar -->
-          <div id="mapMinimapFooter" class="bg-[#090e1a] border border-[#3a2d1b] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="font-horror text-xs font-bold text-amber-200">🧭 点击直达：</span>
-              <div id="mapQuickSectorBtns" class="flex flex-wrap items-center gap-1.5"></div>
-              <span class="text-slate-600">|</span>
-              <div id="mapLandmarkBtns" class="flex flex-wrap items-center gap-1.5"></div>
-            </div>
-            <span id="mapSealPill" class="font-horror text-[11px] text-rose-300">🩸 血封 0/3</span>
+            <!-- Right Xuan-Paper Location Dossier & Primary Teleport CTA -->
+            <aside id="mapDossierPanel" class="atlas-dossier-pane">
+              <div>
+                <div id="dossierEyebrow" class="atlas-dossier-eyebrow">灵佛镇志 · 第一幕</div>
+                <div id="dossierTitle" class="atlas-dossier-title">① 主要大街</div>
+                <div class="atlas-dossier-divider"></div>
+                <p id="dossierDesc" class="atlas-dossier-desc">灵佛镇南北纵横之主干道，药铺、茶面摊、诡异贩卖机与街坊烟火聚于此间，南下小巷可达老宅与码头三桥。</p>
+                <div id="dossierSubWrap" class="mt-3">
+                  <div class="text-[11px] font-bold text-[#6e4c2e] tracking-wider mb-1.5">附近志录与可达之处</div>
+                  <div id="dossierSubList" class="atlas-sublist"></div>
+                </div>
+              </div>
+              <div class="flex flex-col gap-2 pt-2 border-t border-[#b99e75]/45">
+                <button id="btnDossierTravel" type="button" class="atlas-cta-primary">前往此处</button>
+                <button id="btnDossierInterior" type="button" class="atlas-cta-secondary hidden">展开内部平面图</button>
+              </div>
+            </aside>
           </div>
         </div>
       </div>
@@ -2211,7 +2470,6 @@
     </div>
   </div>
 
-  <script src="./three/yinwu-street.js" vite-ignore></script>
   <script>
     // =========================================================================
     // 1. ASSET REGISTRY (3 Normal-Mapped Maps + 24f Exorcist + Paper Clone!)
@@ -2231,7 +2489,6 @@
       sheetAttack: "./assets/exorcist_attack.png",
       sheetIdleHappy: "./assets/exorcist_idle_happy.png",
       heroFront: "./assets/hero_4dir_front.png",
-      heroFullbody: "./assets/hero_fullbody.png",
       heroBack: "./assets/hero_4dir_back.png",
       heroSide: "./assets/hero_4dir_side.png",
       heroFrontDiag: "./assets/hero_8dir_front_diag.png",
@@ -2273,7 +2530,6 @@
       worldBigNormal: "./assets/world_big_normal_opt.webp",
       vfxBloodSeal: "./assets/vfx_blood_seal_10f.png",
       heroCast8f: "./assets/hero_cast_8f.png",
-      hudOrbsFrame: "./assets/hud_orbs_frame.png",
       fgAlleyEaves: "./assets/fg_alley_eaves.png",
       fgCourtyardPines: "./assets/fg_courtyard_pines.png",
       portraitCalm: "./assets/portrait_calm.png",
@@ -2313,12 +2569,11 @@
       schoolBg: "./assets/map_school.jpg",
       schoolHallBg: "./assets/map_school_hall.jpg",
       schoolHallNormal: "./assets/map_school_hall_normal.jpg",
-      mansionBg: "./assets/map_mansion.jpg",
       linHouseBg: "./assets/mingdeng/lin_ancestral_manor.jpg",
       paperShopBg: "./assets/map_paper_shop.jpg",
       pierBg: "./assets/map_pier.jpg",
       graveyardBg: "./assets/map_graveyard.jpg",
-      graveyardExtBg: "./assets/mingdeng/graveyard_bridges_zone.jpg",
+      graveyardExtBg: "./assets/mingdeng/jiangnan_graveyard_terrain.jpg",
       gateBg: "./assets/map_gate.jpg",
       atlasMapSchool: "./assets/atlas_map_school.jpg",
       atlasMapTemple: "./assets/atlas_map_temple.jpg"
@@ -3631,6 +3886,7 @@
       { x1: 65,   x2: 1735, y1: 345,  y2: 545,  z: 0,  region: 'main_street' },
       // Upper doorways & stone step pads along north side of Main Street (cleanly spaced, zero overlap)
       { x1: 240,  x2: 380,  y1: 295,  y2: 360,  z: 8,  region: 'doorstep' },     // ③ 古镇学校
+      { x1: 485,  x2: 610,  y1: 325,  y2: 360,  z: 4,  region: 'doorstep' },     // 🥟 王大娘包子铺
       { x1: 780,  x2: 910,  y1: 280,  y2: 360,  z: 8,  region: 'doorstep' },     // ④ 神秘老宅
       { x1: 1030, x2: 1155, y1: 325,  y2: 360,  z: 4,  region: 'doorstep' },     // 🍵 百草堂药铺
       { x1: 1280, x2: 1430, y1: 325,  y2: 360,  z: 4,  region: 'doorstep' },     // 🍜 深夜茶面摊
@@ -4389,35 +4645,6 @@
       }
     }
 
-    function triggerPickup() {
-      if (currentScene === 'battle' && battle.chest && battle.chest.active && !battle.chest.opened) {
-        openBossChest();
-        return;
-      }
-      let picked = 0;
-      for (let i = lootDrops.length - 1; i >= 0; i--) {
-        const d = lootDrops[i];
-        if (d.scene !== currentScene) continue;
-        if (Math.hypot(explorer.x - d.x, explorer.y - d.y) < 125) {
-          if (d.type === 'exp') gainExp(d.amount);
-          else if (d.type === 'coin') {
-            story.coins += d.amount;
-            const sx = currentScene === 'world' ? d.x - worldCam.x : d.x;
-            const sy = currentScene === 'world' ? d.y - worldCam.y : d.y;
-            spawnFloatText(sx, sy - 42, `+${d.amount} 铜钱`, '#fbbf24', 1.05);
-          }
-          lootDrops.splice(i, 1); saveGameState();
-          picked++;
-        }
-      }
-      if (picked > 0) {
-        sound.playBell();
-        refreshQuestUI();
-      } else {
-        showToast('🤲 附近没有可拾取的经验、铜钱或宝箱');
-      }
-    }
-
     function claimBridgeLoot() {
       story.pendingBridgeChest = false;
       const expGain = 150, coinGain = 8;
@@ -4557,6 +4784,21 @@
         if (heroStats.skillCCd > 0) { cdC.classList.remove('hidden'); cdC.textContent = `${heroStats.skillCCd.toFixed(0)}s`; }
         else cdC.classList.add('hidden');
       }
+      // Sync Minimalist Chinese Folklore Exploration vs Battle HUD mode
+      const vpHud = document.getElementById('viewport');
+      if (vpHud) {
+        const isBattleNow = currentScene === 'battle';
+        vpHud.classList.toggle('is-explore-mode', !isBattleNow);
+        vpHud.classList.toggle('is-battle-mode', isBattleNow);
+      }
+      const metaWhisper = document.getElementById('exploreMetaWhisper');
+      if (metaWhisper) {
+        const realmLbl = spiritMode ? '灵视' : '阳界';
+        const tierLbl = yangFlame >= 65 ? '清醒' : (yangFlame >= 30 ? '恍惚' : '惊悸');
+        const sealsBroken = (typeof story !== 'undefined' && Array.isArray(story.sealsBroken)) ? story.sealsBroken.filter(Boolean).length : 0;
+        metaWhisper.textContent = `${realmLbl} · ${tierLbl} · 血封 ${sealsBroken}/3`;
+      }
+
       if (typeof unlockedState !== 'undefined') {
         const bX = document.getElementById('btnSkillX');
         const lX = document.getElementById('lockSkillX');
@@ -4569,7 +4811,14 @@
         if (bC) bC.classList.toggle('skill-locked', !unlockedState.skills.skill_c);
         if (lC) lC.classList.toggle('hidden', !!unlockedState.skills.skill_c);
         const lockUltNow = (currentScene === 'battle' && !unlockedState.skills.skill_ult);
-        if (bE) bE.classList.toggle('skill-locked', lockUltNow);
+        if (bE) {
+          bE.classList.toggle('skill-locked', lockUltNow);
+          const nearObj = (currentScene !== 'battle' && !dialogueOpen && typeof getNearestInteractable === 'function') ? getNearestInteractable() : null;
+          bE.classList.toggle('can-interact', !!nearObj);
+          if (currentScene !== 'battle') {
+            bE.title = nearObj ? `[E] 互动：${nearObj.name}` : '[E] 靠近建筑、人物或墓碑即可互动';
+          }
+        }
         if (lE) lE.classList.toggle('hidden', !lockUltNow);
         if (lblE) lblE.textContent = currentScene === 'battle' ? '大招' : '互动';
       }
@@ -4810,10 +5059,6 @@
       }
     }
 
-    function getSceneDisplayName(sc) {
-      return (SCENE_META[sc] && SCENE_META[sc].short) || '灵佛镇';
-    }
-
     function getPlayerNormPosInLayer(layer, sc, wx, wy) {
       const dx = Math.max(-0.5, Math.min(0.5, (sc === 'world' ? (wx / WORLD_BIG.W) : (wx / SCENE.W)) - 0.5));
       const dy = Math.max(-0.5, Math.min(0.5, (sc === 'world' ? (wy / WORLD_BIG.H) : (wy / SCENE.H)) - 0.5));
@@ -4827,11 +5072,15 @@
         if (!blk) return null;
         return { u: blk.pu + dx * 0.06, v: blk.pv + dy * 0.05 };
       }
-      // Town Overview layer: map live player coordinates directly onto the illustrated town_world_map.jpg!
+      // Town Overview layer: upper 76% maps North Lingfo Town (y: 0..1260), bottom 24% maps 3 Canal Bridges & Southern Graveyard (y: 1260..2040)
       if (sc === 'street') {
         const tx = Math.max(0, Math.min(1, wx / STREET_W));
-        const ty = Math.max(0, Math.min(1, wy / STREET_H));
-        return { u: 0.20 + tx * 0.54, v: 0.34 + ty * 0.50 };
+        if (wy <= 1260) {
+          const tyNorth = Math.max(0, Math.min(1, wy / 1260));
+          return { u: 0.12 + tx * 0.76, v: 0.18 + tyNorth * 0.56 };
+        }
+        const tySouth = Math.max(0, Math.min(1, (wy - 1260) / (STREET_H - 1260)));
+        return { u: 0.14 + tx * 0.72, v: 0.74 + tySouth * 0.21 };
       }
       const pin = TOWN_MAP_PINS.find(p => p.matchScenes.includes(sc)) || TOWN_MAP_PINS[0];
       return { u: pin.u, v: pin.v };
@@ -4852,16 +5101,25 @@
       ctx2d.closePath();
     }
 
-    function renderMinimap() {
-      const mc = document.getElementById('minimapCanvas');
-      if (!mc || fpActive || dialogueOpen) return;
-      const mctx = mc.getContext('2d');
+    let _minimapCanvasEl = null, _minimapCtx = null, _lastMinimapPaintTs = 0, _lastMinimapScene = '';
+    function renderMinimap(force = false) {
+      if (fpActive || dialogueOpen) return;
+      if (!_minimapCanvasEl) {
+        _minimapCanvasEl = document.getElementById('minimapCanvas');
+        if (!_minimapCanvasEl) return;
+        _minimapCtx = _minimapCanvasEl.getContext('2d');
+      }
+      const now = performance.now();
+      if (!force && _lastMinimapScene === currentScene && now - _lastMinimapPaintTs < 55) return;
+      _lastMinimapPaintTs = now;
+      _lastMinimapScene = currentScene;
+      const mc = _minimapCanvasEl, mctx = _minimapCtx;
       const W = mc.width, H = mc.height;
       mctx.clearRect(0, 0, W, H);
       mctx.save();
 
-      // Deep navy-black backdrop matching dark-gold UI
-      mctx.fillStyle = '#070d1a';
+      // Aged dark ink backdrop matching minimalist folklore HUD
+      mctx.fillStyle = '#0d1118';
       mctx.fillRect(0, 0, W, H);
 
       const miniLayer = getActiveMinimapLayer();
@@ -4870,56 +5128,65 @@
       if (miniLayer === 'temple' && imgs.atlasMapTemple) {
         mctx.imageSmoothingEnabled = true;
         mctx.drawImage(imgs.atlasMapTemple, 0, 0, W, H);
-        mctx.fillStyle = 'rgba(6, 10, 18, 0.12)';
+        mctx.fillStyle = 'rgba(10, 12, 18, 0.16)';
         mctx.fillRect(0, 0, W, H);
         for (const blk of TEMPLE_INTERIOR_BLOCKS) {
-          const isAct = currentScene === blk.id;
-          if (!isAct) continue;
-          drawRoundedRectPath(mctx, blk.rx * W, blk.ry * H, blk.rw * W, blk.rh * H, 4);
-          mctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
+          if (currentScene !== blk.id) continue;
+          drawRoundedRectPath(mctx, blk.rx * W, blk.ry * H, blk.rw * W, blk.rh * H, 3);
+          mctx.strokeStyle = 'rgba(245, 198, 108, 0.9)';
           mctx.lineWidth = 1.4;
           mctx.stroke();
         }
       } else if (miniLayer === 'school' && imgs.atlasMapSchool) {
         mctx.imageSmoothingEnabled = true;
         mctx.drawImage(imgs.atlasMapSchool, 0, 0, W, H);
-        mctx.fillStyle = 'rgba(6, 10, 18, 0.12)';
+        mctx.fillStyle = 'rgba(10, 12, 18, 0.16)';
         mctx.fillRect(0, 0, W, H);
         for (const blk of SCHOOL_INTERIOR_BLOCKS) {
-          const isAct = currentScene === blk.id;
-          if (!isAct) continue;
-          drawRoundedRectPath(mctx, blk.rx * W, blk.ry * H, blk.rw * W, blk.rh * H, 4);
-          mctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
+          if (currentScene !== blk.id) continue;
+          drawRoundedRectPath(mctx, blk.rx * W, blk.ry * H, blk.rw * W, blk.rh * H, 3);
+          mctx.strokeStyle = 'rgba(245, 198, 108, 0.9)';
           mctx.lineWidth = 1.4;
           mctx.stroke();
         }
       } else {
-        // Illustrated Yinwu Town World Map thumbnail in top-right minimap!
+        // Upper 76%: Lingfo Town; Lower 24%: Canal + 3 Arched Bridges + Southern Graveyard
+        const splitY = Math.round(H * 0.76);
         if (imgs.townWorldMap) {
           mctx.imageSmoothingEnabled = true;
-          mctx.drawImage(imgs.townWorldMap, 0, 0, W, H);
-          mctx.fillStyle = 'rgba(6, 10, 18, 0.14)';
-          mctx.fillRect(0, 0, W, H);
+          mctx.drawImage(imgs.townWorldMap, 0, 0, W, splitY);
+          mctx.fillStyle = 'rgba(14, 12, 10, 0.22)';
+          mctx.fillRect(0, 0, W, splitY);
+        }
+        // Canal water ribbon & southern graveyard terrain
+        mctx.fillStyle = '#0e1d2a';
+        mctx.fillRect(0, splitY - 3, W, 8);
+        mctx.fillStyle = '#181c1f';
+        mctx.fillRect(0, splitY + 5, W, H - splitY - 5);
+        // 3 mini bridge crossings connecting Pier -> Graveyard
+        mctx.fillStyle = '#b9935a';
+        for (const bu of [0.51, 0.62, 0.74]) {
+          mctx.fillRect(Math.round(bu * W) - 2, splitY - 4, 4, 11);
         }
         for (const p of TOWN_MAP_PINS) {
           const isAct = p.matchScenes.includes(currentScene);
           const px = p.u * W, py = p.v * H;
-          mctx.fillStyle = isAct ? '#fef08a' : 'rgba(251, 191, 36, 0.85)';
-          mctx.beginPath(); mctx.arc(px, py, isAct ? 3.2 : 2.1, 0, Math.PI * 2); mctx.fill();
+          mctx.fillStyle = isAct ? '#fde68a' : 'rgba(217, 164, 82, 0.78)';
+          mctx.beginPath(); mctx.arc(px, py, isAct ? 3.0 : 1.9, 0, Math.PI * 2); mctx.fill();
         }
       }
 
-      // Live Pulsing Player Dot
+      // Live Pulsing Warm-Lantern Player Beacon
       if (currentScene !== 'battle') {
         const pos = getPlayerNormPosInLayer(miniLayer, currentScene, explorer.x, explorer.y);
         if (pos) {
           const px = pos.u * W, py = pos.v * H;
-          const pulseR = 5.2 + Math.sin(performance.now() * 0.008) * 1.4;
-          mctx.fillStyle = 'rgba(56, 189, 248, 0.38)';
+          const pulseR = 5.4 + Math.sin(performance.now() * 0.008) * 1.4;
+          mctx.fillStyle = 'rgba(245, 198, 108, 0.36)';
           mctx.beginPath(); mctx.arc(px, py, pulseR, 0, Math.PI * 2); mctx.fill();
-          mctx.fillStyle = '#38bdf8';
-          mctx.beginPath(); mctx.arc(px, py, 3.0, 0, Math.PI * 2); mctx.fill();
-          mctx.strokeStyle = '#ffffff'; mctx.lineWidth = 1.2; mctx.stroke();
+          mctx.fillStyle = '#fef08a';
+          mctx.beginPath(); mctx.arc(px, py, 2.9, 0, Math.PI * 2); mctx.fill();
+          mctx.strokeStyle = '#9b2c23'; mctx.lineWidth = 1.2; mctx.stroke();
         }
       }
       mctx.restore();
@@ -5060,7 +5327,7 @@
 
     // Story & Creative Reward/Punishment State
     const storyDefaults = {
-      coins: 3,
+      coins: 12,
       talismans: 2,
       treats: 2,
       fedCat: false,
@@ -5386,8 +5653,11 @@
     const streetEntities = [
       { id: 'street_to_gate',        type: 'facility',      name: '⑨ 灵佛镇入镇牌坊 · 归路迷雾', x: 120,  y: 454,  radius: 90 },
       { id: 'street_to_school',      type: 'portal',        name: '③ 民国学堂 · 沈先生',           x: 310,  y: 332,  radius: 92 },
+      { id: 'street_baozi_shop',     type: 'facility',      name: '🥟 王大娘包子铺 · 现蒸笼屉',    x: 545,  y: 358,  radius: 68 },
+      { id: 'street_news_stand',     type: 'facility',      name: '📰 灵佛早报摊 · 报童阿明',      x: 445,  y: 534,  radius: 66 },
+      { id: 'street_fortune_stall',  type: 'facility',      name: '🎋 铁口算命摊 · 袁半仙',        x: 760,  y: 534,  radius: 66 },
       { id: 'street_to_mansion',     type: 'portal',        name: '④ 神秘房子 · 智净藏经室',       x: 846,  y: 325,  radius: 92 },
-      { id: 'street_apothecary',     type: 'facility',      name: '🍵 百草堂药铺 · 孙大夫',        x: 1085, y: 358,  radius: 68 },
+      { id: 'street_apothecary',     type: 'facility',      name: '🍵 百草堂医馆 · 孙大夫',        x: 1085, y: 358,  radius: 68 },
       { id: 'noodle',                type: 'facility',      name: '🍜 深夜茶面摊 · 赵师傅',        x: 1355, y: 368,  radius: 72 },
       { id: 'vending',               type: 'facility',      name: '🐟 旧巷贩卖机 · 残页线索',      x: 1588, y: 372,  radius: 68 },
       { id: 'cat_alley',             type: 'cat',           name: '🐈‍⬛ 黑猫（开启灵视）',          x: 1488, y: 448,  radius: 66 },
@@ -5396,7 +5666,8 @@
       { id: 'street_to_temple_gate', type: 'portal',        name: '⛩️ 灵佛古寺正山门 · 智净法师',  x: 1988, y: 760,  radius: 96 },
       { id: 'street_to_back_alley',  type: 'facility',      name: '🏮 阴暗小巷 · 更夫老耿',        x: 1120, y: 745,  radius: 84 },
       { id: 'street_to_lin_house',   type: 'portal',        name: '⑤ 林家老宅 · 推门入宅院',       x: 276,  y: 978,  radius: 92 },
-      { id: 'street_to_paper_shop',  type: 'portal',        name: '⑥ 纸扎铺 · 孙掌柜',             x: 684,  y: 978,  radius: 92 },
+      { id: 'street_to_paper_shop',  type: 'portal',        name: '⑥ 红灯纸扎铺 · 孙掌柜',         x: 684,  y: 978,  radius: 92 },
+      { id: 'street_flower_stall',   type: 'facility',      name: '🌸 水岸花摊 · 卖花姑娘阿莲',    x: 960,  y: 986,  radius: 66 },
       { id: 'street_to_pier',        type: 'facility',      name: '⑦ 水巷码头 · 船夫老蒋',         x: 1485, y: 1142, radius: 88 },
       // ⑧ Expanded Southern Graveyard interactive landmarks (across 3 canal bridges)
       { id: 'grave_brazier',         type: 'facility',      name: '🔥 乱葬岗 · 引魂火盆',          x: 980,  y: 1618, radius: 82 },
@@ -5778,10 +6049,6 @@
     }
 
 
-
-    function updateSceneButtons() {
-      syncRpgDock();
-    }
 
     function toggleSpiritRealm() {
       if (playerDead) return;
@@ -6170,7 +6437,6 @@
       refreshQuestUI();
       sound.playBell();
     }
-    function openFirstPersonVending() { openFirstPerson('vending'); }
     function stepBackFromObject() {
       if (fpActive && fpMode === 'incense' && fp.lotusPanel) switchLotusPanel();
       else closeFirstPersonVending();
@@ -7585,6 +7851,12 @@
         if (typeof toggleDevMode === 'function') toggleDevMode();
         return;
       }
+      if (e.key === 'F9' || k === 'f9') {
+        e.preventDefault();
+        window._debugZeroClip = !window._debugZeroClip;
+        showToast(window._debugZeroClip ? '🛡️ 防穿模碰撞盒与寻路调试：已开启 [F9]' : '🛡️ 防穿模调试视图：已关闭 [F9]');
+        return;
+      }
       if (window.PAPER_BRIDE && window.PAPER_BRIDE.isBlockingWorldInput()) return;
       if (exchangeKey(e, k)) return;
       if (fpActive && fpMode === 'incense' && !activeRpgPanel && !worldMapOpen &&
@@ -7698,21 +7970,6 @@
       return { x: ((ev.clientX - r.left) / r.width) * SCENE.W, y: ((ev.clientY - r.top) / r.height) * SCENE.H };
     }
     gameCanvas.addEventListener('contextmenu', (e) => { e.preventDefault(); toggleSpiritRealm(); });
-    function feedCatFirstPerson() {
-      if (story.treats <= 0) {
-        sound.playMeow();
-        updateFPHud('🐟 还没有小鱼干哦！先去旁边贩卖机投币按蓝钮买一盒吧～');
-        return;
-      }
-      story.treats -= 1; story.fedCat = true;
-      fp.catHappiness = Math.min(100, fp.catHappiness + 40); saveGameState();
-      fp.catHappyTimer = 2.0; fp.catMeowTimer = 1.05; yangFlame = 100;
-      sound.playMeow(); sound.playSealBreak();
-      spawnParticles(475, 290, 26, { colors: ['#fb923c', '#f472b6', '#fde047', '#2dd4bf'], minSpd: 50, maxSpd: 180, gravity: -45 });
-      spawnFloatText(475, 220, '喵呜～好香! ♥ 理智值100%', '#fde047', 1.25);
-      updateFPHud('🐱 阿柑吃得超开心！理智回满 100%，在古祠会更卖力帮你预警血封！');
-      refreshQuestUI();
-    }
 
     // Three bronze seats follow the ash ellipse in the original 1280x720 close-up.
     // Their optional, replayable optical puzzle is independent of the existing heal.
@@ -7945,8 +8202,39 @@
           }
         }
         fp.lastMouseX = p.x; fp.lastMouseY = p.y;
+      } else if (currentScene !== 'battle' && !dialogueOpen && !(window.PAPER_BRIDE && window.PAPER_BRIDE.isBlockingWorldInput())) {
+        const wx = currentScene === 'world' ? p.x + worldCam.x : (currentScene === 'street' ? p.x + streetCamX : p.x);
+        const wy = currentScene === 'world' ? p.y + worldCam.y : (currentScene === 'street' ? p.y + streetCamY : p.y);
+        hoveredEntityId = null;
+        hoveredResidentId = null;
+        const list = getActiveEntities();
+        let bestDist = Infinity;
+        for (const e of list) {
+          if (e.spiritOnly && !spiritMode) continue;
+          const ex = e.id === 'cat_alley' ? allyCat.x : e.x;
+          const ey = e.id === 'cat_alley' ? allyCat.y : e.y;
+          const hitY = e.id === 'vending' ? ey - 54 : ey - 24;
+          const d = Math.hypot(wx - ex, wy - hitY);
+          const rad = e.id === 'vending' ? 76 : 68;
+          if (d < rad && d < bestDist) {
+            bestDist = d;
+            hoveredEntityId = e.id;
+          }
+        }
+        if (!hoveredEntityId && currentScene === 'street' && typeof streetResidentsAt === 'function') {
+          const residents = streetResidentsAt(time);
+          for (const res of residents) {
+            if (Math.hypot(wx - res.x, wy - (res.y - 36)) < 46) {
+              hoveredResidentId = res.id;
+              break;
+            }
+          }
+        }
+        gameCanvas.style.cursor = (hoveredEntityId || hoveredResidentId) ? 'pointer' : 'default';
       } else {
-        gameCanvas.style.cursor = 'crosshair';
+        hoveredEntityId = null;
+        hoveredResidentId = null;
+        gameCanvas.style.cursor = currentScene === 'battle' ? 'crosshair' : 'default';
       }
     });
     gameCanvas.addEventListener('mouseup', () => {
@@ -8081,7 +8369,7 @@
           if (Math.hypot(wx - ex, wy - hitY) < (e.id === 'vending' ? 76 : 68)) {
             if (Math.hypot(explorer.x - ex, explorer.y - ey) < e.radius + 36) { openDialogue(e.id); return; }
             const maxY = currentScene === 'world' ? WORLD_BIG.H - 48 : (currentScene === 'street' ? STREET_H - 76 : 660);
-            explorer.clickTarget = { x: ex, y: Math.min(maxY, ey + 18), interactId: e.id }; return;
+            setSmartClickTarget(ex, Math.min(maxY, ey + 18), e.id); return;
           }
         }
         if (currentScene === 'street' && window.PAPER_BRIDE) {
@@ -8097,61 +8385,514 @@
         if (currentScene === 'courtyard' && Math.hypot(wx - roamWraith.x, wy - (roamWraith.y - 34)) < 56) {
           transitionToScene('battle', '大 雄 宝 殿 · 破 执 决 战', 'BREAKING THE OBSESSION · LINGFO TEMPLE', true); return;
         }
-        explorer.clickTarget = { x: wx, y: wy, interactId: null };
+        setSmartClickTarget(wx, wy, null);
       } else {
         if (battle.enemy.alive || battle.paperClone.active) triggerBattleCast();
       }
     });
 
     // =========================================================================
+    // ZERO-CLIP NAVIGATION, HOVER HIGHLIGHT, INK RIPPLES & Y-SORT OCCLUSION
+    // =========================================================================
+    let hoveredEntityId = null;
+    let hoveredResidentId = null;
+    const clickRipples = [];
+
+    function getSceneNavBounds(scene) {
+      if (scene === 'street') return { w: STREET_W, h: STREET_H };
+      if (scene === 'world') return { w: WORLD_BIG.W, h: WORLD_BIG.H };
+      return { w: SCENE.W, h: SCENE.H };
+    }
+
+    function setSmartClickTarget(wx, wy, interactId = null) {
+      const isWorld = currentScene === 'street' || currentScene === 'world';
+      clickRipples.push({ x: wx, y: wy, t: 0, dur: 0.36, worldSpace: isWorld });
+      const nav = window.ZERO_CLIP_NAV;
+      if (nav && typeof nav.findGridPath === 'function') {
+        const bounds = getSceneNavBounds(currentScene);
+        const obstacles = nav.getSceneObstacles(currentScene);
+        const waypoints = nav.findGridPath(
+          { x: explorer.x, y: explorer.y },
+          { x: wx, y: wy },
+          getCurrentZone,
+          obstacles,
+          { boundsW: bounds.w, boundsH: bounds.h }
+        );
+        if (waypoints && waypoints.length > 0) {
+          const last = waypoints[waypoints.length - 1];
+          explorer.clickTarget = {
+            x: last.x,
+            y: last.y,
+            interactId,
+            waypoints,
+            wpIndex: 0,
+            stuckTimer: 0
+          };
+          return;
+        }
+      }
+      explorer.clickTarget = { x: wx, y: wy, interactId };
+    }
+
+    function drawSingleForegroundOccluder(occ) {
+      ctx.save();
+      if (occ.kind === 'lantern_post') {
+        ctx.fillStyle = occ.color;
+        ctx.fillRect(occ.x, occ.y, occ.w, occ.h);
+        ctx.fillStyle = '#5c4d3e';
+        ctx.fillRect(occ.x + 1, occ.y + 1, 3, occ.h - 2);
+        // Glowing stone lantern finial cap
+        ctx.fillStyle = '#1f1814';
+        ctx.fillRect(occ.x - 2, occ.y - 4, occ.w + 4, 7);
+        ctx.fillStyle = occ.accent || '#fbbf24';
+        ctx.fillRect(occ.x + 2, occ.y + 4, occ.w - 4, 6);
+      } else if (occ.kind === 'stele_crown') {
+        // Upper carved weathered gravestone tablet silhouette that occludes legs/torso when walking behind
+        ctx.fillStyle = occ.color;
+        ctx.beginPath();
+        ctx.moveTo(occ.x, occ.y + occ.h);
+        ctx.lineTo(occ.x + 2, occ.y + 8);
+        ctx.quadraticCurveTo(occ.x + occ.w * 0.5, occ.y - 6, occ.x + occ.w - 2, occ.y + 8);
+        ctx.lineTo(occ.x + occ.w, occ.y + occ.h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = occ.accent || '#8ca0a4';
+        ctx.lineWidth = 1.2;
+        ctx.globalAlpha = 0.42;
+        ctx.stroke();
+        // Faint blurred portrait niche on tombstone
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = '#1e2428';
+        ctx.beginPath();
+        ctx.ellipse(occ.x + occ.w * 0.5, occ.y + 20, 6.5, 8.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (occ.kind === 'pillar') {
+        // Crimson lacquered ancestral hall wooden column with gold collar
+        const grad = ctx.createLinearGradient(occ.x, occ.y, occ.x + occ.w, occ.y);
+        grad.addColorStop(0, '#36100e');
+        grad.addColorStop(0.35, occ.color);
+        grad.addColorStop(0.7, '#7c2b26');
+        grad.addColorStop(1, '#2a0c0a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(occ.x, occ.y, occ.w, occ.h);
+        ctx.fillStyle = occ.accent || '#c89b52';
+        ctx.fillRect(occ.x - 1, occ.y + occ.h - 10, occ.w + 2, 4);
+        ctx.fillRect(occ.x - 1, occ.y + 12, occ.w + 2, 3);
+      } else if (occ.kind === 'gate_lintel') {
+        // Carved timber doorway header beam
+        ctx.fillStyle = occ.color;
+        ctx.fillRect(occ.x, occ.y, occ.w, occ.h);
+        ctx.strokeStyle = occ.accent || '#d9a452';
+        ctx.lineWidth = 1.4;
+        ctx.globalAlpha = 0.6;
+        ctx.strokeRect(occ.x + 2, occ.y + 2, occ.w - 4, occ.h - 4);
+      } else if (occ.kind === 'bridge_pavilion') {
+        // Jiangnan covered bridge flying-eaves timber-and-tile pavilion roof (walks smoothly underneath!)
+        const rx = occ.x, ry = occ.y, rw = occ.w, rh = occ.h;
+        const cx = rx + rw * 0.5;
+        const under = explorer.x > rx + 8 && explorer.x < rx + rw - 8 && explorer.y > ry && explorer.y < ry + rh + 24;
+        ctx.globalAlpha = under ? 0.52 : 0.96;
+        // Drop shadow under eaves
+        ctx.fillStyle = 'rgba(5, 10, 18, 0.34)';
+        ctx.fillRect(rx + 6, ry + rh - 6, rw - 12, 16);
+        // Dark clay tiled curved Jiangnan hip-and-gable roof with upturned corners
+        const roofGrad = ctx.createLinearGradient(rx, ry, rx + rw, ry);
+        roofGrad.addColorStop(0, '#1e2730');
+        roofGrad.addColorStop(0.22, '#2d3a45');
+        roofGrad.addColorStop(0.5, '#3b4a56');
+        roofGrad.addColorStop(0.78, '#2b3842');
+        roofGrad.addColorStop(1, '#1a222b');
+        ctx.fillStyle = roofGrad;
+        ctx.beginPath();
+        ctx.moveTo(rx - 10, ry + 14);
+        ctx.quadraticCurveTo(rx + 18, ry + 4, cx, ry);
+        ctx.quadraticCurveTo(rx + rw - 18, ry + 4, rx + rw + 10, ry + 14);
+        ctx.lineTo(rx + rw + 14, ry + rh - 10);
+        ctx.quadraticCurveTo(rx + rw - 16, ry + rh - 2, cx, ry + rh + 4);
+        ctx.quadraticCurveTo(rx + 16, ry + rh - 2, rx - 14, ry + rh - 10);
+        ctx.closePath();
+        ctx.fill();
+        // Horizontal clay-tile rib grooves
+        ctx.strokeStyle = 'rgba(13, 18, 24, 0.55)';
+        ctx.lineWidth = 1.2;
+        for (let ty = ry + 16; ty < ry + rh - 10; ty += 11) {
+          ctx.beginPath();
+          ctx.moveTo(rx - 4, ty);
+          ctx.quadraticCurveTo(cx, ty + 3, rx + rw + 4, ty);
+          ctx.stroke();
+        }
+        // Central carved stone ridge beam (正脊) & gilded upturned flying-eave tips
+        ctx.fillStyle = '#4f5e68';
+        ctx.fillRect(cx - 5, ry + 4, 10, rh - 6);
+        ctx.strokeStyle = occ.accent || '#c99449';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(rx - 12, ry + 13); ctx.lineTo(rx + 8, ry + 8);
+        ctx.moveTo(rx + rw + 12, ry + 13); ctx.lineTo(rx + rw - 8, ry + 8);
+        ctx.moveTo(rx - 14, ry + rh - 10); ctx.lineTo(rx + 10, ry + rh - 4);
+        ctx.moveTo(rx + rw + 14, ry + rh - 10); ctx.lineTo(rx + rw - 10, ry + rh - 4);
+        ctx.stroke();
+        // Hanging warm vermilion Jiangnan palace lanterns on south eaves
+        const sway = Math.sin(time * 2.2) * 2.2;
+        for (const lx of [rx + 18, rx + rw - 18]) {
+          ctx.fillStyle = '#5c1814';
+          ctx.fillRect(lx - 1, ry + rh - 4, 2, 10);
+          ctx.fillStyle = '#e04832';
+          ctx.beginPath();
+          ctx.ellipse(lx + sway, ry + rh + 12, 6, 8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath();
+          ctx.ellipse(lx + sway, ry + rh + 12, 3, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawClickRipplesLayer(worldSpace) {
+      for (let i = clickRipples.length - 1; i >= 0; i--) {
+        const rp = clickRipples[i];
+        if (Boolean(rp.worldSpace) !== Boolean(worldSpace)) continue;
+        const prog = Math.min(1, rp.t / rp.dur);
+        const alpha = (1 - prog) * 0.72;
+        const rx = 8 + prog * 28;
+        const ry = 3.5 + prog * 11;
+        ctx.save();
+        ctx.strokeStyle = `rgba(217, 164, 82, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 1.8 * (1 - prog * 0.5);
+        ctx.beginPath();
+        ctx.ellipse(rp.x, rp.y, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(254, 240, 138, ${(alpha * 0.65).toFixed(3)})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(rp.x, rp.y, rx * 0.52, ry * 0.52, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawHoverEntityHighlight(list) {
+      if (!hoveredEntityId || dialogueOpen) return;
+      const target = list.find(e => e.id === hoveredEntityId);
+      if (!target || (target.spiritOnly && !spiritMode)) return;
+      const ex = target.id === 'cat_alley' ? allyCat.x : target.x;
+      const ey = target.id === 'cat_alley' ? allyCat.y : target.y;
+      const pulse = 1 + Math.sin(time * 5.2) * 0.08;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(245, 198, 108, 0.88)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(ex, ey + 4, 30 * pulse, 11 * pulse, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(245, 198, 108, 0.14)';
+      ctx.fill();
+      ctx.restore();
+      const nearest = getNearestInteractable();
+      if (!nearest || nearest.id !== target.id) {
+        drawPromptTag(ex, ey - (target.id === 'vending' ? 116 : 54), target.name, 'rgba(245, 198, 108, 0.96)');
+      }
+    }
+
+    function drawZeroClipDebugOverlay(scene) {
+      if (!window._debugZeroClip || !window.ZERO_CLIP_NAV) return;
+      const nav = window.ZERO_CLIP_NAV;
+      const obstacles = nav.getSceneObstacles(scene);
+      ctx.save();
+      // 1. Solid obstacles in crimson
+      for (const obs of obstacles) {
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.28)';
+        ctx.strokeStyle = '#f87171';
+        ctx.lineWidth = 1.4;
+        if (obs.kind === 'rect') {
+          ctx.fillRect(obs.x1, obs.y1, obs.x2 - obs.x1, obs.y2 - obs.y1);
+          ctx.strokeRect(obs.x1, obs.y1, obs.x2 - obs.x1, obs.y2 - obs.y1);
+        } else {
+          ctx.beginPath();
+          ctx.ellipse(obs.cx, obs.cy, obs.rx, obs.ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      // 2. Active A* waypoint route in cyan
+      if (explorer.clickTarget?.waypoints && explorer.clickTarget.waypoints.length > 0) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(explorer.x, explorer.y);
+        for (let i = explorer.clickTarget.wpIndex || 0; i < explorer.clickTarget.waypoints.length; i++) {
+          const wp = explorer.clickTarget.waypoints[i];
+          ctx.lineTo(wp.x, wp.y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#7dd3fc';
+        for (const wp of explorer.clickTarget.waypoints) {
+          ctx.beginPath(); ctx.arc(wp.x, wp.y, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      // 3. Player 5-point foot capsule in gold
+      const cap = nav.DEFAULT_FOOT_CAPSULE;
+      ctx.strokeStyle = '#fde047';
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.22)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(explorer.x, explorer.y, cap.rx, cap.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      for (const [px, py] of nav.getFootSamplePoints(explorer.x, explorer.y, cap)) {
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(px, py, 2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
     // TWO-LAYER TOWN & INTERIOR MAP ENGINE (全镇舆图 / 古寺内部 / 学校内部 / 九州大地图)
     // =========================================================================
     let worldMapOpen = false;
-    let mapLayerMode = 'town'; // 'town' | 'temple' | 'school' | 'world'
+    let mapLayerMode = 'town'; // 'town' | 'temple' | 'school'
     let hoveredMapHitId = null;
+    let selectedMapZoneId = 'street';
     let mapHitZones = [];
+
+    const ATLAS_DOSSIER_LORE = {
+      street: {
+        eyebrow: '灵佛镇中枢 · 一镜到底主街',
+        title: '① 主要大街',
+        desc: '雾雨笼罩的青石长街。百草堂孙大夫、深夜茶面摊赵师傅、诡异水族贩卖机与黑猫皆聚于此，向南穿过东西小巷可直抵河岸老宅与三桥渡口。',
+        targetScene: 'street',
+        subLinks: [
+          { label: '🍵 百草堂药铺 · 孙大夫', target: 'street', walkEntity: 'street_apothecary' },
+          { label: '🍜 深夜茶面摊 · 赵师傅', target: 'street', walkEntity: 'noodle' },
+          { label: '🐟 诡异贩卖机 · 灵视探查', target: 'street', walkEntity: 'vending' }
+        ]
+      },
+      temple: {
+        eyebrow: '灵佛镇东麓 · 第四/五幕',
+        title: '② 灵佛古寺',
+        desc: '红墙高筑的百年古刹，由山门、青铜香炉内院、大雄宝殿与荒祠后院四区相连。智净法师与假佛执念的因果尽藏殿中。',
+        targetScene: 'inner_courtyard',
+        interiorLayer: 'temple',
+        subLinks: [
+          { label: '古寺内院 · 青铜香炉', target: 'inner_courtyard' },
+          { label: '大雄宝殿 · 四重异变', target: 'buddha_hall' },
+          { label: '古寺后院 · 荒祠古井', target: 'courtyard' }
+        ]
+      },
+      school: {
+        eyebrow: '灵佛镇西隅 · 第三幕',
+        title: '③ 民国学堂',
+        desc: '荒废多年的旧式学堂，包含操场、教学楼走廊与封锁铁门后的神秘房子。灵视下黑板仍浮现被曲解的佛经残句。',
+        targetScene: 'school_yard',
+        interiorLayer: 'school',
+        subLinks: [
+          { label: '① 学堂操场 · 旧旗杆', target: 'school_yard' },
+          { label: '② 教学楼走廊 · 残破黑板', target: 'school_hall' },
+          { label: '③ 神秘房子 · 封锁旧宅', target: 'house' }
+        ]
+      },
+      mansion: {
+        eyebrow: '校园深处 · 血封 1/3',
+        title: '④ 神秘房子',
+        desc: '藏于封锁铁门之后的旧宅。智净法师当年拼死藏匿佛经批注、悔恨手记与破封残香之地，需以生锈铁钥匙破锁。',
+        targetScene: 'house',
+        subLinks: [
+          { label: '返回学堂走廊', target: 'school_hall' }
+        ]
+      },
+      lin_house: {
+        eyebrow: '河岸下街西侧 · 第二幕',
+        title: '⑤ 林家老宅',
+        desc: '三进式民国老宅，分外宅前院、内宅厢房与林氏祠堂。厢房书案留着故人旧信，祠堂五尊牌位供桌暗藏裂纹牌位机关。',
+        targetScene: 'home',
+        subLinks: [
+          { label: '内宅厢房 · 书案与卧榻', target: 'home', walkEntity: 'home_inner_room' },
+          { label: '林氏祠堂 · 五尊牌位供桌', target: 'home', walkEntity: 'lin_ancestral_altar_spot' }
+        ]
+      },
+      paper_shop: {
+        eyebrow: '河岸下街中段 · 第二幕',
+        title: '⑥ 纸扎铺',
+        desc: '红灯摇曳的孙掌柜纸扎铺，满屋笑脸纸人贴着镇民许愿名讳。以灵视识破虚实倒错，可取得生锈铁钥匙与朱砂黄符。',
+        targetScene: 'paper_shop',
+        subLinks: [
+          { label: '直达纸扎铺室内', target: 'paper_shop' }
+        ]
+      },
+      pier: {
+        eyebrow: '灵佛运河北岸 · 一镜到底',
+        title: '⑦ 水巷码头',
+        desc: '雾气缭绕的木板渡口，船夫老蒋在此守渡。自码头向南走上三座古石拱桥，即可一镜到底直达南岸乱葬岗。',
+        targetScene: 'street_pier',
+        subLinks: [
+          { label: '南过三桥 · 荒山乱葬岗', target: 'street_graveyard' },
+          { label: '北返主要大街', target: 'street' }
+        ]
+      },
+      graveyard: {
+        eyebrow: '运河南岸 · 三桥拓展区',
+        title: '⑧ 荒山乱葬岗',
+        desc: '跨过西石桥、渡口中桥或东木桥即可步入的荒冢群。民国残碑遗照模糊难辨，引魂火盆与岗南荒祠藏着林氏故人与旅人的残响。',
+        targetScene: 'street_graveyard',
+        subLinks: [
+          { label: '🔥 引魂火盆', target: 'street_graveyard', walkEntity: 'grave_brazier' },
+          { label: '🪦 民国残碑 · 模糊遗照', target: 'street_graveyard', walkEntity: 'grave_stone_1' },
+          { label: '⛩️ 岗南荒祠 · 残香旧冢', target: 'street_graveyard', walkEntity: 'grave_shrine' }
+        ]
+      },
+      gate: {
+        eyebrow: '灵佛镇西口 · 迷雾归途',
+        title: '⑨ 入镇牌坊',
+        desc: '林小盏循着黑猫踏入灵佛镇的旧石牌坊。归途早已被执念浓雾封锁，唯有破除古寺极乐迷梦方见出路。',
+        targetScene: 'street_gate',
+        subLinks: [
+          { label: '东行主要大街', target: 'street' }
+        ]
+      },
+      // Temple interior zones
+      alley: {
+        eyebrow: '灵佛古寺 · 区域一',
+        title: '① 古寺外山门',
+        desc: '古寺朱红山门之外，东临大街茶面摊与水族贩卖机，黑猫在此驻足示警。',
+        targetScene: 'street',
+        subLinks: [{ label: '推开山门入内院', target: 'inner_courtyard' }]
+      },
+      inner_courtyard: {
+        eyebrow: '灵佛古寺 · 区域二',
+        title: '② 古寺内院',
+        desc: '中庭矗立青铜大香炉。点燃残香后在灵视下可见引魂青烟指向东侧月洞门。',
+        targetScene: 'inner_courtyard',
+        subLinks: [
+          { label: '正殿门 → 大雄宝殿', target: 'buddha_hall' },
+          { label: '月洞门 → 古寺后院', target: 'courtyard' }
+        ]
+      },
+      buddha_hall: {
+        eyebrow: '灵佛古寺 · 区域三',
+        title: '③ 大雄宝殿',
+        desc: '供奉灵佛金身之正殿，随血封破除显现四重异变，乃破执点亮明灯之终局所在。',
+        targetScene: 'buddha_hall',
+        subLinks: [{ label: '退回古寺内院', target: 'inner_courtyard' }]
+      },
+      courtyard: {
+        eyebrow: '灵佛古寺 · 区域四 · 血封 2/3',
+        title: '④ 古寺后院',
+        desc: '荒废偏祠与镇压血符古井所在，藏着当年封印假佛执念的最后一段旧事。',
+        targetScene: 'courtyard',
+        subLinks: [{ label: '经月洞门返内院', target: 'inner_courtyard' }]
+      },
+      // School interior zones
+      school_yard: {
+        eyebrow: '民国学堂 · 区域一',
+        title: '① 学校操场',
+        desc: '荒草漫阶的旧式操场，锈蚀升旗台下仍留着民国年间的校碑与旧回响。',
+        targetScene: 'school_yard',
+        subLinks: [{ label: '北进教学楼走廊', target: 'school_hall' }]
+      },
+      school_hall: {
+        eyebrow: '民国学堂 · 区域二',
+        title: '② 教学楼走廊',
+        desc: '应急绿灯闪烁的格子砖长廊，废弃教室黑板在灵视下浮现歪解佛经。',
+        targetScene: 'school_hall',
+        subLinks: [{ label: '穿过封锁铁门 → 神秘房子', target: 'house' }]
+      },
+      house: {
+        eyebrow: '民国学堂 · 区域三 · 血封 1/3',
+        title: '③ 神秘房子（旧宅暗格）',
+        desc: '藏于学堂最深处的红门旧宅，收存智净法师留下的真相批注与破封残香。',
+        targetScene: 'house',
+        subLinks: [{ label: '返回教学楼走廊', target: 'school_hall' }]
+      }
+    };
+
+    function updateAtlasDossier(zoneId) {
+      selectedMapZoneId = zoneId || selectedMapZoneId || 'street';
+      const info = ATLAS_DOSSIER_LORE[selectedMapZoneId] || ATLAS_DOSSIER_LORE.street;
+      const eyebrowEl = document.getElementById('dossierEyebrow');
+      const titleEl = document.getElementById('dossierTitle');
+      const descEl = document.getElementById('dossierDesc');
+      const subListEl = document.getElementById('dossierSubList');
+      const btnTravel = document.getElementById('btnDossierTravel');
+      const btnInterior = document.getElementById('btnDossierInterior');
+      const sealsBroken = (typeof story !== 'undefined' && Array.isArray(story.sealsBroken)) ? story.sealsBroken.filter(Boolean).length : 0;
+
+      if (eyebrowEl) eyebrowEl.textContent = `${info.eyebrow} · 血封 ${sealsBroken}/3`;
+      if (titleEl) titleEl.textContent = info.title;
+      if (descEl) descEl.textContent = info.desc;
+
+      if (subListEl) {
+        subListEl.innerHTML = '';
+        const links = info.subLinks || [];
+        links.forEach(item => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'atlas-subitem-btn';
+          b.innerHTML = `<span>${item.label}</span><span style="color:#8f2d24;font-size:11px;">前往 →</span>`;
+          b.onclick = () => {
+            if (item.walkEntity && currentScene === (item.target === 'street_graveyard' ? 'street' : item.target)) {
+              const ent = getActiveEntities().find(e => e.id === item.walkEntity);
+              if (ent) {
+                closeWorldMap();
+                setSmartClickTarget(ent.x, Math.min(currentScene === 'street' ? STREET_H - 76 : 660, ent.y + 18), ent.id);
+                showToast(`🧭 正在前往：${item.label}`);
+                return;
+              }
+            }
+            teleportToSceneId(item.target);
+          };
+          subListEl.appendChild(b);
+        });
+      }
+
+      if (btnTravel) {
+        const isCurrentHere =
+          (info.targetScene === currentScene) &&
+          !(currentScene === 'street' && (selectedMapZoneId === 'pier' || selectedMapZoneId === 'graveyard' || selectedMapZoneId === 'gate'));
+        btnTravel.textContent = isCurrentHere ? '已在此处（收起舆图）' : `前往 · ${info.title.replace(/^[①-⑨]\s*/, '')}`;
+        btnTravel.onclick = () => {
+          if (isCurrentHere) { closeWorldMap(); return; }
+          teleportToSceneId(info.targetScene);
+        };
+      }
+
+      if (btnInterior) {
+        if (info.interiorLayer && mapLayerMode === 'town') {
+          btnInterior.classList.remove('hidden');
+          btnInterior.textContent = info.interiorLayer === 'temple' ? '展开灵佛古寺内部图 ↗' : '展开民国学堂内部图 ↗';
+          btnInterior.onclick = () => openWorldMap(info.interiorLayer);
+        } else {
+          btnInterior.classList.add('hidden');
+        }
+      }
+    }
 
     function drawLivePlayerPin(g, px, py, labelText) {
       const pulse = 0.78 + Math.sin(performance.now() * 0.006) * 0.22;
       g.save();
-      g.fillStyle = `rgba(56, 189, 248, ${(0.28 * pulse).toFixed(2)})`;
+      g.fillStyle = `rgba(245, 198, 108, ${(0.34 * pulse).toFixed(2)})`;
       g.beginPath(); g.arc(px, py, 12.5, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#38bdf8';
-      g.beginPath(); g.arc(px, py, 5.5, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.stroke();
-
-      // Pill badge "林小盏所在"
-      g.font = 'bold 10px "Noto Serif SC", sans-serif';
-      const tw = g.measureText(labelText).width;
-      const bw = tw + 14, bh = 17;
-      const bx = px - bw * 0.5, by = py - 27;
-      drawRoundedRectPath(g, bx, by, bw, bh, 5);
-      g.fillStyle = 'rgba(7, 13, 26, 0.94)';
-      g.fill();
-      g.strokeStyle = '#fef08a';
-      g.lineWidth = 1.2;
-      g.stroke();
       g.fillStyle = '#fef08a';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(labelText, px, by + bh * 0.5 + 0.5);
-      g.restore();
-    }
+      g.beginPath(); g.arc(px, py, 5.2, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#9b2c23'; g.lineWidth = 2; g.stroke();
 
-    function drawGatePill(g, mx, my, text) {
-      g.save();
-      g.font = 'bold 9.5px "Noto Serif SC", serif';
-      const tw = Math.max(36, g.measureText(text).width + 12);
-      drawRoundedRectPath(g, mx - tw * 0.5, my - 8.5, tw, 17, 4);
-      g.fillStyle = 'rgba(7, 11, 20, 0.94)';
+      g.font = 'bold 10px "Noto Serif SC", serif';
+      const tw = g.measureText(labelText).width;
+      const bw = tw + 14, bh = 18;
+      const bx = Math.max(8, Math.min(g.canvas.width - bw - 8, px - bw * 0.5));
+      const by = Math.max(8, py - 27);
+      drawRoundedRectPath(g, bx, by, bw, bh, 3);
+      g.fillStyle = 'rgba(20, 14, 10, 0.92)';
       g.fill();
-      g.strokeStyle = 'rgba(202, 138, 4, 0.85)';
+      g.strokeStyle = '#d9a452';
       g.lineWidth = 1.1;
       g.stroke();
-      g.fillStyle = '#fde68a';
+      g.fillStyle = '#f8ebd2';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(text, mx, my + 0.5);
+      g.fillText(labelText, bx + bw * 0.5, by + bh * 0.5 + 0.5);
       g.restore();
     }
 
@@ -8163,329 +8904,186 @@
       mapHitZones = [];
       g.clearRect(0, 0, W, H);
 
-      // Deep navy-black backdrop matching existing UI
+      // Aged Xuan-paper & dark ink frame backdrop
       const bgGrad = g.createLinearGradient(0, 0, 0, H);
-      bgGrad.addColorStop(0, '#071122'); bgGrad.addColorStop(1, '#0b192c');
+      bgGrad.addColorStop(0, '#18130e'); bgGrad.addColorStop(1, '#100d0a');
       g.fillStyle = bgGrad; g.fillRect(0, 0, W, H);
 
-      // Subtle latitude/longitude grid
-      g.strokeStyle = 'rgba(148, 163, 184, 0.08)'; g.lineWidth = 1;
-      for (let x = 40; x < W; x += 60) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
-      for (let y = 40; y < H; y += 60) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-
-      const padX = 24, padY = 16, mapW = W - padX * 2, mapH = H - 44;
-      const tx = (u) => padX + u * mapW;
-      const ty = (v) => padY + v * mapH;
-
-      // Green dashed river decoration (preserved across town & interior maps)
-      if (mapLayerMode !== 'world') {
-        g.save();
-        g.strokeStyle = 'rgba(45, 212, 191, 0.22)';
-        g.lineWidth = 18;
-        g.lineCap = 'round';
-        g.beginPath();
-        g.moveTo(0, ty(0.95));
-        g.quadraticCurveTo(W * 0.38, ty(0.92), W * 0.78, ty(0.95));
-        g.quadraticCurveTo(W * 0.95, ty(0.94), W, ty(0.72));
-        g.stroke();
-        g.strokeStyle = 'rgba(94, 234, 212, 0.44)';
-        g.lineWidth = 2;
-        g.setLineDash([8, 6]);
-        g.stroke();
-        g.setLineDash([]);
-        g.restore();
-      }
+      const imgPadX = 10, imgPadY = 10;
+      const imgW = W - imgPadX * 2, imgH = H - imgPadY * 2;
+      const mx = (u) => imgPadX + u * imgW;
+      const my = (v) => imgPadY + v * imgH;
 
       if (mapLayerMode === 'town') {
-        // =====================================================================
-        // LAYER 1: 阴雾古镇 · 全域城镇舆图 (User's Illustrated Town Map + 9 Pins!)
-        // =====================================================================
         g.save();
-        const imgPadX = 12, imgPadY = 8;
-        const imgW = W - imgPadX * 2, imgH = H - 38;
-        const mx = (u) => imgPadX + u * imgW;
-        const my = (v) => imgPadY + v * imgH;
-
+        const splitY = imgPadY + Math.round(imgH * 0.76);
+        drawRoundedRectPath(g, imgPadX, imgPadY, imgW, imgH, 4);
+        g.save();
+        g.clip();
+        // Upper 76%: Illustrated Lingfo Town with subtle warm Xuan-paper patina
         if (imgs.townWorldMap) {
           g.imageSmoothingEnabled = true;
-          drawRoundedRectPath(g, imgPadX, imgPadY, imgW, imgH, 6);
-          g.save();
-          g.clip();
-          g.drawImage(imgs.townWorldMap, imgPadX, imgPadY, imgW, imgH);
-          g.restore();
-          g.strokeStyle = '#9f7c46';
-          g.lineWidth = 2;
-          drawRoundedRectPath(g, imgPadX, imgPadY, imgW, imgH, 6);
-          g.stroke();
+          g.drawImage(imgs.townWorldMap, imgPadX, imgPadY, imgW, splitY - imgPadY);
+          g.fillStyle = 'rgba(228, 202, 158, 0.14)';
+          g.fillRect(imgPadX, imgPadY, imgW, splitY - imgPadY);
         }
+        // Lower 24%: Canal + 3 Arched Bridges + Southern Graveyard Extension (⑧ 荒山乱葬岗)
+        const riverGrad = g.createLinearGradient(0, splitY - 6, 0, splitY + 18);
+        riverGrad.addColorStop(0, 'rgba(13, 25, 36, 0.72)');
+        riverGrad.addColorStop(0.5, '#0e1e2b');
+        riverGrad.addColorStop(1, '#151c1f');
+        g.fillStyle = riverGrad;
+        g.fillRect(imgPadX, splitY - 6, imgW, 24);
+        g.fillStyle = '#181d1e';
+        g.fillRect(imgPadX, splitY + 16, imgW, imgPadY + imgH - (splitY + 16));
+        if (imgs.graveyardExtBg) {
+          g.globalAlpha = 0.65;
+          g.drawImage(imgs.graveyardExtBg, imgPadX, splitY + 14, imgW, imgPadY + imgH - (splitY + 14));
+          g.globalAlpha = 1;
+        }
+        // Draw the 3 arched bridges crossing south to the Graveyard
+        for (const bu of [0.51, 0.62, 0.74]) {
+          const bx = mx(bu);
+          g.fillStyle = '#5c4b3a';
+          g.fillRect(bx - 6, splitY - 8, 12, 28);
+          g.strokeStyle = '#d9a452';
+          g.lineWidth = 1;
+          g.strokeRect(bx - 6, splitY - 8, 12, 28);
+        }
+        // Subtle aged vignette
+        const vig = g.createRadialGradient(W * 0.5, H * 0.5, W * 0.25, W * 0.5, H * 0.5, W * 0.62);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, 'rgba(12, 8, 5, 0.42)');
+        g.fillStyle = vig;
+        g.fillRect(imgPadX, imgPadY, imgW, imgH);
+        g.restore();
 
-        const pulse = 0.78 + Math.sin(performance.now() * 0.006) * 0.22;
+        // Double antique brass border
+        g.strokeStyle = '#9f7c46';
+        g.lineWidth = 1.5;
+        drawRoundedRectPath(g, imgPadX, imgPadY, imgW, imgH, 4);
+        g.stroke();
 
-        // Draw 9 interactive glowing coordinate pins matching image_b24aa8.jpg
+        const pulse = 0.76 + Math.sin(performance.now() * 0.006) * 0.24;
+
+        // Draw 9 Cinnabar-and-Gold Seal Pins
         for (const p of TOWN_MAP_PINS) {
           const px = mx(p.u), py = my(p.v);
+          const isSel = selectedMapZoneId === p.id;
           const isAct = currentScene !== 'battle' && p.matchScenes.includes(currentScene);
           const isHov = hoveredMapHitId === p.id;
-          const r = isAct ? 14 : (isHov ? 13 : 11);
+          const r = isSel ? 13 : (isHov ? 12 : 10.5);
 
-          // Glowing outer halo
           g.save();
-          g.fillStyle = isAct ? `rgba(254, 240, 138, ${(0.34 * pulse).toFixed(2)})` : (isHov ? 'rgba(255,255,255,0.28)' : 'rgba(15,23,42,0.45)');
-          g.beginPath(); g.arc(px, py, r + 6, 0, Math.PI * 2); g.fill();
+          if (isSel || isAct) {
+            g.strokeStyle = isSel ? `rgba(185, 56, 44, ${(0.85 * pulse).toFixed(2)})` : `rgba(217, 164, 82, ${(0.65 * pulse).toFixed(2)})`;
+            g.lineWidth = isSel ? 2.4 : 1.8;
+            g.beginPath(); g.arc(px, py, r + 5, 0, Math.PI * 2); g.stroke();
+          }
 
-          // Pin circle
-          g.fillStyle = isAct ? '#fbbf24' : (isHov ? p.color : 'rgba(12, 18, 32, 0.90)');
-          g.strokeStyle = isAct ? '#ffffff' : p.color;
-          g.lineWidth = isAct ? 2.5 : 1.8;
+          g.fillStyle = isSel ? '#9b2c23' : (isAct ? '#c89236' : (isHov ? '#3c2a1d' : 'rgba(20, 15, 11, 0.92)'));
+          g.strokeStyle = isSel ? '#faf0dc' : '#d9a452';
+          g.lineWidth = isSel ? 2 : 1.4;
           g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill(); g.stroke();
 
-          g.fillStyle = isAct ? '#0b1120' : '#fef3c7';
-          g.font = 'bold 11px "Noto Serif SC", sans-serif';
+          g.fillStyle = isSel ? '#faf0dc' : (isAct ? '#17110c' : '#f3e5c8');
+          g.font = 'bold 10.5px "Noto Serif SC", serif';
           g.textAlign = 'center'; g.textBaseline = 'middle';
           g.fillText(p.num, px, py + 0.5);
 
-          // Crisp pill label beneath pin
-          const lbl = `${p.num} ${p.name}`;
-          g.font = 'bold 10.5px "Noto Serif SC", serif';
-          const lw = g.measureText(lbl).width + 14;
+          // Crisp antique ink tag below seal
+          const lbl = p.name;
+          g.font = isSel ? 'bold 10.5px "Noto Serif SC", serif' : '10px "Noto Serif SC", serif';
+          const lw = g.measureText(lbl).width + 12;
           const lx = px - lw * 0.5, ly = py + r + 3;
-          drawRoundedRectPath(g, lx, ly, lw, 18, 4);
-          g.fillStyle = isAct ? 'rgba(180, 83, 9, 0.94)' : (isHov ? 'rgba(30, 41, 59, 0.96)' : 'rgba(7, 11, 20, 0.86)');
+          drawRoundedRectPath(g, lx, ly, lw, 17, 2);
+          g.fillStyle = isSel ? 'rgba(155, 44, 35, 0.95)' : (isHov ? 'rgba(38, 28, 20, 0.94)' : 'rgba(16, 12, 9, 0.84)');
           g.fill();
-          g.strokeStyle = isAct ? '#fef08a' : (isHov ? '#ffffff' : p.color);
-          g.lineWidth = isAct ? 1.6 : 1.1;
+          g.strokeStyle = isSel ? '#f4e3c0' : 'rgba(217, 164, 82, 0.55)';
+          g.lineWidth = 1;
           g.stroke();
-          g.fillStyle = isAct ? '#fef08a' : '#f8fafc';
-          g.fillText(lbl, px, ly + 9.5);
+          g.fillStyle = isSel ? '#faf0dc' : '#efe3ca';
+          g.fillText(lbl, px, ly + 9);
           g.restore();
 
           mapHitZones.push({
             id: p.id, x: Math.min(px - r - 6, lx), y: py - r - 6,
-            w: Math.max((r + 6) * 2, lw), h: (r + 6) * 2 + 20,
-            onClick: () => teleportToSceneId(p.targetScene)
+            w: Math.max((r + 6) * 2, lw), h: (r + 6) * 2 + 19,
+            onClick: () => {
+              if (selectedMapZoneId === p.id) {
+                teleportToSceneId(p.targetScene);
+              } else {
+                updateAtlasDossier(p.id);
+                drawFullMapCanvas();
+                sound.playButtonClick();
+              }
+            },
+            onDoubleClick: () => teleportToSceneId(p.targetScene)
           });
-
-          // Interior quick-switch badge for ② 古寺 & ③ 古镇学校
-          if (p.interiorLayer && p.interiorBadge) {
-            const bw = 68, bh = 17;
-            const bx = px + r + 5, by = py - bh * 0.5;
-            const bId = `badge_${p.interiorLayer}`;
-            const bHov = hoveredMapHitId === bId;
-            drawRoundedRectPath(g, bx, by, bw, bh, 4);
-            g.fillStyle = bHov ? 'rgba(217, 119, 6, 0.96)' : 'rgba(15, 23, 42, 0.92)';
-            g.fill();
-            g.strokeStyle = bHov ? '#fef08a' : '#f59e0b';
-            g.lineWidth = 1.2; g.stroke();
-            g.fillStyle = bHov ? '#ffffff' : '#fde68a';
-            g.font = 'bold 9px "Noto Serif SC", sans-serif';
-            g.textAlign = 'center'; g.textBaseline = 'middle';
-            g.fillText(p.interiorBadge, bx + bw * 0.5, by + bh * 0.5 + 0.5);
-            mapHitZones.push({
-              id: bId, x: bx, y: by, w: bw, h: bh,
-              onClick: () => openWorldMap(p.interiorLayer)
-            });
-          }
         }
 
-        // Live pulsing blue 林小盏 marker
         if (currentScene !== 'battle') {
           const pos = getPlayerNormPosInLayer('town', currentScene, explorer.x, explorer.y);
           if (pos) {
-            drawLivePlayerPin(g, mx(pos.u), my(pos.v), `当前位置：林小盏`);
+            drawLivePlayerPin(g, mx(pos.u), my(pos.v), '林小盏');
           }
         }
         g.restore();
 
-        g.fillStyle = '#cbd5e1'; g.font = '11px "Noto Serif SC", sans-serif'; g.textAlign = 'left';
-        g.fillText('提示：灵佛镇室外主街、小巷与码头一镜到底无缝互通；点击舆图上 ①~⑧ 可直达对应区域或进入建筑室内。', 14, H - 10);
+      } else if (mapLayerMode === 'temple' || mapLayerMode === 'school') {
+        const isTemple = mapLayerMode === 'temple';
+        const bgImg = isTemple ? imgs.atlasMapTemple : imgs.atlasMapSchool;
+        const blocks = isTemple ? TEMPLE_INTERIOR_BLOCKS : SCHOOL_INTERIOR_BLOCKS;
 
-      } else if (mapLayerMode === 'temple') {
-        // =====================================================================
-        // LAYER 2A: 古寺内部地图 (User's Illustrated Isometric Map + Interactive Zones)
-        // =====================================================================
         g.save();
-        const imgPadX = 12, imgPadY = 8;
-        const imgW = W - imgPadX * 2, imgH = H - 36;
-        const ix = (u) => imgPadX + u * imgW;
-        const iy = (v) => imgPadY + v * imgH;
-
-        if (imgs.atlasMapTemple) {
+        if (bgImg) {
           g.imageSmoothingEnabled = true;
-          drawRoundedRectPath(g, imgPadX, imgPadY, imgW, imgH, 6);
+          drawRoundedRectPath(g, imgPadX, imgPadY, imgW, imgH, 4);
           g.save();
           g.clip();
-          g.drawImage(imgs.atlasMapTemple, imgPadX, imgPadY, imgW, imgH);
+          g.drawImage(bgImg, imgPadX, imgPadY, imgW, imgH);
+          g.fillStyle = 'rgba(226, 200, 155, 0.10)';
+          g.fillRect(imgPadX, imgPadY, imgW, imgH);
           g.restore();
           g.strokeStyle = '#9f7c46';
-          g.lineWidth = 2;
-          drawRoundedRectPath(g, imgPadX, imgPadY, imgW, imgH, 6);
+          g.lineWidth = 1.5;
+          drawRoundedRectPath(g, imgPadX, imgPadY, imgW, imgH, 4);
           g.stroke();
         }
 
-        // Interactive hover/active zone frames aligned directly to the illustrated temple zones
-        for (const blk of TEMPLE_INTERIOR_BLOCKS) {
+        for (const blk of blocks) {
+          const isSel = selectedMapZoneId === blk.id;
           const isAct = currentScene === blk.id;
           const isHov = hoveredMapHitId === blk.id;
-          const zx = ix(blk.rx), zy = iy(blk.ry), zw = blk.rw * imgW, zh = blk.rh * imgH;
-          if (isAct || isHov) {
-            drawRoundedRectPath(g, zx, zy, zw, zh, 8);
-            g.fillStyle = isAct ? 'rgba(254, 240, 138, 0.11)' : 'rgba(56, 189, 248, 0.13)';
+          const zx = mx(blk.rx), zy = my(blk.ry), zw = blk.rw * imgW, zh = blk.rh * imgH;
+          if (isSel || isAct || isHov) {
+            drawRoundedRectPath(g, zx, zy, zw, zh, 5);
+            g.fillStyle = isSel ? 'rgba(155, 44, 35, 0.18)' : (isAct ? 'rgba(217, 164, 82, 0.16)' : 'rgba(244, 230, 202, 0.12)');
             g.fill();
-            g.strokeStyle = isAct ? 'rgba(254, 240, 138, 0.88)' : 'rgba(255, 255, 255, 0.85)';
-            g.lineWidth = isAct ? 2.2 : 1.8;
-            g.setLineDash(isAct ? [] : [5, 4]);
+            g.strokeStyle = isSel ? '#d9483b' : (isAct ? '#fde68a' : '#efe3ca');
+            g.lineWidth = isSel ? 2.2 : 1.6;
             g.stroke();
-            g.setLineDash([]);
           }
           mapHitZones.push({
             id: blk.id, x: zx, y: zy, w: zw, h: zh,
-            onClick: () => teleportToSceneId(blk.id)
+            onClick: () => {
+              if (selectedMapZoneId === blk.id) {
+                teleportToSceneId(blk.id);
+              } else {
+                updateAtlasDossier(blk.id);
+                drawFullMapCanvas();
+                sound.playButtonClick();
+              }
+            },
+            onDoubleClick: () => teleportToSceneId(blk.id)
           });
         }
 
-        // Bottom-left baked pill hitbox: ← 石街·主要大街
-        const backX = ix(0.01), backY = iy(0.89), backW = imgW * 0.17, backH = imgH * 0.10;
-        if (hoveredMapHitId === 'temple_exit_street') {
-          drawRoundedRectPath(g, backX, backY, backW, backH, 6);
-          g.fillStyle = 'rgba(56, 189, 248, 0.22)';
-          g.fill();
-          g.strokeStyle = '#fef08a';
-          g.lineWidth = 1.8;
-          g.stroke();
-        }
-        mapHitZones.push({
-          id: 'temple_exit_street', x: backX, y: backY, w: backW, h: backH,
-          onClick: () => teleportToSceneId('street')
-        });
-
-        // Live player marker (if inside temple)
-        const pos = getPlayerNormPosInLayer('temple', currentScene, explorer.x, explorer.y);
+        const pos = getPlayerNormPosInLayer(mapLayerMode, currentScene, explorer.x, explorer.y);
         if (pos && currentScene !== 'battle') {
-          drawLivePlayerPin(g, ix(pos.u), iy(pos.v), '林小盏所在');
+          drawLivePlayerPin(g, mx(pos.u), my(pos.v), '林小盏');
         }
         g.restore();
-
-        g.fillStyle = '#cbd5e1'; g.font = '11px "Noto Serif SC", sans-serif'; g.textAlign = 'left';
-        g.fillText('提示：点击寺中任意四区即可直达对应场景；点击左下角【← 石街·主要大街】或上方【全镇舆图】返回古镇。', 14, H - 10);
-
-      } else if (mapLayerMode === 'school') {
-        // =====================================================================
-        // LAYER 2B: 学校内部地图 (User's Illustrated Isometric Map + Interactive Zones)
-        // =====================================================================
-        g.save();
-        const imgPadX = 12, imgPadY = 8;
-        const imgW = W - imgPadX * 2, imgH = H - 36;
-        const ix = (u) => imgPadX + u * imgW;
-        const iy = (v) => imgPadY + v * imgH;
-
-        if (imgs.atlasMapSchool) {
-          g.imageSmoothingEnabled = true;
-          drawRoundedRectPath(g, imgPadX, imgPadY, imgW, imgH, 6);
-          g.save();
-          g.clip();
-          g.drawImage(imgs.atlasMapSchool, imgPadX, imgPadY, imgW, imgH);
-          g.restore();
-          g.strokeStyle = '#9f7c46';
-          g.lineWidth = 2;
-          drawRoundedRectPath(g, imgPadX, imgPadY, imgW, imgH, 6);
-          g.stroke();
-        }
-
-        // Interactive hover/active zone frames aligned directly to the illustrated school zones
-        for (const blk of SCHOOL_INTERIOR_BLOCKS) {
-          const isAct = currentScene === blk.id;
-          const isHov = hoveredMapHitId === blk.id;
-          const zx = ix(blk.rx), zy = iy(blk.ry), zw = blk.rw * imgW, zh = blk.rh * imgH;
-          if (isAct || isHov) {
-            drawRoundedRectPath(g, zx, zy, zw, zh, 8);
-            g.fillStyle = isAct ? 'rgba(254, 240, 138, 0.11)' : 'rgba(96, 165, 250, 0.14)';
-            g.fill();
-            g.strokeStyle = isAct ? 'rgba(254, 240, 138, 0.88)' : 'rgba(255, 255, 255, 0.85)';
-            g.lineWidth = isAct ? 2.2 : 1.8;
-            g.setLineDash(isAct ? [] : [5, 4]);
-            g.stroke();
-            g.setLineDash([]);
-          }
-          mapHitZones.push({
-            id: blk.id, x: zx, y: zy, w: zw, h: zh,
-            onClick: () => teleportToSceneId(blk.id)
-          });
-        }
-
-        // Bottom-left baked pill hitbox: ↓ 校门·返回大街
-        const gx = ix(0.01), gy = iy(0.82), gw = imgW * 0.17, gh = imgH * 0.15;
-        if (hoveredMapHitId === 'school_exit_street') {
-          drawRoundedRectPath(g, gx, gy, gw, gh, 6);
-          g.fillStyle = 'rgba(56, 189, 248, 0.22)';
-          g.fill();
-          g.strokeStyle = '#fef08a';
-          g.lineWidth = 1.8;
-          g.stroke();
-        }
-        mapHitZones.push({
-          id: 'school_exit_street', x: gx, y: gy, w: gw, h: gh,
-          onClick: () => teleportToSceneId('street')
-        });
-
-        // Live player marker (if inside school)
-        const pos = getPlayerNormPosInLayer('school', currentScene, explorer.x, explorer.y);
-        if (pos && currentScene !== 'battle') {
-          drawLivePlayerPin(g, ix(pos.u), iy(pos.v), '林小盏所在');
-        }
-        g.restore();
-
-        g.fillStyle = '#cbd5e1'; g.font = '11px "Noto Serif SC", sans-serif'; g.textAlign = 'left';
-        g.fillText('提示：点击校园内任意三区即可直达；点击左下角【↓ 校门·返回大街】或上方【全镇舆图】返回古镇。', 14, H - 10);
-
-      } else {
-        // =====================================================================
-        // LAYER 3: 九州世界大地图 (Asia-Plate World Map)
-        // =====================================================================
-        const asiaPts = [
-          [95, 115], [140, 82], [215, 58], [305, 42], [410, 38], [520, 48], [625, 72],
-          [668, 96], [642, 134], [590, 148], [568, 178], [545, 212], [512, 236],
-          [472, 258], [452, 294], [420, 292], [408, 250], [375, 242], [352, 286],
-          [322, 282], [304, 242], [260, 238], [225, 266], [190, 248], [176, 206],
-          [135, 198], [105, 165]
-        ];
-        g.save();
-        g.beginPath();
-        asiaPts.forEach(([x, y], idx) => idx === 0 ? g.moveTo(x, y) : g.lineTo(x, y));
-        g.closePath();
-        g.fillStyle = 'rgba(30, 41, 59, 0.88)';
-        g.fill();
-        g.strokeStyle = '#8a6c3b'; g.lineWidth = 2.2; g.stroke();
-
-        const regions = [
-          { x: 250, y: 120, name: '西漠佛窟 · 待解锁' },
-          { x: 430, y: 100, name: '北溟雪域 · 待解锁' },
-          { x: 520, y: 168, name: '东洲古原 · 待解锁' },
-          { x: 355, y: 205, name: '南诏毒林 · 待解锁' },
-          { x: 470, y: 235, name: '沧海秘境 · 待解锁' }
-        ];
-        g.font = 'bold 12px "Noto Serif SC", serif'; g.textAlign = 'center';
-        for (const r of regions) {
-          g.fillStyle = 'rgba(148, 163, 184, 0.72)';
-          g.fillText(r.name, r.x, r.y);
-        }
-
-        const ix = 650, iy = 236, ir = 30;
-        g.beginPath(); g.arc(ix, iy, ir, 0, Math.PI * 2);
-        g.fillStyle = 'rgba(20, 83, 75, 0.92)'; g.fill();
-        g.strokeStyle = '#2dd4bf'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = '#fde047'; g.font = 'bold 12px "Noto Serif SC", serif';
-        g.fillText('📍 灵佛镇', ix, iy + 45);
-        g.fillStyle = '#99f6e4'; g.font = '10px sans-serif';
-        g.fillText('双层舆图', ix, iy + 3);
-        g.restore();
-
-        mapHitZones.push({
-          id: 'world_to_town', x: ix - 44, y: iy - 44, w: 88, h: 88,
-          onClick: () => openWorldMap('town')
-        });
-
-        g.fillStyle = '#94a3b8'; g.font = '11px sans-serif'; g.textAlign = 'left';
-        g.fillText('世界大地图（明灯传舆图）：点击右下角【灵佛镇】可返回双层城镇舆图，其余篇章区域待解锁。', 16, H - 12);
       }
     }
 
@@ -8533,16 +9131,7 @@
       for (const t of tabs) {
         const el = document.getElementById(t.id);
         if (!el) continue;
-        const active = mapLayerMode === t.key;
-        el.className = 'sg-choice text-[11px] py-1 px-2.5 font-bold ' + (
-          active
-            ? 'bg-amber-700/70 border-amber-300 text-amber-100 shadow-[0_0_10px_rgba(251,191,36,0.35)]'
-            : 'bg-[#0b1324] border-[#5a4526] text-slate-300 hover:text-amber-200'
-        );
-      }
-      const wBtn = document.getElementById('btnToggleWorldLayer');
-      if (wBtn) {
-        wBtn.textContent = mapLayerMode === 'world' ? '← 返回舆图' : '🌏 大地图';
+        el.classList.toggle('active', mapLayerMode === t.key);
       }
     }
 
@@ -8553,71 +9142,44 @@
       if (typeof closeEmotePopover === 'function') closeEmotePopover();
       worldMapOpen = true;
       hoveredMapHitId = null;
-      // Auto-select interior map when inside Temple or School if caller did not specify a layer
       const requestedLayer = layer || getDefaultMapLayerForScene(currentScene);
       mapLayerMode = requestedLayer === 'world' ? 'town' : requestedLayer;
 
       const titleMap = {
-        town: '灵佛镇 · 全镇舆图',
-        temple: '灵佛古寺 · 内部舆图',
-        school: '民国学堂 · 内部舆图'
+        town: '灵佛镇 · 宣纸全镇舆图',
+        temple: '灵佛古寺 · 宣纸内部平面',
+        school: '民国学堂 · 宣纸内部平面'
       };
       const subMap = {
-        town: '室外一镜到底（牌坊 · 大街 · 小巷 · 水巷码头），民居、商铺、学堂与古寺皆可推门进入室内探索',
-        temple: '古寺内部连通：灵佛古寺外（大街东侧）⇄ 古寺内院 ⇄ 大雄宝殿 / 古寺后院',
-        school: '学堂三区连通：学堂旧操场 ⇄ 教学楼走廊 ⇄ 神秘房子（封锁铁门后）'
+        town: '单击左侧地标阅览志录 · 双击或点右侧红印即刻前往（含运河三桥与南岸乱葬岗）',
+        temple: '灵佛古寺四区连通：山门 ⇄ 青铜香炉内院 ⇄ 大雄宝殿 / 古寺后院',
+        school: '民国学堂三区连通：旧操场 ⇄ 教学楼走廊 ⇄ 神秘房子（封锁铁门后）'
       };
-      document.getElementById('mapModalTitle').textContent = titleMap[mapLayerMode] || titleMap.town;
-      document.getElementById('mapModalSub').textContent = subMap[mapLayerMode] || subMap.town;
+      const titleEl = document.getElementById('mapModalTitle');
+      const subEl = document.getElementById('mapModalSub');
+      if (titleEl) titleEl.textContent = titleMap[mapLayerMode] || titleMap.town;
+      if (subEl) subEl.textContent = subMap[mapLayerMode] || subMap.town;
       syncMapTabStyles();
 
-      document.getElementById('mapMinimapFooter').classList.remove('hidden');
-      document.getElementById('mapSealPill').textContent = `🩸 血封 ${story.sealsBroken}/3`;
+      const sealEl = document.getElementById('mapSealPill');
+      const sealsBroken = (typeof story !== 'undefined' && Array.isArray(story.sealsBroken)) ? story.sealsBroken.filter(Boolean).length : 0;
+      if (sealEl) sealEl.textContent = `血封 ${sealsBroken}/3`;
 
-      // Dynamic quick-teleport buttons matching ONLY canonical streamlined destinations
-      const qWrap = document.getElementById('mapQuickSectorBtns');
-      if (qWrap) {
-        qWrap.innerHTML = '';
-        const extraStreetMeta = {
-          street_pier:      { short: '⑦ 水巷码头',   colorClass: 'text-cyan-200' },
-          street_graveyard: { short: '⑧ 荒山乱葬岗', colorClass: 'text-fuchsia-200' },
-          street_gate:      { short: '⑨ 入镇牌坊',   colorClass: 'text-amber-200' }
-        };
-        const quickIds = mapLayerMode === 'temple'
-          ? ['street', 'inner_courtyard', 'buddha_hall', 'courtyard']
-          : (mapLayerMode === 'school'
-              ? ['school_yard', 'school_hall', 'house']
-              : ['street', 'home', 'paper_shop', 'school_yard', 'house', 'inner_courtyard', 'street_pier', 'street_graveyard', 'street_gate']);
-        quickIds.forEach(sid => {
-          const meta = SCENE_META[sid] || extraStreetMeta[sid];
-          if (!meta) return;
-          const b = document.createElement('button');
-          const isCur = currentScene === sid;
-          b.className = `sg-choice text-[11px] py-1 px-2 ${meta.colorClass} ${isCur ? 'border-amber-300 bg-amber-900/45 font-bold' : ''}`;
-          b.textContent = isCur ? `📍 ${meta.short}` : meta.short;
-          b.onclick = () => teleportToSceneId(sid);
-          qWrap.appendChild(b);
-        });
+      // Auto-select current location in the right Xuan-paper dossier
+      let defaultZone = 'street';
+      if (mapLayerMode === 'temple') {
+        defaultZone = TEMPLE_INTERIOR_BLOCKS.some(b => b.id === currentScene) ? currentScene : 'inner_courtyard';
+      } else if (mapLayerMode === 'school') {
+        defaultZone = SCHOOL_INTERIOR_BLOCKS.some(b => b.id === currentScene) ? currentScene : 'school_yard';
+      } else if (currentScene === 'street') {
+        const reg = getStreetZone(explorer.x, explorer.y).region;
+        defaultZone = reg === 'graveyard' || reg === 'bridge' ? 'graveyard' : (reg === 'pier' ? 'pier' : 'street');
+      } else {
+        const matched = TOWN_MAP_PINS.find(p => p.matchScenes.includes(currentScene));
+        defaultZone = matched ? matched.id : 'street';
       }
 
-      const lmWrap = document.getElementById('mapLandmarkBtns');
-      lmWrap.innerHTML = '';
-      if (currentScene !== 'battle') {
-        const list = getActiveEntities();
-        list.forEach(e => {
-          const b = document.createElement('button');
-          b.className = 'sg-choice text-[11px] py-1 px-2';
-          b.textContent = e.name.split(' ')[0];
-          b.onclick = () => {
-            closeWorldMap();
-            if (e===lotusMoonGate) approachLotusGate();
-            else if (currentScene==='pier' || currentScene==='graveyard' || e.id==='street_to_pier') canalWalkTo(e.x,e.y,e);
-            else explorer.clickTarget = { x: e.x, y: Math.min(currentScene==='street'?STREET_H-76:660, e.y + 18), interactId: e.id };
-            showToast(`🧭 正在前往：${e.name.split(' ')[0]}`);
-          };
-          lmWrap.appendChild(b);
-        });
-      }
+      updateAtlasDossier(defaultZone);
       drawFullMapCanvas();
       document.getElementById('worldMapModal').classList.remove('hidden');
       sound.playButtonClick();
@@ -8635,22 +9197,14 @@
         e.stopPropagation();
         minimapViewOverride = 'town';
         _lastMinimapUiKey = '';
-        renderMinimap();
+        renderMinimap(true);
         sound.playButtonClick();
-        showToast('🗺️ 已返回小镇小地图（点击左上角【大地图】可预览九州大地图）');
-      };
-    }
-    const _btnMmBig = document.getElementById('btnMinimapBigMap');
-    if (_btnMmBig) {
-      _btnMmBig.onclick = (e) => {
-        e.stopPropagation();
-        openWorldMap('world');
+        showToast('🗺️ 已切回灵佛镇小地图');
       };
     }
     document.getElementById('btnMapTabTown').onclick = () => openWorldMap('town');
     document.getElementById('btnMapTabTemple').onclick = () => openWorldMap('temple');
     document.getElementById('btnMapTabSchool').onclick = () => openWorldMap('school');
-    document.getElementById('btnToggleWorldLayer').onclick = () => openWorldMap(mapLayerMode === 'world' ? getDefaultMapLayerForScene(currentScene) : 'world');
     document.getElementById('btnCloseMap').onclick = closeWorldMap;
     document.getElementById('worldMapModal').addEventListener('click', (e) => {
       if (e.target.id === 'worldMapModal') closeWorldMap();
@@ -8693,11 +9247,16 @@
         const hit = findMapHit(mx, my);
         if (hit && hit.onClick) hit.onClick();
       });
+      _fullMapCanvas.addEventListener('dblclick', (ev) => {
+        const rect = _fullMapCanvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const mx = (ev.clientX - rect.left) * (_fullMapCanvas.width / rect.width);
+        const my = (ev.clientY - rect.top) * (_fullMapCanvas.height / rect.height);
+        const hit = findMapHit(mx, my);
+        if (hit && hit.onDoubleClick) hit.onDoubleClick();
+      });
     }
 
-    function setPerceptionMode(m) {
-      glRenderer.mode = m;
-    }
     document.getElementById('btnExitFP').onclick = stepBackFromObject;
     document.getElementById('btnSkillQ').onclick = toggleSpiritRealm;
     document.getElementById('btnSkillX').onclick = () => currentScene === 'battle' ? triggerBattleCast() : triggerExploreCast();
@@ -10847,6 +11406,10 @@
       updateRpgSystems(dt);
       let ix = 0, iy = 0;
       const pbBlocked = !!(window.PAPER_BRIDE && window.PAPER_BRIDE.isBlockingWorldInput());
+      for (let i = clickRipples.length - 1; i >= 0; i--) {
+        clickRipples[i].t += dt;
+        if (clickRipples[i].t >= clickRipples[i].dur) clickRipples.splice(i, 1);
+      }
       if (!dialogueOpen && !isTransitioning && !pbBlocked) {
         if (keys['a'] || keys['arrowleft']) ix -= 1;
         if (keys['d'] || keys['arrowright']) ix += 1;
@@ -10863,6 +11426,28 @@
             const next=echoWaypoints(stop)[0];
             if(next){ix=next.x-explorer.x;iy=(next.y-explorer.y)/.84;}
             else explorer.clickTarget=null;
+          }
+        }
+        else if (explorer.clickTarget?.waypoints && explorer.clickTarget.waypoints.length > 0) {
+          const wps = explorer.clickTarget.waypoints;
+          const idx = Math.min(explorer.clickTarget.wpIndex || 0, wps.length - 1);
+          const wp = wps[idx];
+          const isFinal = idx === wps.length - 1;
+          const dx = wp.x - explorer.x, dy = wp.y - explorer.y;
+          const dist = Math.hypot(dx, dy);
+          const arriveR = isFinal ? 18 : 22;
+          if (dist > arriveR) {
+            ix = dx;
+            iy = dy;
+          } else if (!isFinal) {
+            explorer.clickTarget.wpIndex = idx + 1;
+            const nwp = wps[explorer.clickTarget.wpIndex];
+            ix = nwp.x - explorer.x;
+            iy = nwp.y - explorer.y;
+          } else {
+            const id = explorer.clickTarget.interactId;
+            explorer.clickTarget = null;
+            if (id) openDialogue(id);
           }
         }
         else if (explorer.clickTarget) {
@@ -10908,10 +11493,34 @@
         else { explorer.facing4 = 'left'; explorer.dir = -1; }
       }
 
+      const prevX = explorer.x, prevY = explorer.y;
       const nx = explorer.x + explorer.vx * dt, ny = canalGrade(explorer.x, explorer.y, nx, explorer.y + explorer.vy * dt, iy);
       const onRiver = currentScene==='pier' || currentScene==='graveyard';
+      const nav = window.ZERO_CLIP_NAV;
       if (onRiver && getCurrentZone(nx,ny).walkable) {
         explorer.x=nx; explorer.y=ny; explorer.groundZ=getCurrentZone(nx,ny).z;
+      } else if (nav && typeof nav.resolveZeroClipMove === 'function') {
+        const obstacles = nav.getSceneObstacles(currentScene);
+        const solved = nav.resolveZeroClipMove(explorer.x, explorer.y, nx - explorer.x, ny - explorer.y, getCurrentZone, obstacles);
+        explorer.x = solved.x;
+        explorer.y = solved.y;
+        explorer.groundZ = solved.z;
+        // If click-to-walk made almost zero progress for 0.55s, cancel gracefully instead of rubbing wall
+        if (explorer.clickTarget && !explorer.clickTarget.riverPoints && Math.hypot(explorer.x - prevX, explorer.y - prevY) < 0.35 && mag > 0.2) {
+          explorer.clickTarget.stuckTimer = (explorer.clickTarget.stuckTimer || 0) + dt;
+          if (explorer.clickTarget.stuckTimer > 0.55) {
+            const id = explorer.clickTarget.interactId;
+            explorer.clickTarget = null;
+            if (id) {
+              const targetEnt = getActiveEntities().find(e => e.id === id);
+              if (targetEnt && Math.hypot(explorer.x - targetEnt.x, explorer.y - targetEnt.y) < targetEnt.radius + 52) {
+                openDialogue(id);
+              }
+            }
+          }
+        } else if (explorer.clickTarget) {
+          explorer.clickTarget.stuckTimer = 0;
+        }
       } else {
         const zX = getCurrentZone(nx, explorer.y); if (zX.walkable) { explorer.x = nx; explorer.groundZ = zX.z; }
         const zY = getCurrentZone(explorer.x, ny); if (zY.walkable) { explorer.y = ny; explorer.groundZ = zY.z; }
@@ -12803,50 +13412,6 @@
       ctx.restore();
     }
 
-    function getAlleyDepthOccluders() {
-      return [
-        // 1. Bronze Incense Cauldron right of Aquarium (hero walks behind it when y < 464!)
-        {
-          sortY: 464,
-          draw: () => drawGlDepthOccluder((c) => {
-            c.moveTo(858, 468);
-            c.lineTo(844, 424);
-            c.quadraticCurveTo(846, 376, 886, 372);
-            c.quadraticCurveTo(926, 376, 930, 424);
-            c.lineTo(916, 468);
-          })
-        },
-        // 2. Ancient Gate Foreground Right Pillar
-        {
-          sortY: 458,
-          draw: () => drawGlDepthOccluder((c) => {
-            c.rect(1192, 185, 88, 285);
-          })
-        },
-        // 3. Noodle Stall Counter Front Stools & Fern Pots
-        {
-          sortY: 508,
-          draw: () => drawGlDepthOccluder((c) => {
-            c.moveTo(195, 540);
-            c.lineTo(205, 425);
-            c.lineTo(448, 395);
-            c.lineTo(450, 472);
-            c.lineTo(295, 535);
-          })
-        },
-        // 4. Bottom-Left Foreground Wooden Table & Stool
-        {
-          sortY: 625,
-          draw: () => drawGlDepthOccluder((c) => {
-            c.moveTo(0, 650);
-            c.lineTo(0, 480);
-            c.lineTo(132, 488);
-            c.lineTo(140, 622);
-          })
-        }
-      ];
-    }
-
     function getCourtyardDepthOccluders() {
       return [
         // 1. Upper Terrace Carved Stone Balustrades (Left & Right)
@@ -12965,7 +13530,16 @@
         ctx.restore();
       } else drawExplorerSprite(118);
       if (currentScene==='pier' || currentScene==='graveyard') drawRiverNearRail();
+      drawClickRipplesLayer(false);
+      // Layer 4: Foreground Y-Sort occluders for interior scenes (e.g. Lin Family Ancestral Hall pillars & gate lintel)
+      if (window.ZERO_CLIP_NAV) {
+        for (const occ of window.ZERO_CLIP_NAV.getSceneOccluders(currentScene)) {
+          if (explorer.y < occ.sortY) drawSingleForegroundOccluder(occ);
+        }
+      }
+      drawZeroClipDebugOverlay(currentScene);
       if (dialogueOpen) return; // A conversation already owns E; hide unrelated portal prompts.
+      drawHoverEntityHighlight(list);
       const nearest = getNearestInteractable();
       for (const e of list) {
         const isNear = nearest && nearest.id === e.id;
@@ -13422,116 +13996,451 @@
       const lanPulse = 1.0 + Math.sin(time * 4.2) * 0.09;
       const camX = Math.round(streetCamX);
       const camY = Math.round(streetCamY);
-      const used3D = streetApi?.paint(ctx,{camX,camY,phase,time,spirit:spiritBlend})===true;
-      if(!used3D){
-        // Draw original 2240x1260 Lingfo Town painting at native 1:1 scale (never stretched!)
-        drawHd2dBackdrop(getStreetStagePlate(phase), 'rgba(125, 16, 48, 0.28)', camX, camY, STREET_W, 1260);
-        // Seamless Southern Canal Extension + Expanded Graveyard (y: 1188..2040)
+      // Draw original 2240x1260 Lingfo Town painting at native 1:1 scale (never stretched!)
+      drawHd2dBackdrop(getStreetStagePlate(phase), 'rgba(125, 16, 48, 0.28)', camX, camY, STREET_W, 1260);
+        // =====================================================================
+        // SEAMLESS JIANGNAN CANAL (y: 1175..1435) + HILLSIDE GRAVEYARD (y: 1418..2040)
+        // =====================================================================
         ctx.save();
         ctx.translate(-camX, -camY);
-        const canalGrad = ctx.createLinearGradient(0, 1185, 0, 1445);
-        canalGrad.addColorStop(0, 'rgba(12, 22, 34, 0.0)');
-        canalGrad.addColorStop(0.18, '#0c1a28');
-        canalGrad.addColorStop(0.75, '#0a1622');
-        canalGrad.addColorStop(1, '#121d24');
-        ctx.fillStyle = canalGrad;
-        ctx.fillRect(0, 1185, STREET_W, 270);
+
+        // 1. Hand-painted seamless hillside graveyard terrain (NO river inside image, blended organically under south stone bank!)
         if (imgs.graveyardExtBg) {
-          ctx.drawImage(imgs.graveyardExtBg, 0, 1320, STREET_W, STREET_H - 1320);
+          ctx.drawImage(imgs.graveyardExtBg, 0, 1418, STREET_W, STREET_H - 1418);
         } else {
-          ctx.fillStyle = '#141a1d';
-          ctx.fillRect(0, 1320, STREET_W, STREET_H - 1320);
+          ctx.fillStyle = '#151d1e';
+          ctx.fillRect(0, 1418, STREET_W, STREET_H - 1418);
         }
-        // Soft river-mist seam blending canal water into the southern graveyard bank
-        const seamMist = ctx.createLinearGradient(0, 1255, 0, 1455);
-        seamMist.addColorStop(0, 'rgba(13, 25, 36, 0.0)');
-        seamMist.addColorStop(0.45, 'rgba(16, 30, 42, 0.82)');
-        seamMist.addColorStop(0.72, 'rgba(20, 32, 40, 0.56)');
-        seamMist.addColorStop(1, 'rgba(20, 32, 40, 0.0)');
-        ctx.fillStyle = seamMist;
-        ctx.fillRect(0, 1255, STREET_W, 200);
+        // Subtle atmospheric color unification matching Lingfo Town dusk-ink palette (eliminates pasted-texture look)
+        const gyUnify = ctx.createLinearGradient(0, 1418, 0, STREET_H);
+        gyUnify.addColorStop(0, 'rgba(13, 24, 30, 0.42)');
+        gyUnify.addColorStop(0.16, 'rgba(16, 26, 30, 0.14)');
+        gyUnify.addColorStop(0.82, 'rgba(10, 17, 22, 0.18)');
+        gyUnify.addColorStop(1, 'rgba(7, 11, 16, 0.58)');
+        ctx.fillStyle = gyUnify;
+        ctx.fillRect(0, 1418, STREET_W, STREET_H - 1418);
+
+        // 2. Deep Jiangnan Emerald-Jade Canal Water (y: 1168..1438)
+        const canalGrad = ctx.createLinearGradient(0, 1168, 0, 1438);
+        canalGrad.addColorStop(0, 'rgba(13, 30, 38, 0.0)');
+        canalGrad.addColorStop(0.12, '#0d222c');
+        canalGrad.addColorStop(0.45, '#0b252e');
+        canalGrad.addColorStop(0.84, '#0d2028');
+        canalGrad.addColorStop(1, '#122428');
+        ctx.fillStyle = canalGrad;
+        ctx.fillRect(0, 1168, STREET_W, 272);
+
+        // Animated water caustic depth bands & moonlit reflections
+        for (let wy = 1196; wy < 1424; wy += 16) {
+          const waveShift = Math.sin(time * 0.9 + wy * 0.07) * 28;
+          ctx.fillStyle = (wy % 32 === 0) ? 'rgba(42, 112, 118, 0.09)' : 'rgba(18, 52, 62, 0.14)';
+          ctx.fillRect(0, wy, STREET_W, 6);
+          ctx.fillStyle = 'rgba(148, 220, 214, 0.07)';
+          for (let wx = 40 + (wy % 48); wx < STREET_W - 40; wx += 170) {
+            const len = 34 + Math.sin(time * 1.6 + wx * 0.02 + wy) * 14;
+            ctx.fillRect(wx + waveShift, wy + 2, len, 1.8);
+          }
+        }
+
+        // 3. Authentic Jiangnan Bluestone Embankments (青石驳岸) on BOTH north & south riverbanks
+        // North bank bluestone retaining wall (along pier & waterside houses)
+        const drawBluestoneBank = (yTop, wallH, isSouth) => {
+          // Coping stone lip (压顶青石条)
+          ctx.fillStyle = isSouth ? '#4d5757' : '#585f61';
+          ctx.fillRect(0, yTop, STREET_W, 8);
+          ctx.fillStyle = isSouth ? '#2e3838' : '#323a3e';
+          ctx.fillRect(0, yTop + 8, STREET_W, wallH - 8);
+          // Individual weathered masonry stone courses
+          ctx.strokeStyle = 'rgba(11, 18, 22, 0.55)';
+          ctx.lineWidth = 1.2;
+          for (let bx = 0; bx < STREET_W; bx += 42) {
+            const off = isSouth ? 16 : 0;
+            ctx.strokeRect(bx + (off % 20), yTop + 1, 40, 7);
+            ctx.strokeRect(bx + 14, yTop + 8, 42, Math.max(8, wallH - 9));
+          }
+          // Damp waterline moss patina
+          ctx.fillStyle = 'rgba(34, 74, 58, 0.34)';
+          ctx.fillRect(0, isSouth ? yTop - 4 : yTop + wallH - 5, STREET_W, 6);
+          // Soft contact water shadow
+          const bankShadow = ctx.createLinearGradient(0, isSouth ? yTop - 18 : yTop + wallH, 0, isSouth ? yTop : yTop + wallH + 18);
+          bankShadow.addColorStop(0, isSouth ? 'rgba(6, 14, 18, 0)' : 'rgba(5, 12, 16, 0.48)');
+          bankShadow.addColorStop(1, isSouth ? 'rgba(5, 12, 16, 0.46)' : 'rgba(6, 14, 18, 0)');
+          ctx.fillStyle = bankShadow;
+          ctx.fillRect(0, isSouth ? yTop - 18 : yTop + wallH, STREET_W, 18);
+        };
+        drawBluestoneBank(1168, 22, false);
+        drawBluestoneBank(1426, 22, true);
+
+        // Organic mossy boulders & grass tufts feathering the south bank into the hillside graveyard (zero straight sticker seam!)
+        for (let sx = 44; sx < STREET_W - 30; sx += 58) {
+          // Leave clean clearances for all 3 bridge landings
+          if ((sx > 1110 && sx < 1270) || (sx > 1390 && sx < 1580) || (sx > 1725 && sx < 1890)) continue;
+          const jitter = Math.sin(sx * 0.13) * 7;
+          ctx.fillStyle = (sx % 116 === 0) ? '#25382e' : '#1e2f29';
+          ctx.beginPath();
+          ctx.ellipse(sx, 1446 + jitter, 24 + (sx % 14), 10 + (sx % 5), 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#3f4946';
+          ctx.beginPath();
+          ctx.ellipse(sx - 6, 1438 + jitter * 0.6, 11, 5.5, -0.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 4. Jiangnan Waterside Stone Mooring Steps (水埠头) & Moored Black-Awning Boats (乌篷船)
+        const mooredBoats = [
+          { x: 935, y: 1236, scale: 1.0, flip: 1 },
+          { x: 1658, y: 1218, scale: 0.94, flip: -1 },
+          { x: 2015, y: 1265, scale: 1.04, flip: -1 }
+        ];
+        for (const mb of mooredBoats) {
+          const bob = Math.sin(time * 1.7 + mb.x * 0.02) * 2.2;
+          ctx.save();
+          ctx.translate(mb.x, mb.y + bob);
+          ctx.scale(mb.flip * mb.scale, mb.scale);
+          // Rippled water reflection under hull
+          ctx.fillStyle = 'rgba(4, 10, 15, 0.45)';
+          ctx.beginPath(); ctx.ellipse(0, 14, 48, 11, 0, 0, Math.PI * 2); ctx.fill();
+          // Wooden curved Jiangnan skiff hull
+          ctx.fillStyle = '#3b291e';
+          ctx.beginPath();
+          ctx.moveTo(-48, 2);
+          ctx.quadraticCurveTo(-28, 15, 0, 15);
+          ctx.quadraticCurveTo(32, 15, 50, 0);
+          ctx.lineTo(42, -5);
+          ctx.lineTo(-40, -4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#6b4e38';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          // Traditional curved dark woven bamboo canopy (乌篷)
+          ctx.fillStyle = '#1b2024';
+          ctx.beginPath();
+          ctx.moveTo(-24, -3);
+          ctx.quadraticCurveTo(-22, -23, 0, -24);
+          ctx.quadraticCurveTo(22, -23, 24, -3);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#475056';
+          ctx.lineWidth = 1.1;
+          for (let rx = -14; rx <= 14; rx += 7) {
+            ctx.beginPath(); ctx.moveTo(rx, -22); ctx.lineTo(rx, -3); ctx.stroke();
+          }
+          // Warm bow red lantern + rippled water reflection
+          ctx.fillStyle = '#2a1c14';
+          ctx.fillRect(36, -18, 2, 16);
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath(); ctx.ellipse(37, -18, 4, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath(); ctx.arc(37, -18, 2, 0, Math.PI * 2); ctx.fill();
+          // Vertical lantern water shimmer
+          for (let r = 0; r < 5; r++) {
+            ctx.fillStyle = `rgba(251, 146, 60, ${(0.22 - r * 0.038).toFixed(3)})`;
+            ctx.fillRect(33 + Math.sin(time * 3 + r) * 3, 18 + r * 6, 8 - r, 2.2);
+          }
+          ctx.restore();
+        }
+
+        // 5. Swaying Jiangnan Weeping Willows (垂柳拂岸) framing both riverbanks
+        const willows = [
+          { x: 265, y: 1172, s: 1.05 }, { x: 830, y: 1170, s: 0.96 }, { x: 1085, y: 1172, s: 0.92 },
+          { x: 1930, y: 1170, s: 1.06 }, { x: 430, y: 1434, s: 0.95 }, { x: 1065, y: 1432, s: 0.9 },
+          { x: 1650, y: 1432, s: 0.92 }, { x: 1965, y: 1434, s: 1.0 }
+        ];
+        for (const w of willows) {
+          ctx.save();
+          ctx.translate(w.x, w.y);
+          ctx.scale(w.s, w.s);
+          // Ink-drawn gnarled trunk
+          ctx.strokeStyle = '#2b241d';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(0, 6);
+          ctx.quadraticCurveTo(6, -18, 14, -36);
+          ctx.stroke();
+          // Hanging swaying willow fronds
+          for (let f = -4; f <= 4; f++) {
+            const sway = Math.sin(time * 1.45 + w.x * 0.03 + f * 0.7) * 5.5;
+            ctx.strokeStyle = f % 2 === 0 ? 'rgba(46, 86, 68, 0.72)' : 'rgba(72, 118, 88, 0.56)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(10 + f * 6, -34 + Math.abs(f) * 2);
+            ctx.quadraticCurveTo(10 + f * 7 + sway * 0.6, -6, 12 + f * 8 + sway, 22 + (f % 3) * 6);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 6. Spirit Vision tint on southern half
         if (spiritBlend > 0.03) {
           ctx.fillStyle = 'rgba(110, 18, 52, 0.24)';
           ctx.globalAlpha = Math.min(1, spiritBlend);
           ctx.fillRect(0, 1260, STREET_W, STREET_H - 1260);
           ctx.globalAlpha = 1;
         }
-        ctx.restore();
-        paintStreetPhaseAtmosphere(phase, camX, camY);
-      }
+      ctx.restore();
+      paintStreetPhaseAtmosphere(phase, camX, camY);
 
-      // World-space bridges, lantern blooms, canal shimmer, graveyard atmosphere, explorer & town portals!
+      // World-space Jiangnan arch bridges, street market stalls, lantern blooms, graveyard living atmosphere, explorer & town portals!
       ctx.save();
       ctx.translate(-camX, -camY);
 
-      if(!used3D)drawStreetCanalSkiff();
-      // Keep the 2D ripples in 2D only; the 3D river carries its own wake.
+      drawStreetCanalSkiff();
+      // Drifting Jiangnan lotus petals & moonlit water ripples on the canal
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      if(!used3D)for (let i = 0; i < 20; i++) {
-        const rx = 100 + i * 108 + Math.sin(time * 1.4 + i * 1.7) * 18;
-        const ry = 1205 + (i % 4) * 34;
-        const rw = 26 + Math.sin(time * 2.5 + i) * 10;
-        ctx.fillStyle = i >= 8 && i <= 14 ? 'rgba(251, 191, 36, 0.14)' : 'rgba(94, 234, 212, 0.11)';
+      for (let i = 0; i < 26; i++) {
+        const rx = 70 + i * 82 + Math.sin(time * 1.3 + i * 1.7) * 20;
+        const ry = 1200 + (i % 5) * 42;
+        const rw = 22 + Math.sin(time * 2.4 + i) * 9;
+        ctx.fillStyle = (i >= 10 && i <= 19) ? 'rgba(251, 191, 36, 0.14)' : 'rgba(94, 234, 212, 0.11)';
         ctx.fillRect(Math.round(rx), Math.round(ry), Math.round(rw), 2);
       }
       ctx.restore();
 
-      // Three walkable stone-and-timber arched bridges spanning south into ⑧ 荒山乱葬岗
-      if (!used3D) {
+      // Three Architecturally Distinct Jiangnan Stone Arch & Covered Bridges (江南青石拱桥 & 飞檐廊桥)
+      {
         const bridges = [
-          { x1: 1146, x2: 1240, y1: 1126, y2: 1456, label: '西石桥' },
-          { x1: 1422, x2: 1548, y1: 1170, y2: 1458, label: '渡口中桥' },
-          { x1: 1760, x2: 1856, y1: 1126, y2: 1456, label: '东木桥' }
+          { x1: 1146, x2: 1240, y1: 1126, y2: 1458, style: 'west_arch', name: '西青石拱桥' },
+          { x1: 1422, x2: 1548, y1: 1166, y2: 1460, style: 'center_pavilion', name: '渡口江南廊桥' },
+          { x1: 1760, x2: 1856, y1: 1126, y2: 1458, style: 'east_moss', name: '东青苔石拱桥' }
         ];
         for (const br of bridges) {
           const bw = br.x2 - br.x1;
           const bh = br.y2 - br.y1;
-          // Water shadow under bridge
-          ctx.fillStyle = 'rgba(4, 9, 16, 0.58)';
-          ctx.fillRect(br.x1 - 8, br.y1 + 14, bw + 16, bh - 22);
-          // Weathered stone/timber deck
+          const midY = (br.y1 + br.y2) * 0.5;
+          const isCenter = br.style === 'center_pavilion';
+
+          // Dark crescent arch shadow & mirrored arch water reflection flanking each bridge
+          ctx.fillStyle = 'rgba(4, 11, 16, 0.62)';
+          ctx.beginPath();
+          ctx.ellipse(br.x1 - 7, midY, 16, bh * 0.34, 0, 0, Math.PI * 2);
+          ctx.ellipse(br.x2 + 7, midY, 16, bh * 0.34, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Rippled arch light highlight on east water side
+          ctx.strokeStyle = 'rgba(130, 200, 192, 0.16)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(br.x2 + 12, midY, 22, -0.7, 0.7);
+          ctx.stroke();
+
+          // Flared stone bridgehead approach wings (江南八字桥头石阶)
+          ctx.fillStyle = '#535756';
+          ctx.beginPath();
+          ctx.moveTo(br.x1 - 14, br.y1);
+          ctx.lineTo(br.x2 + 14, br.y1);
+          ctx.lineTo(br.x2 + 4, br.y1 + 24);
+          ctx.lineTo(br.x1 - 4, br.y1 + 24);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(br.x1 - 4, br.y2 - 24);
+          ctx.lineTo(br.x2 + 4, br.y2 - 24);
+          ctx.lineTo(br.x2 + 16, br.y2 + 10);
+          ctx.lineTo(br.x1 - 16, br.y2 + 10);
+          ctx.closePath();
+          ctx.fill();
+
+          // Curved arched Jiangnan bluestone deck (lightest at elevated arch crown!)
           const deckGrad = ctx.createLinearGradient(br.x1, br.y1, br.x1, br.y2);
-          deckGrad.addColorStop(0, '#4c463f');
-          deckGrad.addColorStop(0.5, '#6a5e50');
-          deckGrad.addColorStop(1, '#443e38');
+          deckGrad.addColorStop(0, '#444b4d');
+          deckGrad.addColorStop(0.24, '#5e6667');
+          deckGrad.addColorStop(0.5, isCenter ? '#7b7468' : '#737b7a');
+          deckGrad.addColorStop(0.76, '#5a6263');
+          deckGrad.addColorStop(1, '#3f4748');
           ctx.fillStyle = deckGrad;
           ctx.fillRect(br.x1, br.y1, bw, bh);
-          // Plank / flagstone horizontal lines
-          ctx.strokeStyle = 'rgba(20, 17, 14, 0.42)';
-          ctx.lineWidth = 1.5;
-          for (let py = br.y1 + 14; py < br.y2; py += 16) {
-            ctx.beginPath(); ctx.moveTo(br.x1 + 6, py); ctx.lineTo(br.x2 - 6, py); ctx.stroke();
+
+          // Perspective-curved stone stair risers (青石拱桥台阶)
+          for (let py = br.y1 + 10; py < br.y2 - 8; py += 13) {
+            const distFromCrown = Math.abs(py - midY) / (bh * 0.5);
+            const curve = (1 - distFromCrown) * 3.5;
+            ctx.strokeStyle = distFromCrown < 0.28 ? 'rgba(215, 224, 220, 0.24)' : 'rgba(18, 22, 24, 0.45)';
+            ctx.lineWidth = distFromCrown < 0.28 ? 1.2 : 1.7;
+            ctx.beginPath();
+            ctx.moveTo(br.x1 + 5, py);
+            ctx.quadraticCurveTo((br.x1 + br.x2) * 0.5, py - curve, br.x2 - 5, py);
+            ctx.stroke();
           }
-          // Stone/timber side railings
-          ctx.fillStyle = '#332c26';
-          ctx.fillRect(br.x1 - 5, br.y1, 9, bh);
-          ctx.fillRect(br.x2 - 4, br.y1, 9, bh);
-          ctx.fillStyle = '#8b7b66';
-          ctx.fillRect(br.x1 - 4, br.y1, 3, bh);
-          ctx.fillRect(br.x2 - 2, br.y1, 3, bh);
-          // Bridge lantern posts (north & south ends)
+
+          // Carved Jiangnan white-bluestone balustrades & lotus-bud pillars (汉白玉/青石望柱栏板)
+          const railCol = isCenter ? '#6b2822' : '#8d9694';
+          const railTrim = isCenter ? '#d6a45b' : '#bcc5c2';
+          ctx.fillStyle = '#252a2c';
+          ctx.fillRect(br.x1 - 7, br.y1, 11, bh);
+          ctx.fillRect(br.x2 - 4, br.y1, 11, bh);
+          ctx.fillStyle = railCol;
+          ctx.fillRect(br.x1 - 5, br.y1, 6, bh);
+          ctx.fillRect(br.x2 - 1, br.y1, 6, bh);
+          ctx.fillStyle = railTrim;
+          ctx.fillRect(br.x1 - 4, br.y1, 2, bh);
+          ctx.fillRect(br.x2, br.y1, 2, bh);
+
+          // Lotus-bud carved stone finials spaced along the bridge parapets (望柱莲花头)
+          for (let py = br.y1 + 16; py <= br.y2 - 14; py += 44) {
+            for (const lx of [br.x1 - 2, br.x2 + 2]) {
+              ctx.fillStyle = '#2c3133';
+              ctx.fillRect(lx - 4, py - 4, 8, 9);
+              ctx.fillStyle = isCenter ? '#c89b52' : '#cfd7d4';
+              ctx.beginPath();
+              ctx.arc(lx, py - 3, 3.6, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // Trailing ivy on East Mossy Bridge
+          if (br.style === 'east_moss') {
+            ctx.fillStyle = 'rgba(46, 94, 68, 0.56)';
+            for (let vy = br.y1 + 42; vy < br.y2 - 36; vy += 48) {
+              ctx.beginPath();
+              ctx.ellipse(br.x1 - 6, vy, 6, 12, 0.2, 0, Math.PI * 2);
+              ctx.ellipse(br.x2 + 6, vy + 18, 5, 11, -0.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // Warm silk lanterns at bridge head pillars (north & south)
           for (const ly of [br.y1 + 12, br.y2 - 14]) {
-            for (const lx of [br.x1 - 1, br.x2 + 1]) {
-              ctx.fillStyle = '#251e19';
+            for (const lx of [br.x1 - 2, br.x2 + 2]) {
+              ctx.fillStyle = '#211814';
               ctx.fillRect(lx - 4, ly - 5, 8, 10);
-              ctx.fillStyle = '#fbbf24';
-              ctx.beginPath(); ctx.arc(lx, ly, 3.2, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#e54d38';
+              ctx.beginPath(); ctx.arc(lx, ly, 4.2, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#fde68a';
+              ctx.beginPath(); ctx.arc(lx, ly, 2.2, 0, Math.PI * 2); ctx.fill();
             }
           }
         }
-        // Subtle ghostly wisp particles & brazier glow in the expanded southern Graveyard
+
+        // 7. Hand-crafted 2.5D Jiangnan Market Stalls for the 4 New Unique Shops (Baozi, Newsstand, Fortune Teller, Flower Stall)
+        const drawMarketStalls = () => {
+          // A. 🥟 王大娘蒸笼包子铺 (x: 545, y: 342)
+          ctx.save();
+          ctx.translate(545, 340);
+          ctx.fillStyle = 'rgba(5, 9, 16, 0.42)';
+          ctx.beginPath(); ctx.ellipse(0, 14, 52, 10, 0, 0, Math.PI * 2); ctx.fill();
+          // Warm timber stall counter
+          ctx.fillStyle = '#4a3222'; ctx.fillRect(-44, -8, 88, 22);
+          ctx.fillStyle = '#735036'; ctx.fillRect(-46, -12, 92, 6);
+          // Blue-cloth Jiangnan awning canopy
+          ctx.fillStyle = '#253a4d';
+          ctx.beginPath(); ctx.moveTo(-50, -34); ctx.lineTo(50, -34); ctx.lineTo(44, -18); ctx.lineTo(-44, -18); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#d4a65a'; ctx.lineWidth = 1.3; ctx.strokeRect(-44, -34, 88, 16);
+          // Stacked bamboo baozi steamers + rising white steam
+          for (const bx of [-22, 0, 22]) {
+            ctx.fillStyle = '#b98f58'; ctx.fillRect(bx - 8, -22, 16, 12);
+            ctx.strokeStyle = '#6c4d28'; ctx.lineWidth = 1; ctx.strokeRect(bx - 8, -22, 16, 6);
+            const stY = -28 - ((time * 18 + bx) % 18);
+            const stA = Math.max(0, 0.55 - ((time * 18 + bx) % 18) / 34);
+            ctx.fillStyle = `rgba(248, 245, 236, ${stA.toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(bx + Math.sin(time * 3 + bx) * 3, stY, 5.5, 0, Math.PI * 2); ctx.fill();
+          }
+          // Wooden plaque
+          ctx.fillStyle = '#2a1810'; ctx.fillRect(-26, -48, 52, 14);
+          ctx.strokeStyle = '#e5b968'; ctx.strokeRect(-26, -48, 52, 14);
+          ctx.fillStyle = '#f8e3b0'; ctx.font = 'bold 10px "Noto Serif SC", serif'; ctx.textAlign = 'center';
+          ctx.fillText('王记包子', 0, -38);
+          ctx.restore();
+
+          // B. 📰 灵佛早报摊 · 报童阿明 (x: 445, y: 534)
+          ctx.save();
+          ctx.translate(445, 528);
+          ctx.fillStyle = 'rgba(5, 9, 16, 0.42)';
+          ctx.beginPath(); ctx.ellipse(0, 14, 42, 9, 0, 0, Math.PI * 2); ctx.fill();
+          // Slanted wooden newspaper rack
+          ctx.fillStyle = '#473425'; ctx.fillRect(-34, -14, 68, 26);
+          // Crisp folded vintage newspapers arrayed on rack
+          for (let ni = -26; ni <= 18; ni += 14) {
+            ctx.fillStyle = '#e7dec9'; ctx.fillRect(ni, -10, 11, 14);
+            ctx.fillStyle = '#3b332b'; ctx.fillRect(ni + 2, -8, 7, 2); ctx.fillRect(ni + 2, -4, 7, 1.5);
+          }
+          ctx.fillStyle = '#2d3f36'; ctx.fillRect(-38, -32, 76, 14);
+          ctx.fillStyle = '#f3e5c4'; ctx.font = 'bold 10px "Noto Serif SC", serif'; ctx.textAlign = 'center';
+          ctx.fillText('灵佛早报', 0, -22);
+          ctx.restore();
+
+          // C. 🎋 铁口算命摊 · 袁半仙 (x: 760, y: 534)
+          ctx.save();
+          ctx.translate(760, 528);
+          ctx.fillStyle = 'rgba(5, 9, 16, 0.42)';
+          ctx.beginPath(); ctx.ellipse(0, 14, 42, 9, 0, 0, Math.PI * 2); ctx.fill();
+          // Dark wooden fortune table & red cloth runner
+          ctx.fillStyle = '#3a251d'; ctx.fillRect(-32, -8, 64, 20);
+          ctx.fillStyle = '#8b241d'; ctx.fillRect(-26, -8, 52, 8);
+          // Bamboo fortune-stick cylinder
+          ctx.fillStyle = '#c09352'; ctx.fillRect(8, -20, 9, 13);
+          ctx.fillStyle = '#e8cf94'; ctx.fillRect(10, -24, 5, 5);
+          // Tall vertical white cloth divination banner ("铁口测字")
+          ctx.fillStyle = '#281c16'; ctx.fillRect(-36, -64, 3, 72);
+          const wave = Math.sin(time * 2.1) * 2.4;
+          ctx.fillStyle = '#efe5cf';
+          ctx.beginPath(); ctx.moveTo(-34, -60); ctx.lineTo(-16, -60); ctx.lineTo(-16 + wave, -16); ctx.lineTo(-34 + wave, -16); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#5c452d'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = '#291a12'; ctx.font = 'bold 9px "Noto Serif SC", serif'; ctx.textAlign = 'center';
+          ctx.fillText('测', -25 + wave * 0.3, -46);
+          ctx.fillText('字', -25 + wave * 0.5, -33);
+          ctx.fillText('卦', -25 + wave * 0.7, -21);
+          ctx.restore();
+
+          // D. 🌸 水岸花摊 · 卖花姑娘阿莲 (x: 960, y: 978)
+          ctx.save();
+          ctx.translate(960, 972);
+          ctx.fillStyle = 'rgba(5, 9, 16, 0.40)';
+          ctx.beginPath(); ctx.ellipse(0, 14, 46, 9, 0, 0, Math.PI * 2); ctx.fill();
+          // Bamboo trellis stall
+          ctx.strokeStyle = '#6f593b'; ctx.lineWidth = 2.4;
+          ctx.strokeRect(-38, -28, 76, 36);
+          ctx.fillStyle = '#334d44'; ctx.fillRect(-42, -34, 84, 10);
+          // 3 woven bamboo flower baskets overflowing with magnolia, lotus & mugwort
+          const basketCols = [['#f8f4e8', '#e2d8be'], ['#f5b8c8', '#78b08a'], ['#679e72', '#f7e58d']];
+          [-22, 0, 22].forEach((bx, idx) => {
+            ctx.fillStyle = '#9e7544';
+            ctx.beginPath(); ctx.ellipse(bx, 4, 11, 7, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = basketCols[idx][0];
+            ctx.beginPath(); ctx.arc(bx - 3, -3, 5.5, 0, Math.PI * 2); ctx.arc(bx + 4, -2, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = basketCols[idx][1];
+            ctx.beginPath(); ctx.arc(bx, -6, 4.2, 0, Math.PI * 2); ctx.fill();
+          });
+          ctx.fillStyle = '#f8f0dc'; ctx.font = 'bold 9.5px "Noto Serif SC", serif'; ctx.textAlign = 'center';
+          ctx.fillText('水岸花摊', 0, -26);
+          ctx.restore();
+        };
+        drawMarketStalls();
+
+        // 8. Living Graveyard Atmosphere (drifting ink-mist bands, crackling embers at brazier, & subtle spirit wisps)
+        ctx.save();
+        for (let m = 0; m < 4; m++) {
+          const mx = ((time * (14 + m * 4) + m * 560) % (STREET_W + 520)) - 260;
+          const my = 1495 + m * 118 + Math.sin(time * 0.6 + m) * 14;
+          const mGrad = ctx.createRadialGradient(mx, my, 12, mx, my, 210);
+          mGrad.addColorStop(0, 'rgba(182, 206, 212, 0.11)');
+          mGrad.addColorStop(1, 'rgba(182, 206, 212, 0)');
+          ctx.fillStyle = mGrad;
+          ctx.fillRect(mx - 220, my - 52, 440, 104);
+        }
+        ctx.restore();
+
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        // Bridge lantern halos
+        // Bridge & stall warm lantern halos
         for (const lx of [1146, 1240, 1422, 1548, 1760, 1856]) {
-          drawBloom(lx, 1142, 34 * lanPulse, 'rgba(251, 191, 36, 0.22)');
-          drawBloom(lx, 1444, 38 * lanPulse, 'rgba(251, 146, 60, 0.24)');
+          drawBloom(lx, 1142, 36 * lanPulse, 'rgba(251, 191, 36, 0.22)');
+          drawBloom(lx, 1444, 40 * lanPulse, 'rgba(251, 146, 60, 0.24)');
         }
-        // Graveyard引魂火盆 warm brazier flame at (980, 1618)
-        drawBloom(980, 1608, 78 * lanPulse, 'rgba(249, 115, 22, 0.34)');
-        drawBloom(980, 1608, 36 * lanPulse, 'rgba(253, 224, 71, 0.42)');
-        // Subtle glowing beacons on interactive tombstones so players distinguish them from background graves
+        drawBloom(545, 326, 52 * lanPulse, 'rgba(251, 191, 36, 0.22)'); // Baozi stall lantern
+        drawBloom(760, 514, 42 * lanPulse, 'rgba(251, 146, 60, 0.20)'); // Fortune stall lamp
+        drawBloom(960, 956, 46 * lanPulse, 'rgba(94, 234, 212, 0.18)'); // Waterside flower stall glow
+        // Graveyard 引魂火盆 warm brazier flame & rising embers at (980, 1618)
+        drawBloom(980, 1606, 84 * lanPulse, 'rgba(249, 115, 22, 0.34)');
+        drawBloom(980, 1606, 38 * lanPulse, 'rgba(253, 224, 71, 0.44)');
+        for (let em = 0; em < 6; em++) {
+          const ep = (time * 0.9 + em * 0.17) % 1;
+          const ex = 980 + Math.sin(time * 4 + em * 2.1) * 14;
+          const ey = 1604 - ep * 46;
+          ctx.fillStyle = `rgba(253, 186, 116, ${(1 - ep) * 0.8})`;
+          ctx.beginPath(); ctx.arc(ex, ey, 2.2 * (1 - ep * 0.5), 0, Math.PI * 2); ctx.fill();
+        }
+        // Subtle ghostly wisp beacons on the 4 interactive tombstones
         const graveBeacons = [
           [620, 1705],
           [1265, 1665],
@@ -13570,7 +14479,7 @@
         [1246, 878, 'rgba(45, 212, 191, 0.22)'], // Alley green spirit lamp
         [1235, 1020, 'rgba(251, 191, 36, 0.30)'] // ⑦ Pier river-lantern post
       ];
-      if (!used3D && (phase === 1 || phase === 2)) for (const [lx, ly, col] of streetLanterns) {
+      if (phase === 1 || phase === 2) for (const [lx, ly, col] of streetLanterns) {
         drawBloom(lx, ly, 54 * lanPulse, col);
       }
       // Explorer's own warm brass lantern aura
@@ -13680,12 +14589,24 @@
         }
       ];
       const residents = queueStreetResidents(streetDrawList);
+      // Layer 4: Insert Y-Sorted foreground bridge posts & graveyard stele crowns into the world painter queue
+      if (window.ZERO_CLIP_NAV) {
+        for (const occ of window.ZERO_CLIP_NAV.getSceneOccluders('street')) {
+          streetDrawList.push({
+            sortY: occ.sortY,
+            draw: () => drawSingleForegroundOccluder(occ)
+          });
+        }
+      }
       streetDrawList.sort((a, b) => a.sortY - b.sortY);
+      drawClickRipplesLayer(true);
       for (const item of streetDrawList) item.draw();
 
       drawStreetWhispers(residents);
+      drawZeroClipDebugOverlay('street');
       // Interactive prompts & portal rings for all street landmarks (respecting spiritOnly & dynamic cat position!)
       if (!dialogueOpen) {
+        drawHoverEntityHighlight(streetEntities);
         const nearest = getNearestInteractable();
         for (const e of streetEntities) {
           if (e.spiritOnly && !spiritMode) continue;
@@ -13717,38 +14638,40 @@
       }
       ctx.restore();
 
-      // The preview toolbar occupies the same centre slot as this compass.
+      // The preview toolbar occupies the same centre slot as this header.
       if (devPreview) return;
-      // Screen-space subtle town compass strip matching true geography: West=牌坊/学校, South=小巷/码头/三桥/乱葬岗, East=灵佛古寺!
+      // Minimalist antique single-line area whisper (unboxed ink fade, zero bulky progress bar)
       ctx.save();
       const zone = getStreetZone(explorer.x, explorer.y);
-      const zoneLabel =
-        zone.region === 'graveyard' ? '⑧ 荒山乱葬岗 · 民国残碑群' :
-        zone.region === 'bridge' ? '古石桥 · 渡河往乱葬岗' :
-        zone.region === 'pier' ? '⑦ 水巷码头 · 南行过桥往乱葬岗' :
-        zone.region === 'lower_lane' ? (explorer.x < 980 ? '河岸下街 · 林家老宅 / 纸扎铺' : '河岸下街 · 通往码头/过桥') :
-        zone.region === 'west_alley' ? '西小巷 · 下行林家老宅 / 纸扎铺' :
-        zone.region === 'east_alley' ? '东小巷 · 下行码头 / 乱葬岗' :
-        zone.region === 'temple_steps' ? '② 灵佛古寺 · 推门入前院' :
-        (explorer.x >= 1340 && explorer.x <= 1720 && explorer.y <= 545 ? '① 古寺外 · 深夜茶面摊 / 贩卖机' : '① 主要大街 · 下行小巷/码头/乱葬岗');
-      const progress = Math.max(0, Math.min(1, explorer.x / STREET_W));
-      const barW = 240, barH = 5, bx = (SCENE.W - barW) * 0.5, by = 28;
-      ctx.fillStyle = 'rgba(7, 11, 20, 0.84)';
-      drawRoundedRectPath(ctx, bx - 94, by - 16, barW + 188, 34, 7);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(180, 140, 74, 0.58)'; ctx.lineWidth = 1; ctx.stroke();
-
-      ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 10px "Noto Serif SC", sans-serif'; ctx.textBaseline = 'middle';
-      ctx.textAlign = 'right'; ctx.fillText('◀ 牌坊/学校', bx - 10, by + 1);
-      ctx.textAlign = 'left';  ctx.fillText('阴雾古寺 ▶', bx + barW + 10, by + 1);
-
-      ctx.fillStyle = '#fef3c7'; ctx.textAlign = 'center';
-      ctx.fillText(zoneLabel, SCENE.W * 0.5, by - 7);
-
-      ctx.fillStyle = 'rgba(30, 41, 59, 0.92)';
-      ctx.fillRect(bx, by + 6, barW, barH);
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(bx + progress * (barW - 14), by + 5, 14, barH + 2);
+      const areaTitle =
+        zone.region === 'graveyard' ? '荒山乱葬岗' :
+        zone.region === 'bridge' ? '水巷古桥' :
+        zone.region === 'pier' ? '水巷码头' :
+        zone.region === 'lower_lane' ? (explorer.x < 980 ? '河岸下街 · 老宅与纸扎铺' : '河岸下街 · 渡口') :
+        zone.region === 'west_alley' ? '西小巷' :
+        zone.region === 'east_alley' ? '东小巷' :
+        zone.region === 'temple_steps' ? '灵佛古寺山门' :
+        (explorer.x >= 1340 && explorer.x <= 1720 && explorer.y <= 545 ? '古寺外 · 深夜长街' : '灵佛镇 · 主要大街');
+      const dirHint =
+        zone.region === 'graveyard' ? '北返三桥归镇 · 探查民国残碑' :
+        zone.region === 'bridge' ? '南往荒山乱葬岗 · 北返水巷码头' :
+        zone.region === 'pier' ? '南过三桥赴乱葬岗 · 北入东小巷' :
+        '西往学堂牌坊 · 东赴灵佛古寺 · 南下码头乱葬岗';
+      const gradBg = ctx.createLinearGradient(SCENE.W * 0.5 - 220, 0, SCENE.W * 0.5 + 220, 0);
+      gradBg.addColorStop(0, 'rgba(9, 13, 21, 0)');
+      gradBg.addColorStop(0.2, 'rgba(9, 13, 21, 0.72)');
+      gradBg.addColorStop(0.8, 'rgba(9, 13, 21, 0.72)');
+      gradBg.addColorStop(1, 'rgba(9, 13, 21, 0)');
+      ctx.fillStyle = gradBg;
+      ctx.fillRect(SCENE.W * 0.5 - 220, 10, 440, 32);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 12px "Noto Serif SC", serif';
+      ctx.fillStyle = '#f3e5c8';
+      ctx.fillText(areaTitle, SCENE.W * 0.5, 20);
+      ctx.font = '10px "Noto Serif SC", sans-serif';
+      ctx.fillStyle = 'rgba(205, 189, 160, 0.82)';
+      ctx.fillText(dirHint, SCENE.W * 0.5, 34);
       ctx.restore();
     }
 
@@ -15674,26 +16597,8 @@
 
 
     // =========================================================================
-    // 12B. LIVING WORLD FX: WATERFALLS, RAIN-CANAL, NPC FUSION, PARALLAX & TWIN ORBS
+    // 12B. LIVING WORLD FX: WATERFALLS, RAIN-CANAL, NPC FUSION & PARALLAX
     // =========================================================================
-    const orbState = { hpVis: 1.0, yangVis: 1.0, fishPhase: 0, bubbles: [], sparks: [] };
-    for (let i = 0; i < 14; i++) {
-      orbState.bubbles.push({
-        x: 52 + Math.random() * 90,
-        y: 64 + Math.random() * 96,
-        r: 1.8 + Math.random() * 3.0,
-        vy: 14 + Math.random() * 22,
-        ph: Math.random() * Math.PI * 2
-      });
-      orbState.sparks.push({
-        x: 218 + Math.random() * 88,
-        y: 64 + Math.random() * 96,
-        r: 1.6 + Math.random() * 2.8,
-        vy: 18 + Math.random() * 28,
-        ph: Math.random() * Math.PI * 2
-      });
-    }
-
     const puddleRings = [];
     const steamPuffs = [];
     const spiritFireflies = [];
@@ -15718,27 +16623,6 @@
     }
 
     function updateLivingWorldFX(dt) {
-      // Smoothly lerp Twin Orbs liquid levels
-      const bh = battle.hero;
-      const targetHp = Math.max(0, Math.min(1, bh.hp / Math.max(1, bh.maxHp)));
-      const targetYang = currentScene === 'battle'
-        ? Math.max(0, Math.min(1, bh.spiritGauge / 100))
-        : Math.max(0, Math.min(1, yangFlame / 100));
-      orbState.hpVis += (targetHp - orbState.hpVis) * Math.min(1, dt * 6.5);
-      orbState.yangVis += (targetYang - orbState.yangVis) * Math.min(1, dt * 6.5);
-      orbState.fishPhase += dt * 1.9;
-
-      for (const b of orbState.bubbles) {
-        b.y -= b.vy * dt;
-        b.ph += dt * 3.2;
-        if (b.y < 46) { b.y = 158; b.x = 52 + Math.random() * 90; }
-      }
-      for (const s of orbState.sparks) {
-        s.y -= s.vy * dt;
-        s.ph += dt * 4.4;
-        if (s.y < 46) { s.y = 158; s.x = 218 + Math.random() * 88; }
-      }
-
       // Raindrop splash rings on wet cobblestones / water surfaces
       if (getSceneRain() && Math.random() < dt * 14) {
         puddleRings.push({
@@ -16168,203 +17052,6 @@
       ctx.restore();
     }
 
-    // Chinese Folklore Twin Liquid Orbs HUD Renderer (气血魂灯珠 · 理智值渡灵珠)
-    function renderTwinOrbs(oc = document.getElementById('hudOrbsCanvas')) {
-      // The compact status bars do not mount this optional full-size HUD.
-      if (!oc) return;
-      const octx = oc.getContext('2d');
-      const W = oc.width, H = oc.height; // 360 x 202
-      octx.clearRect(0, 0, W, H);
-
-      const drawGlobe = (cx, cy, r, fillFrac, theme) => {
-        octx.save();
-        octx.beginPath();
-        octx.arc(cx, cy, r, 0, Math.PI * 2);
-        octx.clip();
-
-        // 1. Deep dark glass interior backdrop
-        const bgGrad = octx.createRadialGradient(cx, cy - r * 0.2, r * 0.1, cx, cy, r);
-        bgGrad.addColorStop(0, theme.bgTop);
-        bgGrad.addColorStop(1, theme.bgBot);
-        octx.fillStyle = bgGrad;
-        octx.fillRect(cx - r, cy - r, r * 2, r * 2);
-
-        // 2. Animated sloshing liquid body
-        const clamped = Math.max(0.03, Math.min(1, fillFrac));
-        const surfaceY = cy + r - clamped * (r * 2);
-        octx.beginPath();
-        octx.moveTo(cx - r - 4, cy + r + 4);
-        for (let x = cx - r - 4; x <= cx + r + 4; x += 4) {
-          const wave = Math.sin(x * 0.055 + time * theme.wSpeed) * 3.6
-                     + Math.cos(x * 0.095 - time * (theme.wSpeed * 0.72)) * 2.0;
-          octx.lineTo(x, surfaceY + wave);
-        }
-        octx.lineTo(cx + r + 4, cy + r + 4);
-        octx.closePath();
-
-        const liqGrad = octx.createLinearGradient(cx, surfaceY - 8, cx, cy + r);
-        liqGrad.addColorStop(0, theme.liqTop);
-        liqGrad.addColorStop(0.45, theme.liqMid);
-        liqGrad.addColorStop(1, theme.liqBot);
-        octx.fillStyle = liqGrad;
-        octx.fill();
-
-        // Bright liquid meniscus crest line
-        octx.strokeStyle = theme.crest;
-        octx.lineWidth = 2.4;
-        octx.beginPath();
-        for (let x = cx - r; x <= cx + r; x += 4) {
-          const wave = Math.sin(x * 0.055 + time * theme.wSpeed) * 3.6
-                     + Math.cos(x * 0.095 - time * (theme.wSpeed * 0.72)) * 2.0;
-          if (x === cx - r) octx.moveTo(x, surfaceY + wave);
-          else octx.lineTo(x, surfaceY + wave);
-        }
-        octx.stroke();
-
-        // 3. Folklore Core Motif inside each orb!
-        if (theme.kind === 'hp') {
-          // Luminous Golden-Red Spirit Goldfish swimming gently inside the Blood-Dew Globe!
-          const fx = cx + Math.sin(orbState.fishPhase) * 18;
-          const fy = Math.max(surfaceY + 14, cy + 8 + Math.cos(orbState.fishPhase * 1.4) * 10);
-          const dir = Math.cos(orbState.fishPhase) >= 0 ? 1 : -1;
-          octx.save();
-          octx.translate(fx, fy);
-          octx.scale(dir, 1);
-          octx.globalAlpha = 0.82;
-          // Glowing fish aura
-          const fg = octx.createRadialGradient(0, 0, 2, 0, 0, 24);
-          fg.addColorStop(0, 'rgba(254, 240, 138, 0.75)');
-          fg.addColorStop(1, 'rgba(251, 146, 60, 0)');
-          octx.fillStyle = fg;
-          octx.beginPath(); octx.arc(0, 0, 24, 0, Math.PI * 2); octx.fill();
-          // Graceful koi/goldfish body & fluttering veil tail
-          octx.fillStyle = '#fde047';
-          octx.beginPath(); octx.ellipse(2, 0, 10, 5.5, 0, 0, Math.PI * 2); octx.fill();
-          octx.fillStyle = '#fb7185';
-          octx.beginPath(); octx.ellipse(3, -1, 6, 3, 0, 0, Math.PI * 2); octx.fill();
-          const tailWag = Math.sin(time * 9) * 4;
-          octx.fillStyle = 'rgba(254, 215, 170, 0.85)';
-          octx.beginPath();
-          octx.moveTo(-7, 0);
-          octx.quadraticCurveTo(-15, -7 + tailWag, -20, -4 + tailWag);
-          octx.quadraticCurveTo(-15, 0, -20, 5 + tailWag);
-          octx.quadraticCurveTo(-15, 7 + tailWag, -7, 0);
-          octx.fill();
-          octx.restore();
-
-          // Rising golden-crimson dew bubbles
-          for (const b of orbState.bubbles) {
-            if (b.y < surfaceY + 4) continue;
-            const bx = b.x + Math.sin(b.ph) * 4;
-            octx.fillStyle = 'rgba(254, 243, 199, 0.55)';
-            octx.beginPath(); octx.arc(bx, b.y, b.r, 0, Math.PI * 2); octx.fill();
-          }
-        } else {
-          // Luminous Taoist Spirit-Flame Lotus Core inside the Yang-Flame Globe!
-          const fy = Math.max(surfaceY + 18, cy + 12);
-          const fl = 1 + Math.sin(time * 7.5) * 0.12;
-          octx.save();
-          octx.translate(cx, fy);
-          const cg = octx.createRadialGradient(0, -4, 3, 0, -4, 30 * fl);
-          cg.addColorStop(0, theme.coreInner);
-          cg.addColorStop(0.55, theme.coreMid);
-          cg.addColorStop(1, 'rgba(0,0,0,0)');
-          octx.fillStyle = cg;
-          octx.beginPath(); octx.arc(0, -4, 30 * fl, 0, Math.PI * 2); octx.fill();
-          // Stylized dancing Taoist flame teardrop
-          octx.fillStyle = theme.coreInner;
-          octx.beginPath();
-          octx.moveTo(0, -22 * fl);
-          octx.quadraticCurveTo(13, -4, 0, 12);
-          octx.quadraticCurveTo(-13, -4, 0, -22 * fl);
-          octx.fill();
-          octx.restore();
-
-          // Rising spirit sparks
-          for (const s of orbState.sparks) {
-            if (s.y < surfaceY + 2) continue;
-            const sx = s.x + Math.sin(s.ph) * 5;
-            octx.fillStyle = theme.sparkColor;
-            octx.beginPath(); octx.arc(sx, s.y, s.r, 0, Math.PI * 2); octx.fill();
-          }
-        }
-
-        // 4. Inner glass vignette & curved top-left specular crystal highlight
-        const vig = octx.createRadialGradient(cx, cy, r * 0.58, cx, cy, r);
-        vig.addColorStop(0, 'rgba(0,0,0,0)');
-        vig.addColorStop(1, 'rgba(2, 6, 14, 0.65)');
-        octx.fillStyle = vig;
-        octx.fillRect(cx - r, cy - r, r * 2, r * 2);
-
-        octx.fillStyle = 'rgba(255, 255, 255, 0.24)';
-        octx.beginPath();
-        octx.ellipse(cx - r * 0.34, cy - r * 0.36, r * 0.34, r * 0.17, -0.58, 0, Math.PI * 2);
-        octx.fill();
-        octx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-        octx.beginPath();
-        octx.ellipse(cx - r * 0.44, cy - r * 0.44, r * 0.10, r * 0.055, -0.55, 0, Math.PI * 2);
-        octx.fill();
-        octx.restore();
-      };
-
-      // Left Globe: 气血 (HP · 魂灯血露)
-      drawGlobe(97, 102, 62, orbState.hpVis, {
-        kind: 'hp',
-        bgTop: '#2a080d', bgBot: '#090205',
-        liqTop: '#f43f5e', liqMid: '#be123c', liqBot: '#4c0519',
-        crest: 'rgba(254, 205, 211, 0.92)',
-        wSpeed: 3.1
-      });
-
-      // Right Globe: 理智值 / 渡灵青焰 (shifts jade-cyan in battle or crimson-teal in Spirit Vision!)
-      const isBattle = currentScene === 'battle';
-      const rightTheme = isBattle
-        ? {
-            kind: 'yang', bgTop: '#06202a', bgBot: '#030a12',
-            liqTop: '#2dd4bf', liqMid: '#0284c7', liqBot: '#082f49',
-            crest: 'rgba(207, 250, 254, 0.95)',
-            coreInner: 'rgba(240, 253, 250, 0.92)', coreMid: 'rgba(45, 212, 191, 0.55)',
-            sparkColor: 'rgba(165, 243, 252, 0.78)', wSpeed: 3.8
-          }
-        : (spiritMode
-            ? {
-                kind: 'yang', bgTop: '#18102a', bgBot: '#07040e',
-                liqTop: '#38bdf8', liqMid: '#6366f1', liqBot: '#1e1b4b',
-                crest: 'rgba(224, 231, 255, 0.92)',
-                coreInner: 'rgba(224, 242, 254, 0.9)', coreMid: 'rgba(129, 140, 248, 0.55)',
-                sparkColor: 'rgba(199, 210, 254, 0.78)', wSpeed: 4.5
-              }
-            : {
-                kind: 'yang', bgTop: '#281706', bgBot: '#0c0703',
-                liqTop: '#fde047', liqMid: '#ea580c', liqBot: '#431407',
-                crest: 'rgba(254, 249, 195, 0.95)',
-                coreInner: 'rgba(255, 251, 235, 0.92)', coreMid: 'rgba(251, 146, 60, 0.62)',
-                sparkColor: 'rgba(254, 240, 138, 0.80)', wSpeed: 3.5
-              });
-      drawGlobe(262, 102, 62, orbState.yangVis, rightTheme);
-
-      // 5. Overlay Nano Banana 3.0 Bronze & Jade Bagua/Lotus Twin Frame!
-      if (imgs.hudOrbsFrame) {
-        octx.drawImage(imgs.hudOrbsFrame, 0, 0, W, H);
-      }
-
-      // 6. Crisp Chinese Folklore Label + Live Numeric Readout
-      const hpVal = Math.max(0, Math.round(battle.hero.hp));
-      const yangVal = isBattle ? Math.round(battle.hero.spiritGauge) : Math.round(yangFlame);
-      const drawOrbCaption = (cx, label, valText, col) => {
-        octx.save();
-        octx.font = '700 13px "Noto Serif SC", serif';
-        octx.textAlign = 'center';
-        octx.fillStyle = 'rgba(4, 8, 16, 0.92)';
-        octx.fillText(`${label} ${valText}`, cx + 1.5, 193.5);
-        octx.fillStyle = col;
-        octx.fillText(`${label} ${valText}`, cx, 192);
-        octx.restore();
-      };
-      drawOrbCaption(97, L('气血', 'HP'), `${hpVal}`, '#fecdd3');
-      drawOrbCaption(262, isBattle ? L('灵力', 'Spirit') : L('理智', 'Sanity'), `${yangVal}`, isBattle ? '#a5f3fc' : '#fef08a');
-    }
-
     // =========================================================================
     // 13. BOOTSTRAP
     // =========================================================================
@@ -16566,7 +17253,7 @@
         story, heroStats, battle, explorer, worldCam, allyCat, allySheep, roamWraith,
         templeState, unlockedState, equippedGear, bagConsumableStock, debuffs, fp,
         hotbarSlots, spiritSeals, worldSeals, aquariumFish, hiddenTreasures, lootDrops,
-        smallMonsters, yangSpirits, castChain, heroEmoteState, npcLife, orbState,
+        smallMonsters, yangSpirits, castChain, heroEmoteState, npcLife,
         waterDrips, particles, vfxAnims, floatTexts, puddleRings, steamPuffs, livingEmotes
       ];
       const data = typeof structuredClone === 'function'
@@ -16839,27 +17526,6 @@
       };
     })();
 
-    // Renderer-only opt-in. Quest state, the camera anchor and navigation
-    // remain owned by the original game. Losing WebGL does not reset anything.
-    const streetViewport = document.getElementById('viewport');
-    const street3dButton = document.getElementById('btnStreet3D');
-    const inspectButton = document.getElementById('btnStreetOrbit');
-    const street3dStatus = document.getElementById('street3DStatus');
-    const orbitDialog = document.getElementById('streetOrbitDialog');
-    const orbitCanvas = document.getElementById('streetOrbitCanvas');
-    const orbitCtx = orbitCanvas.getContext('2d');
-    const streetApi = window.yinwuStreet3d;
-    const streetOrbitOpen = () => orbitDialog.open;
-    let inspectAngle=0, inspectZoom=.9, inspectFrame=0, pointer=null, showFullStreet=false;
-    function syncThreeStreet(state='2d',reason=''){
-      streetViewport.dataset.streetRenderer=state;
-      street3dButton.setAttribute('aria-pressed',String(state==='3d'));
-      street3dButton.textContent = state==='3d' ? L('2D 原画','2D Art') : L('3D 大街','3D Street');
-      if(street3dStatus)street3dStatus.textContent=state==='3d'
-        ? L('大街 · 立体','Street · 3D') : L('大街 · 原画','Street · 2D');
-      if(reason && typeof showToast==='function')showToast(L('3D 暂不可用，已保留原画和当前位置。','3D unavailable. Original art and position kept.'));
-      if(reason && orbitDialog.open)orbitDialog.close();
-    }
     // Not a second quest tracker. Only sketch a symbol the player has
     // actually observed; the paper closes on movement and never owns Q/E.
     const lotusSign = document.getElementById('lotusSign');
@@ -16868,13 +17534,15 @@
     const lotusPaper = document.getElementById('lotusPaper');
     const lotusInk = document.getElementById('lotusInk');
     const lotusHint = document.getElementById('lotusHint');
+    const settingsPopoverEl = document.getElementById('settingsPopover');
+    const endingModalEl = document.getElementById('endingModal');
     let lotusInkKey = '', lotusSignX, lotusSignY;
     function lotusExploring(){
       return (currentScene==='street' || lotusSightScene()) && !lotusSolved() &&
         !fpActive && !visit && !dialogueOpen && !worldMapOpen && !activeRpgPanel &&
-        !isTransitioning && !playerDead && !devModeOpen && !streetOrbitOpen() &&
-        !emotePopoverOpen && document.getElementById('settingsPopover').classList.contains('hidden') &&
-        document.getElementById('endingModal').classList.contains('hidden');
+        !isTransitioning && !playerDead && !devModeOpen &&
+        !emotePopoverOpen && settingsPopoverEl.classList.contains('hidden') &&
+        endingModalEl.classList.contains('hidden');
     }
     function foldLotusNote(){
       if(lotusPaper.hidden)return;
@@ -16952,72 +17620,8 @@
         foldLotusNote();lotusNote.blur();
       }
     },true);
-    function syncStreetControls(){
-      const visible=currentScene==='street'&&!fpActive&&!visit&&!dialogueOpen&&!activeRpgPanel&&!worldMapOpen&&!isTransitioning;
-      street3dButton.hidden=inspectButton.hidden=!visible;
-      if (street3dStatus) street3dStatus.hidden=!visible;
-      if(visible){
-        const st=streetApi?.inspect().state||'2d';
-        const expected=st==='3d'?L('2D 原画','2D Art'):L('3D 大街','3D Street');
-        if(street3dButton.textContent!==expected)street3dButton.textContent=expected;
-      }
-    }
-    streetApi?.subscribe(syncThreeStreet);
-    street3dButton.onclick=()=>{
-      if(currentScene!=='street')return;
-      if(!streetApi){syncThreeStreet('2d','unavailable');return}
-      streetApi.enable(streetApi.inspect().state!=='3d');
-      syncStreetControls();
-    };
-    function drawOrbitFrame(ts){
-      if(!orbitDialog.open)return;
-      if(!streetApi?.renderOrbit(orbitCtx,showFullStreet?1120:explorer.x,showFullStreet?620:explorer.y,inspectAngle,inspectZoom,ts/1000,getWorldStage())){
-        orbitDialog.close();return;
-      }
-      inspectFrame=requestAnimationFrame(drawOrbitFrame);
-    }
-    inspectButton.onclick=()=>{
-      if(currentScene!=='street')return;
-      if(!streetApi || (!streetApi.inspect().enabled&&!streetApi.enable(true)))return;
-      inspectAngle=0;inspectZoom=.9;pointer=null;showFullStreet=false;
-      document.getElementById('settingsPopover').classList.add('hidden');
-      for(const k of Object.keys(keys))keys[k]=false;
-      orbitDialog.showModal();
-      inspectFrame=requestAnimationFrame(drawOrbitFrame);
-    };
-    document.getElementById('btnStreetOrbitClose').onclick=()=>orbitDialog.close();
-    orbitDialog.addEventListener('close',()=>{
-      cancelAnimationFrame(inspectFrame);pointer=null;
-      inspectButton.focus({preventScroll:true});
-    });
-    orbitCanvas.addEventListener('pointerdown',e=>{pointer={id:e.pointerId,x:e.clientX}; orbitCanvas.setPointerCapture(e.pointerId)});
-    orbitCanvas.addEventListener('pointermove',e=>{
-      if(pointer?.id!==e.pointerId)return;
-      inspectAngle+=(e.clientX-pointer.x)*.009;pointer.x=e.clientX;
-    });
-    for(const kind of ['pointerup','pointercancel','lostpointercapture'])orbitCanvas.addEventListener(kind,()=>{pointer=null});
-    function orbitZoom(delta){inspectZoom=Math.max(.37,Math.min(2.2,inspectZoom+delta));}
-    orbitCanvas.addEventListener('wheel',e=>{e.preventDefault();orbitZoom(-Math.sign(e.deltaY)*.13)},{passive:false});
-    document.getElementById('btnStreetRotateLeft').onclick=()=>{inspectAngle-=Math.PI/4};
-    document.getElementById('btnStreetRotateRight').onclick=()=>{inspectAngle+=Math.PI/4};
-    document.getElementById('btnStreetFit').onclick=()=>{
-      showFullStreet=!showFullStreet;inspectZoom=showFullStreet ? .43 : .9;
-      if(showFullStreet)inspectAngle=-.27;
-    };
-    document.getElementById('btnStreetZoomIn').onclick=()=>orbitZoom(.18);
-    document.getElementById('btnStreetZoomOut').onclick=()=>orbitZoom(-.18);
-    window.addEventListener('keydown',e=>{
-      if(!orbitDialog.open || e.key==='Tab')return;
-      e.stopImmediatePropagation();
-      if(e.key==='Escape'){e.preventDefault();orbitDialog.close()}
-      if(e.key==='ArrowLeft'){e.preventDefault();inspectAngle-=.13}
-      if(e.key==='ArrowRight'){e.preventDefault();inspectAngle+=.13}
-    },true);
-    syncThreeStreet();
-
     function loop(ts) {
-      syncStreetControls();
-      if (devModeOpen || streetOrbitOpen()) { syncLotusNotes(); lastTs = ts; requestAnimationFrame(loop); return; }
+      if (devModeOpen) { syncLotusNotes(); lastTs = ts; requestAnimationFrame(loop); return; }
       const t0 = performance.now();
       if (!lastTs) lastTs = ts;
       const dt = Math.min(0.05, (ts - lastTs) / 1000);
@@ -17037,10 +17641,13 @@
       const tUpd = performance.now();
       perfStats.gpuDrawCalls = 0;
       perfStats.canvas2dOps = 0;
-      // Restore the unbound method, rather than retaining an extra bound wrapper every frame.
-      const target = ctx, origDrawImg = target.drawImage;
-      target.drawImage = function(...args) { perfStats.canvas2dOps++; return origDrawImg.apply(this, args); };
-      try { render(); } finally { target.drawImage = origDrawImg; }
+      if (showPerfOverlay) {
+        const target = ctx, origDrawImg = target.drawImage;
+        target.drawImage = function(...args) { perfStats.canvas2dOps++; return origDrawImg.apply(this, args); };
+        try { render(); } finally { target.drawImage = origDrawImg; }
+      } else {
+        render();
+      }
       if(isTransitioning)presentPassage();
       const tEnd = performance.now();
       perfStats.updateMs = perfStats.updateMs * 0.9 + (tUpd - t0) * 0.1;
@@ -17236,6 +17843,40 @@
       },
       startBuddhaFinaleBattle: () => {
         transitionToScene('battle', '大 雄 宝 殿 · 破 执 决 战', 'RESOLVING THE OBSESSION · LINGFO TEMPLE', true);
+      },
+      getWalletCoins: () => Number(story.coins || 0),
+      purchaseShopGood: (good, shop) => {
+        const price = Number(good?.price || 0);
+        if ((story.coins || 0) < price) {
+          return {
+            ok: false,
+            coinsLeft: story.coins || 0,
+            message: `铜钱不足（需要 ${price} 枚，当前 ${story.coins || 0} 枚）。可探查古寺壁铭或击退煞灵赚取铜钱。`
+          };
+        }
+        story.coins -= price;
+        const eff = good.effect || {};
+        if (eff.healHp) {
+          battle.hero.hp = Math.min(battle.hero.maxHp, battle.hero.hp + eff.healHp);
+        }
+        if (eff.healYang) {
+          yangFlame = Math.min(100, yangFlame + eff.healYang);
+        }
+        if (eff.grantTalismans) {
+          story.talismans = (story.talismans || 0) + eff.grantTalismans;
+        }
+        if (eff.grantTreats) {
+          story.treats = (story.treats || 0) + eff.grantTreats;
+        }
+        if (sound && typeof sound.playCoin === 'function') sound.playCoin();
+        refreshQuestUI();
+        syncRpgDock();
+        if (activeRpgPanel === 'bag') renderActiveRpgPanel();
+        saveGameState();
+        const detail = eff.clueText
+          ? eff.clueText
+          : `已在【${shop.shopName}】向${shop.bossName}购入【${good.name}】（${good.tag}），剩余铜钱 ${story.coins} 枚。`;
+        return { ok: true, coinsLeft: story.coins, message: detail };
       }
     };
   </script>

@@ -16,9 +16,14 @@ export interface AssetRegistry {
   portrait_monk_zhijing: string;
   portrait_geng_watchman: string;
   portrait_school_teacher: string;
+  portrait_student_liang: string;
   portrait_dr_sun: string;
   portrait_boatman_jiang: string;
   portrait_gu_elder: string;
+  portrait_baozi_wang: string;
+  portrait_fortune_yuan: string;
+  portrait_newsboy_aming: string;
+  portrait_flower_lian: string;
   room_gate_arch: string;
   room_apothecary_tea: string;
   room_noodle_stall: string;
@@ -42,11 +47,16 @@ export const DEFAULT_PAPER_BRIDE_ASSETS: AssetRegistry = {
   portrait_monk_zhijing: '/assets/mingdeng/npc_monk_normal.png',
   portrait_geng_watchman: '/assets/mingdeng/npc_geng_normal.png',
   portrait_school_teacher: '/assets/mingdeng/npc_shen_normal.png',
+  portrait_student_liang: '/assets/mingdeng/npc_liang_normal.png',
   portrait_dr_sun: '/assets/mingdeng/npc_doctor_normal.png',
   portrait_boatman_jiang: '/assets/mingdeng/npc_jiang_normal.png',
   portrait_gu_elder: '/assets/mingdeng/npc_gu_normal.png',
+  portrait_baozi_wang: '/assets/mingdeng/boss_baozi_wang.jpg',
+  portrait_fortune_yuan: '/assets/mingdeng/boss_fortune_yuan.jpg',
+  portrait_newsboy_aming: '/assets/mingdeng/boss_newsboy_aming.jpg',
+  portrait_flower_lian: '/assets/mingdeng/boss_flower_lian.jpg',
   room_gate_arch: './assets/map_gate.jpg',
-  room_apothecary_tea: './assets/fp_noodle.jpg',
+  room_apothecary_tea: '/assets/mingdeng/shop_apothecary_closeup.jpg',
   room_noodle_stall: '/assets/mingdeng/noodle_stall_boss.jpg',
   room_vending_alley: './assets/map_back_alley.jpg',
   room_lin_residence: '/assets/mingdeng/lin_ancestral_manor.jpg',
@@ -559,6 +569,136 @@ export const SPOTLIGHT_DIALOGUES: Record<string, SpotlightDialogueDef> = {
       },
     ],
   },
+
+  npc_student_liang: {
+    id: 'npc_student_liang',
+    npcId: 'student_liang',
+    npcName: '同窗小梁',
+    npcRole: '灵佛学堂学童 · 抱书赶路',
+    npcRoleSpirit: '同窗小梁 · 阳气虚耗（民国旧影）',
+    npcRoleEldritch: '同窗小梁 · 课本血字残响',
+    npcPortraitKey: 'portrait_student_liang',
+    codexId: 'char_student_liang',
+    lines: [
+      {
+        speaker: 'right',
+        speakerName: '同窗小梁',
+        normalText: '姐姐，沈先生刚宣布放半天假！可我跑出校门才发现，街上的钟表一直停在三点半……',
+        spiritText: '（书包里掉出泛黄的民国廿三年练习簿，小梁脸色苍白）“同学名册上我的名字怎么被红笔划掉了……铁门后面到底藏了什么？”',
+        eldritchText: '“别翻开那本名册！智净法师把真的佛经锁进校后的神秘房子了，快拿铁钥匙去吧！”',
+      },
+      {
+        speaker: 'left',
+        speakerName: STORY_META.protagonistName,
+        normalText: '别慌小梁，我会去学堂和后面那间房子查清楚，一定带大家走出这场大雾。',
+        spiritText: '连放学的钟声都凝固在民国廿三年了……我得尽快去纸扎铺找到那把铁钥匙。',
+      },
+    ],
+  },
+
+  npc_baozi_wang: {
+    id: 'npc_baozi_wang',
+    npcId: 'baozi_wang',
+    npcName: '王大娘',
+    npcRole: '蒸笼包子铺老板 · 烟火暖灯',
+    npcRoleSpirit: '王大娘 · 阳气虚耗（空笼白雾）',
+    npcRoleEldritch: '王大娘 · 雾笼执念影',
+    npcPortraitKey: 'portrait_baozi_wang',
+    codexId: 'char_baozi_wang',
+    lines: [
+      {
+        speaker: 'right',
+        speakerName: '王大娘',
+        normalText: '闺女刚进镇吧？快趁热来两个鲜肉灌汤大包、再来碗石磨热豆浆！垫饱肚子才有力气逛咱们江南水乡。',
+        spiritText: '（灵视下竹蒸笼里翻涌着刺骨冷雾，王大娘笑得眼角僵硬）“从前乱世闹饥荒，我求佛爷让大伙儿永不挨饿……如今笼子倒是一直冒气，可谁也吃不饱啦。”',
+        eldritchText: '“别走呀闺女，外头找活儿多难受？留在我铺子前吃包子吧，永远热乎着……”',
+      },
+      {
+        speaker: 'left',
+        speakerName: STORY_META.protagonistName,
+        normalText: '大娘手艺真香，谢谢您照应。我先挑点热吃食垫垫肚子，再去街上转转。',
+        spiritText: '乱世求温饱本是最朴素的心愿……却被扭曲成了永远散不尽的空蒸笼。',
+      },
+    ],
+  },
+
+  npc_fortune_yuan: {
+    id: 'npc_fortune_yuan',
+    npcId: 'fortune_yuan',
+    npcName: '袁半仙',
+    npcRole: '铁口测字摊老板 · 墨镜签筒',
+    npcRoleSpirit: '袁半仙 · 阳气虚耗（枯骨竹签）',
+    npcRoleEldritch: '袁半仙 · 卦象破执者',
+    npcPortraitKey: 'portrait_fortune_yuan',
+    codexId: 'char_fortune_yuan',
+    lines: [
+      {
+        speaker: 'right',
+        speakerName: '袁半仙',
+        normalText: '姑娘且留步！看你眉宇间笼着一层黑雾，偏偏掌心藏着一点不熄的暖灯火——摇一筒灵签还是测个字？',
+        spiritText: '（墨镜后渗出幽青微光，竹签哗啦作响）“满镇尽是‘滞’字卦，唯独姑娘你占出个‘破’字。百草堂暗锁记着民国年份，纸扎铺里人纸倒错，切莫看走了眼。”',
+        eldritchText: '“三封将破，大雄宝殿里的假佛已经睁眼了……带上一枚桃木八卦符，莫被它的慈悲幻象迷住心神！”',
+      },
+      {
+        speaker: 'left',
+        speakerName: STORY_META.protagonistName,
+        normalText: '先生果然眼毒，您摊上的卦签和护身法物，我正好挑几样防身。',
+        spiritText: '连街头测字先生都看出了灵佛镇的死局——“破”字卦，就是冲着这场极乐迷梦来的。',
+      },
+    ],
+  },
+
+  npc_newsboy_aming: {
+    id: 'npc_newsboy_aming',
+    npcId: 'newsboy_aming',
+    npcName: '报童阿明',
+    npcRole: '灵佛早报摊老板 · 街头号外',
+    npcRoleSpirit: '报童阿明 · 阳气虚耗（泛黄旧报）',
+    npcRoleEldritch: '报童阿明 · 民国廿三年报童影',
+    npcPortraitKey: 'portrait_newsboy_aming',
+    codexId: 'char_newsboy_aming',
+    lines: [
+      {
+        speaker: 'right',
+        speakerName: '报童阿明',
+        normalText: '卖报卖报！《灵佛晚报》最新号外！一文铜钱就能看遍江南奇闻、古寺香火榜，还有昨夜渡口寻人启事！',
+        spiritText: '（阿明怀里厚厚一叠报纸的日期全都印着“民国二十三年七月”）“大姐姐，为什么我每天喊的都是同一天的号外？那些买了报去拜佛的客人，第二天名字怎么全上了南岸墓碑……”',
+        eldritchText: '“快买一份旧报残张吧！上面印着古寺还没封山前，智净法师最后接受采访说的话！”',
+      },
+      {
+        speaker: 'left',
+        speakerName: STORY_META.protagonistName,
+        normalText: '阿明真精神！给我看看你摊上都有哪些报纸和民国旧号外吧。',
+        spiritText: '民国廿三年七月的旧报竟还墨迹未干——报纸里肯定藏着解开镇史的关键报道！',
+      },
+    ],
+  },
+
+  npc_flower_lian: {
+    id: 'npc_flower_lian',
+    npcId: 'flower_lian',
+    npcName: '卖花姑娘 · 阿莲',
+    npcRole: '水岸花摊老板 · 江南玉兰青莲',
+    npcRoleSpirit: '阿莲 · 阳气虚耗（水中白花）',
+    npcRoleEldritch: '阿莲 · 渡岸净莲影',
+    npcPortraitKey: 'portrait_flower_lian',
+    codexId: 'char_flower_lian',
+    lines: [
+      {
+        speaker: 'right',
+        speakerName: '卖花姑娘 · 阿莲',
+        normalText: '姐姐，刚从江南水岸采的白玉兰和并蒂青莲，还有晒干的桂花香囊与端午艾草束，挑一枝别在襟前可好？',
+        spiritText: '（竹篮里的白玉兰在阴雾中却依然洁净透亮）“河对岸的乱葬岗阴气太重，过三座石拱桥前，带束艾草或一枝青莲，能护着心神不被遗照迷住。”',
+        eldritchText: '“黑灰落满运河了，唯独这几朵并蒂莲还开着。姐姐，带着这点清香去大雄宝殿吧。”',
+      },
+      {
+        speaker: 'left',
+        speakerName: STORY_META.protagonistName,
+        normalText: '好清雅的花香，在这条湿冷的水巷里难得见到这么鲜活的颜色。我挑几束带上！',
+        spiritText: '过桥去乱葬岗前，带上阿莲的青莲与艾草，心里确实安稳许多。',
+      },
+    ],
+  },
 };
 
 export type MinigameType =
@@ -652,7 +792,7 @@ export const PAPER_BRIDE_ROOMS: Record<string, PaperBrideRoomDef> = {
     title: '百草堂药铺 · 孙大夫旧药柜',
     subtitle: '第一幕 · 坐堂医馆与三字铜锁账匣',
     bgAssetKey: 'room_apothecary_tea',
-    pixelAssetUrl: './assets/fp_noodle.jpg',
+    pixelAssetUrl: '/assets/mingdeng/shop_apothecary_closeup.jpg',
     codexId: 'scene_apothecary_tea',
     buildingEntityIds: ['street_apothecary'],
     ambienceNote: '药堂内飘着苦涩陈药与潮湿草木气，孙大夫端坐柜台后，目光静静望着旧药柜。',
@@ -1509,14 +1649,123 @@ export const CODEX_ENTRIES: CodexEntryDef[] = [
       eldritch: { label: '里世界二阶 · 执念畸变众生', desc: '血封破除后显露触手血肉与执念雾丝交织的禁忌形态，呼唤旅人一同留入梦境。' },
     },
   },
+  {
+    id: 'char_student_liang',
+    category: 'character',
+    title: '同窗小梁',
+    subtitle: '灵佛学堂学童 · 凝固放学钟声',
+    actTag: '第 3 幕',
+    assetKey: 'portrait_student_liang',
+    lore: '背着帆布书包、额系白布条的灵佛学堂学生，一直以为今天只是普通放半天假的日子，却不知道钟表早已停在民国廿三年。',
+    forms: {
+      normal: { label: '表世界常态', desc: '捧着练习簿在长街奔走的青布校服学童。' },
+      drained: { label: '里世界一阶 · 阳气虚耗', desc: '翻遍名册却找不到自己名字，茫然守在学堂门前。' },
+      eldritch: { label: '里世界二阶 · 残卷书声', desc: '书页飘散出歪曲经文，却仍记得智净法师藏秘的方向。' },
+    },
+  },
+  {
+    id: 'char_baozi_wang',
+    category: 'character',
+    title: '王大娘 · 蒸笼包子铺',
+    subtitle: '北街早点夜宵 · 暖灯白雾笼',
+    actTag: '第 1 幕',
+    assetKey: 'portrait_baozi_wang',
+    lore: '在学堂与旧宅间支起竹蒸笼的热心大娘，乱世里曾虔诚祈愿镇上再无饥寒，如今她的蒸笼永不熄火，卖着鲜肉灌汤包与江南蟹粉小笼。',
+    forms: {
+      normal: { label: '表世界常态', desc: '系着沾满面粉的灰布围裙、笑眯眯端出热气腾腾竹笼的包子铺老板娘。' },
+      drained: { label: '里世界一阶 · 阳气虚耗', desc: '竹笼翻涌冷白雾气，仍机械招呼夜行人趁热垫肚。' },
+      eldritch: { label: '里世界二阶 · 雾笼执念', desc: '对“再不挨饿”的朴素祈愿在极乐梦里凝成散不尽的迷雾。' },
+    },
+  },
+  {
+    id: 'char_fortune_yuan',
+    category: 'character',
+    title: '袁半仙 · 铁口测字摊',
+    subtitle: '长街玄学摊主 · 墨镜签筒折扇',
+    actTag: '第 1–3 幕',
+    assetKey: 'portrait_fortune_yuan',
+    lore: '戴着圆框墨镜、手摇竹签筒的民国老卦师。整座灵佛镇只有他看穿了林小盏掌心那点未灭的“破执灯火”，在街南摆摊售卖灵签与桃木八卦符。',
+    forms: {
+      normal: { label: '表世界常态', desc: '身着青灰长衫、摇扇晃签的街头测字先生。' },
+      drained: { label: '里世界一阶 · 阳气虚耗', desc: '竹签化作枯旧骨签，却仍为醒着的人指点生路。' },
+      eldritch: { label: '里世界二阶 · 破字卦象', desc: '在漫天黑灰中替旅人占出唯一破局之卦。' },
+    },
+  },
+  {
+    id: 'char_newsboy_aming',
+    category: 'character',
+    title: '报童阿明 · 灵佛早报摊',
+    subtitle: '街头号外报童 · 民国廿三年旧闻',
+    actTag: '第 1–2 幕',
+    assetKey: 'portrait_newsboy_aming',
+    lore: '戴着报童鸭舌帽、背着帆布报袋的机灵少年，总在街口叫卖《灵佛晚报》与民国号外——翻开泛黄旧报，藏着古寺封山前的珍贵记事。',
+    forms: {
+      normal: { label: '表世界常态', desc: '满街挥舞油墨报纸、神采奕奕的少年报童。' },
+      drained: { label: '里世界一阶 · 阳气虚耗', desc: '日复一日叫卖同一天“民国廿三年七月”的号外。' },
+      eldritch: { label: '里世界二阶 · 墨迹旧魂', desc: '油墨字句化作飘飞纸页，拼凑出乱葬岗无名者的旧事。' },
+    },
+  },
+  {
+    id: 'char_flower_lian',
+    category: 'character',
+    title: '卖花姑娘 · 阿莲',
+    subtitle: '江南水岸花摊 · 玉兰青莲艾草',
+    actTag: '第 2 幕',
+    assetKey: 'portrait_flower_lian',
+    lore: '守在运河青石岸边的江南卖花姑娘，挎着竹篮售卖白玉兰、并蒂青莲、端午艾草束与干桂花香囊，常提醒过桥前往乱葬岗的旅人带束清香护心。',
+    forms: {
+      normal: { label: '表世界常态', desc: '身着青蓝绣边布衫、手拈白玉兰的温婉江南姑娘。' },
+      drained: { label: '里世界一阶 · 阳气虚耗', desc: '立在浓雾水岸，篮中青莲却依旧散出澄澈冷香。' },
+      eldritch: { label: '里世界二阶 · 渡岸净莲', desc: '于黑灰运河边守着最后一篮未枯的江南花草。' },
+    },
+  },
 ];
 
-/** Maps roaming street pixel residents onto the official Lingfo Town spotlight dialogues */
+/** Maps every roaming street pixel resident onto their exact distinct character dialogue & portrait */
 export function resolveStreetNeighbourDialogueId(neighbourId: string, costume: string): string {
-  if (neighbourId === 'n2' || costume === 'shopkeep') return 'npc_zhao_noodle';
-  if (neighbourId === 'n3' || costume === 'robe') return 'npc_geng_watchman';
-  if (neighbourId === 'n6' || costume === 'boatman') return 'npc_jiang_boatman';
-  if (neighbourId === 'n4' || costume === 'elder') return 'npc_gu_elder';
-  if (neighbourId === 'n5' || costume === 'maiden') return 'npc_school_teacher';
+  switch (neighbourId) {
+    case 'courier':
+    case 'letter':
+      return 'npc_student_liang';
+    case 'teacher':
+      return 'npc_school_teacher';
+    case 'teaBoat':
+    case 'n6':
+      return 'npc_jiang_boatman';
+    case 'potter':
+    case 'n3':
+      return 'npc_geng_watchman';
+    case 'herbalist':
+      return 'npc_dr_sun';
+    case 'silk':
+      return 'npc_sun_paper';
+    case 'tea':
+    case 'n2':
+      return 'npc_zhao_noodle';
+    case 'scribe':
+      return 'npc_monk_zhijing';
+    case 'fruit':
+    case 'n4':
+      return 'npc_gu_elder';
+    case 'plums':
+      return 'npc_flower_lian';
+    case 'porter':
+      return 'npc_fortune_yuan';
+    case 'kites':
+      return 'npc_newsboy_aming';
+    case 'n5':
+      return 'npc_school_teacher';
+    default:
+      break;
+  }
+  if (costume === 'shopkeep' || costume === 'tea') return 'npc_zhao_noodle';
+  if (costume === 'robe' || costume === 'lamp') return 'npc_geng_watchman';
+  if (costume === 'boatman') return 'npc_jiang_boatman';
+  if (costume === 'herb') return 'npc_dr_sun';
+  if (costume === 'book') return 'npc_student_liang';
+  if (costume === 'scroll') return 'npc_school_teacher';
+  if (costume === 'fan') return 'npc_flower_lian';
+  if (costume === 'basket') return 'npc_baozi_wang';
+  if (costume === 'maiden') return 'npc_flower_lian';
   return 'npc_gu_elder';
 }

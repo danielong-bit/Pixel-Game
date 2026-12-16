@@ -100,7 +100,7 @@ describe('《明灯传 · 极乐之梦》（灵佛镇）五幕解谜与血封状
 
     const codex = getCodexProgress(state);
     assert.equal(codex.sceneTotal, 12);
-    assert.equal(codex.charTotal, 10);
+    assert.equal(codex.charTotal, 15);
     assert.ok(codex.unlocked >= 8);
   });
 

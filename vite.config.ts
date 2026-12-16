@@ -10,8 +10,8 @@ export default defineConfig({
     apply: 'build',
     writeBundle({ dir }) {
       if (existsSync('public') || !dir) return;
-      for (const folder of ['assets', 'three']) {
-        cpSync(folder, resolve(dir, folder), { recursive: true });
+      if (existsSync('assets')) {
+        cpSync('assets', resolve(dir, 'assets'), { recursive: true });
       }
     },
   }],

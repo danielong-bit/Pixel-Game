@@ -36,6 +36,13 @@ import {
   unlockCodexEntry,
   unlockSchoolIronGate,
 } from './paperBrideState';
+import {
+  TOWN_SHOPS,
+  findShopByEntityId,
+  findShopByRoomId,
+  type ShopGoodDef,
+  type TownShopDef,
+} from './shopCatalog';
 
 export interface HostProgressSyncPayload {
   bloodSealsBroken: 0 | 1 | 2 | 3;
@@ -59,6 +66,11 @@ export interface HostBridge {
   openBagPanel?: () => void;
   playTempleGateAnim?: (onEntered: () => void) => void;
   startBuddhaFinaleBattle?: () => void;
+  getWalletCoins?: () => number;
+  purchaseShopGood?: (
+    good: ShopGoodDef,
+    shop: TownShopDef
+  ) => { ok: boolean; coinsLeft: number; message: string };
 }
 
 const DIAL_CHARS = ['壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖', '拾'] as const;
@@ -70,6 +82,8 @@ export class PaperBrideHybridEngine {
 
   private activeRoomId: string | null = null;
   private roomFeedback = '';
+  private activeShopId: string | null = null;
+  private shopNotice = '';
   private activeDialogue: { def: SpotlightDialogueDef; index: number } | null = null;
   private activeMinigame: MinigameType | null = null;
   private codexOpen = false;
@@ -78,6 +92,7 @@ export class PaperBrideHybridEngine {
   private codexSceneMode: 'paper' | 'pixel' = 'paper';
   private codexCharForm: 'normal' | 'drained' | 'eldritch' | 'turnaround' = 'normal';
   private finaleOpen = false;
+  private softHintsEnabled = true;
 
   // Minigame working states
   private dialIndices = [0, 0, 0];
@@ -134,6 +149,7 @@ export class PaperBrideHybridEngine {
     return (
       coverOpen ||
       this.activeRoomId !== null ||
+      this.activeShopId !== null ||
       this.activeDialogue !== null ||
       this.activeMinigame !== null ||
       this.codexOpen ||
@@ -187,6 +203,8 @@ export class PaperBrideHybridEngine {
     this.state = createInitialInvestigationState();
     saveInvestigationState(this.state);
     this.activeRoomId = null;
+    this.activeShopId = null;
+    this.shopNotice = '';
     this.activeDialogue = null;
     this.activeMinigame = null;
     this.codexOpen = false;
@@ -253,6 +271,27 @@ export class PaperBrideHybridEngine {
     return this.openDialogue(dlgId);
   }
 
+  public openShop(shopId: string): boolean {
+    const shop = TOWN_SHOPS[shopId];
+    if (!shop) return false;
+    this.activeShopId = shop.id;
+    this.shopNotice = this.isSpiritActive() ? shop.greetingSpirit : shop.greetingNormal;
+    if (shop.codexId && unlockCodexEntry(this.state, shop.codexId)) {
+      const entry = CODEX_ENTRIES.find((e) => e.id === shop.codexId);
+      if (entry) this.notify(`人物图鉴已收录 · ${entry.title}`);
+      saveInvestigationState(this.state);
+    }
+    this.host.playBell?.();
+    this.renderAll();
+    return true;
+  }
+
+  public closeShop(): void {
+    this.activeShopId = null;
+    this.shopNotice = '';
+    this.renderAll();
+  }
+
   public openRoomByEntity(entityId: string): boolean {
     if (entityId === 'cat_alley') {
       return this.openDialogue('cat_alley');
@@ -261,8 +300,14 @@ export class PaperBrideHybridEngine {
       return this.openDialogue('npc_jiang_boatman');
     }
     const roomId = findRoomByEntityId(entityId);
-    if (!roomId) return false;
-    return this.openRoom(roomId);
+    if (roomId) {
+      return this.openRoom(roomId);
+    }
+    const shop = findShopByEntityId(entityId);
+    if (shop) {
+      return this.openShop(shop.id);
+    }
+    return false;
   }
 
   public openRoom(roomId: string): boolean {
@@ -388,6 +433,12 @@ export class PaperBrideHybridEngine {
             e.preventDefault();
             e.stopImmediatePropagation();
             this.finishDialogue();
+            return;
+          }
+          if (this.activeShopId) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            this.closeShop();
             return;
           }
           if (this.activeRoomId) {
@@ -694,6 +745,7 @@ export class PaperBrideHybridEngine {
       }
 
       ${this.activeRoomId ? this.renderRoomMarkup() : ''}
+      ${this.activeShopId ? this.renderShopMarkup() : ''}
       ${this.activeMinigame ? this.renderMinigameMarkup() : ''}
       ${this.activeDialogue ? this.renderDialogueMarkup() : ''}
       ${this.codexOpen ? this.renderCodexMarkup() : ''}
@@ -771,8 +823,10 @@ export class PaperBrideHybridEngine {
         ? `<div class="pb-grave-photo-blur" aria-hidden="true"></div>`
         : '';
 
+    const linkedShop = findShopByRoomId(room.id);
+
     return `
-      <div class="pb-room-overlay ${spirit ? 'is-spirit' : ''} ${stageClass}" id="pbRoomOverlay">
+      <div class="pb-room-overlay ${spirit ? 'is-spirit' : ''} ${this.softHintsEnabled ? 'hints-on' : 'hints-off'} ${stageClass}" id="pbRoomOverlay">
         <div class="pb-room-stage">
           <img class="pb-room-bg" src="${bgSrc}" alt="${room.title}" referrerpolicy="no-referrer" />
           ${blurredPhotoVeil}
@@ -789,6 +843,16 @@ export class PaperBrideHybridEngine {
               <span class="pb-room-seal">血封 ${this.state.bloodSealsBroken}/3</span>
             </div>
             <div class="pb-room-actions">
+              ${
+                linkedShop
+                  ? `<button type="button" class="pb-room-btn active-shop" id="pbRoomOpenShopBtn" data-shop-id="${linkedShop.id}">
+                      选购货品（${linkedShop.bossName}）
+                    </button>`
+                  : ''
+              }
+              <button type="button" class="pb-room-btn ${this.softHintsEnabled ? 'active-hint' : ''}" id="pbRoomHintToggle">
+                ${this.softHintsEnabled ? '微光引导：开' : '微光引导：关'}
+              </button>
               <button type="button" class="pb-room-btn ${spirit ? 'active-spirit' : ''}" id="pbRoomSpiritBtn">
                 ${spirit ? '[Q] 收回灵视' : '[Q] 开启灵视'}
               </button>
@@ -801,6 +865,92 @@ export class PaperBrideHybridEngine {
 
           <div class="pb-room-caption">
             <p>${this.roomFeedback || (spirit ? room.spiritAmbienceNote : room.ambienceNote)}</p>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderShopMarkup(): string {
+    if (!this.activeShopId) return '';
+    const shop = TOWN_SHOPS[this.activeShopId];
+    if (!shop) return '';
+    const spirit = this.isSpiritActive();
+    const coins = this.host.getWalletCoins ? this.host.getWalletCoins() : 0;
+    const bossSrc = resolveAsset(shop.bossPortraitKey);
+    const isCutout = bossSrc.endsWith('.png');
+    const greeting = spirit ? shop.greetingSpirit : shop.greetingNormal;
+
+    const goodsHtml = shop.goods
+      .map((good) => {
+        const canAfford = coins >= good.price;
+        return `
+          <div class="pb-shop-row">
+            <div class="pb-shop-row-main">
+              <div class="pb-shop-row-head">
+                <span class="pb-shop-good-name">${good.name}</span>
+                <span class="pb-sep" aria-hidden="true">·</span>
+                <span class="pb-shop-good-effect">${good.tag}</span>
+              </div>
+              <p class="pb-shop-good-desc">${spirit ? good.spiritDesc : good.desc}</p>
+            </div>
+            <div class="pb-shop-row-buy">
+              <span class="pb-shop-price">${good.price} 铜钱</span>
+              <button
+                type="button"
+                class="pb-shop-buy-btn ${canAfford ? '' : 'is-poor'}"
+                data-shop-good-id="${good.id}"
+                ${canAfford ? '' : 'disabled'}
+              >
+                ${canAfford ? '购入' : '钱不足'}
+              </button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    return `
+      <div class="pb-shop-overlay ${spirit ? 'is-spirit' : ''}" id="pbShopOverlay">
+        <div class="pb-shop-shell">
+          <div class="pb-shop-topbar">
+            <button type="button" class="pb-room-btn" id="pbShopCloseBtn">← ${this.activeRoomId ? '返回室内' : '离开铺面'} [ESC]</button>
+            <div class="pb-shop-heading">
+              <span class="pb-shop-title">${shop.shopName}</span>
+              <span class="pb-sep" aria-hidden="true">·</span>
+              <span class="pb-shop-cat">${shop.categoryLabel}</span>
+            </div>
+            <div class="pb-shop-tools">
+              <span class="pb-shop-wallet">随身铜钱：<strong>${coins}</strong> 枚</span>
+              <button type="button" class="pb-room-btn ${spirit ? 'active-spirit' : ''}" id="pbShopSpiritBtn">
+                ${spirit ? '[Q] 收回灵视' : '[Q] 开启灵视'}
+              </button>
+            </div>
+          </div>
+
+          <div class="pb-shop-body">
+            <div class="pb-shop-boss-col">
+              <div class="pb-shop-portrait ${isCutout ? 'is-cutout' : 'is-framed'}">
+                <img src="${bossSrc}" alt="${shop.bossName}" referrerpolicy="no-referrer" />
+              </div>
+              <div class="pb-shop-boss-meta">
+                <div class="pb-shop-boss-name">${shop.bossName}</div>
+                <div class="pb-shop-boss-title">${shop.bossTitle}</div>
+              </div>
+              <p class="pb-shop-greeting">${greeting}</p>
+              <div class="pb-shop-boss-actions">
+                <button type="button" class="pb-ctrl-btn" id="pbShopTalkBossBtn">与${shop.bossName}深聊</button>
+              </div>
+            </div>
+
+            <div class="pb-shop-ledger-col">
+              <div class="pb-shop-ledger-head">
+                <span>铺面现售货品</span>
+                <span class="pb-shop-ledger-sub">每处铺面货品各异 · 购入即刻生效或入囊</span>
+              </div>
+              <div class="pb-shop-goods-list">${goodsHtml}</div>
+              <div class="pb-shop-notice" id="pbShopNotice">${this.shopNotice || greeting}</div>
+            </div>
           </div>
         </div>
       </div>
@@ -854,7 +1004,7 @@ export class PaperBrideHybridEngine {
           </div>
 
           <div class="pb-portrait-col pb-portrait-right ${!isLeftActive ? 'is-speaking' : 'is-dimmed'} ${npcMoodClass}">
-            <div class="pb-portrait-frame ${isCat ? 'pb-portrait-cat-frame' : 'pb-portrait-cutout'}">
+            <div class="pb-portrait-frame ${isCat ? 'pb-portrait-cat-frame' : npcPortraitSrc.endsWith('.png') ? 'pb-portrait-cutout' : 'pb-portrait-framed'}">
               <img src="${npcPortraitSrc}" alt="${def.npcName}" referrerpolicy="no-referrer" />
             </div>
             <div class="pb-portrait-plate">
@@ -1221,6 +1371,16 @@ export class PaperBrideHybridEngine {
 
     // Room overlay controls
     this.root.querySelector('#pbBtnCloseRoom')?.addEventListener('click', () => this.closeRoom());
+    this.root.querySelector('#pbRoomOpenShopBtn')?.addEventListener('click', (ev) => {
+      const btn = ev.currentTarget as HTMLButtonElement;
+      const shopId = btn.dataset.shopId;
+      if (shopId) this.openShop(shopId);
+    });
+    this.root.querySelector('#pbRoomHintToggle')?.addEventListener('click', () => {
+      this.softHintsEnabled = !this.softHintsEnabled;
+      this.playSfx('sine', this.softHintsEnabled ? 520 : 340, this.softHintsEnabled ? 640 : 280, 0.06, 0.04);
+      this.renderAll();
+    });
     this.root.querySelector('#pbRoomSpiritBtn')?.addEventListener('click', () => this.toggleSpirit());
     this.root.querySelector('#pbRoomBagBtn')?.addEventListener('click', () => {
       this.closeRoom();
@@ -1234,6 +1394,37 @@ export class PaperBrideHybridEngine {
         btn.addEventListener('click', () => {
           const spot = room?.hotspots.find((h) => h.id === btn.dataset.hotspotId);
           if (spot) this.handleHotspotClick(spot);
+        });
+      });
+    }
+
+    // Shop Counter overlay controls
+    this.root.querySelector('#pbShopCloseBtn')?.addEventListener('click', () => this.closeShop());
+    this.root.querySelector('#pbShopSpiritBtn')?.addEventListener('click', () => this.toggleSpirit());
+    this.root.querySelector('#pbShopTalkBossBtn')?.addEventListener('click', () => {
+      const shop = this.activeShopId ? TOWN_SHOPS[this.activeShopId] : null;
+      if (shop) this.openDialogue(shop.bossDialogueId);
+    });
+    if (this.activeShopId) {
+      const shop = TOWN_SHOPS[this.activeShopId];
+      this.root.querySelectorAll<HTMLButtonElement>('[data-shop-good-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const goodId = btn.dataset.shopGoodId || '';
+          const good = shop?.goods.find((g) => g.id === goodId);
+          if (!shop || !good) return;
+          if (this.host.purchaseShopGood) {
+            const res = this.host.purchaseShopGood(good, shop);
+            this.shopNotice = res.message;
+            this.notify(res.message);
+            if (res.ok) {
+              this.playSfx('triangle', 640, 880, 0.1, 0.06);
+            } else {
+              this.playSfx('sawtooth', 180, 140, 0.1, 0.05);
+            }
+          } else {
+            this.shopNotice = `已购入【${good.name}】（${good.tag}）`;
+          }
+          this.renderAll();
         });
       });
     }
@@ -1467,10 +1658,7 @@ export class PaperBrideHybridEngine {
       #viewport.pb-overlay-open #bottomLeftMenu,
       #viewport.pb-overlay-open #skillBarRight,
       #viewport.pb-overlay-open #bottomHudCenter,
-      #viewport.pb-overlay-open #templeStageBar,
-      #viewport.pb-overlay-open #btnStreet3D,
-      #viewport.pb-overlay-open #btnStreetOrbit,
-      #viewport.pb-overlay-open #street3DStatus {
+      #viewport.pb-overlay-open #templeStageBar {
         opacity: 0 !important;
         pointer-events: none !important;
       }
@@ -1848,10 +2036,19 @@ export class PaperBrideHybridEngine {
         border-color: #e6594f;
         color: #ffdcd8;
       }
+      .pb-room-btn.active-hint {
+        border-color: #d9a452;
+        color: #f8e4bc;
+        background: rgba(54, 38, 18, 0.88);
+      }
       .pb-room-hotspots {
         position: absolute;
         inset: 0;
         z-index: 3;
+      }
+      @keyframes pbSoftHintBreath {
+        0%, 100% { transform: rotate(45deg) scale(1); opacity: 0.72; }
+        50% { transform: rotate(45deg) scale(1.22); opacity: 1; }
       }
       .pb-hotspot {
         position: absolute;
@@ -1862,43 +2059,73 @@ export class PaperBrideHybridEngine {
         gap: 6px;
         min-width: 44px;
         min-height: 44px;
-        background: rgba(232, 184, 102, 0.06);
-        border: 1px dashed rgba(232, 184, 102, 0.48);
-        transition: background-color 160ms ease, border-color 160ms ease;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: transform 160ms ease, opacity 160ms ease, background-color 160ms ease, border-color 160ms ease;
       }
       .pb-hotspot:hover {
-        background: rgba(232, 184, 102, 0.18);
-        border-color: #f7d68d;
+        background: radial-gradient(circle at center, rgba(217, 164, 82, 0.16) 0%, rgba(217, 164, 82, 0.02) 72%);
+        border-color: rgba(245, 198, 108, 0.45);
       }
-      .pb-hotspot.is-npc {
-        border-color: rgba(94, 234, 212, 0.5);
+      .pb-hotspot.is-npc:hover {
+        border-color: rgba(94, 234, 212, 0.52);
       }
-      .pb-hotspot.is-solved {
+      .pb-hotspot.is-solved:hover {
         border-color: rgba(108, 198, 152, 0.45);
       }
       .pb-hotspot-diamond {
-        width: 11px;
-        height: 11px;
+        width: 10px;
+        height: 10px;
         background: #f5ca7e;
         border: 1px solid #16100a;
         transform: rotate(45deg);
-        box-shadow: 0 0 10px rgba(245, 202, 126, 0.72);
+        box-shadow: 0 0 12px rgba(245, 202, 126, 0.82);
+        transition: transform 160ms ease, opacity 160ms ease;
+      }
+      .pb-room-overlay.hints-on .pb-hotspot-diamond {
+        animation: pbSoftHintBreath 2.4s ease-in-out infinite;
+      }
+      .pb-room-overlay.hints-off .pb-hotspot-diamond {
+        opacity: 0.14;
+      }
+      .pb-room-overlay.hints-off .pb-hotspot:hover .pb-hotspot-diamond {
+        opacity: 0.96;
+        transform: rotate(45deg) scale(1.18);
       }
       .pb-hotspot.is-npc .pb-hotspot-diamond {
         background: #5eead4;
+        box-shadow: 0 0 12px rgba(94, 234, 212, 0.78);
       }
       .pb-hotspot.is-solved .pb-hotspot-diamond {
         background: #6cc698;
+        box-shadow: 0 0 8px rgba(108, 198, 152, 0.55);
       }
       .pb-hotspot-label {
-        padding: 3px 9px;
-        background: rgba(9, 13, 21, 0.92);
-        border: 1px solid #a88952;
+        padding: 3px 10px;
+        background: rgba(11, 15, 23, 0.90);
+        border: 1px solid rgba(194, 152, 92, 0.65);
+        border-radius: 2px;
         color: #f5e9cf;
         font-size: 12px;
-        letter-spacing: 0.04em;
+        letter-spacing: 0.06em;
         white-space: nowrap;
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.72);
+        transition: opacity 160ms ease, transform 160ms ease;
+      }
+      .pb-room-overlay.hints-on .pb-hotspot-label {
+        opacity: 0.82;
+      }
+      .pb-room-overlay.hints-off .pb-hotspot-label {
+        opacity: 0;
+        transform: translateY(3px);
+        pointer-events: none;
+      }
+      .pb-hotspot:hover .pb-hotspot-label {
+        opacity: 1 !important;
+        transform: translateY(0) !important;
+        border-color: #f5c66c;
       }
       .pb-room-caption {
         position: absolute;
@@ -2516,6 +2743,285 @@ export class PaperBrideHybridEngine {
       @keyframes pbShockFade {
         0% { opacity: 0.95; }
         100% { opacity: 0; }
+      }
+
+      /* Framed JPG boss portraits in spotlight dialogues */
+      .pb-portrait-frame.pb-portrait-framed img {
+        object-fit: cover;
+        object-position: center 15%;
+      }
+      .pb-room-btn.active-shop {
+        background: linear-gradient(180deg, rgba(145, 42, 34, 0.96), rgba(92, 22, 18, 0.96));
+        border-color: #e4b970;
+        color: #fff6e0;
+      }
+
+      /* Jiangnan 7-Shop Counter Overlay (Xuan-paper ledger & dark timber) */
+      .pb-shop-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 44;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px 28px;
+        background: rgba(6, 9, 15, 0.86);
+        backdrop-filter: blur(5px);
+        pointer-events: auto;
+      }
+      .pb-shop-shell {
+        width: min(1040px, 100%);
+        max-height: 640px;
+        display: flex;
+        flex-direction: column;
+        background: #101620;
+        border: 1.5px solid #967747;
+        box-shadow: 0 28px 64px rgba(0, 0, 0, 0.9);
+        overflow: hidden;
+      }
+      .pb-shop-overlay.is-spirit .pb-shop-shell {
+        border-color: #b83d34;
+      }
+      .pb-shop-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 18px;
+        background: linear-gradient(180deg, #171f2d, #111722);
+        border-bottom: 1px solid rgba(181, 146, 86, 0.35);
+      }
+      .pb-shop-heading {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .pb-shop-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #f6e1b8;
+        letter-spacing: 0.08em;
+      }
+      .pb-shop-cat {
+        font-size: 12.5px;
+        color: #bda884;
+      }
+      .pb-shop-tools {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .pb-shop-wallet {
+        font-size: 13px;
+        color: #ebd3a3;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .pb-shop-wallet strong {
+        color: #fde047;
+        font-size: 15px;
+        margin: 0 2px;
+      }
+      .pb-shop-body {
+        display: grid;
+        grid-template-columns: 290px 1fr;
+        min-height: 0;
+        flex: 1;
+      }
+      .pb-shop-boss-col {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 18px;
+        background: linear-gradient(180deg, #141c28 0%, #0d131c 100%);
+        border-right: 1px solid rgba(181, 146, 86, 0.25);
+      }
+      .pb-shop-portrait {
+        width: 100%;
+        aspect-ratio: 3 / 4;
+        max-height: 280px;
+        background: radial-gradient(circle at 50% 38%, rgba(39, 52, 68, 0.88), #090d15 86%);
+        border: 1.5px solid #8a6e42;
+        overflow: hidden;
+      }
+      .pb-shop-portrait img {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .pb-shop-portrait.is-framed img {
+        object-fit: cover;
+        object-position: center 15%;
+      }
+      .pb-shop-portrait.is-cutout {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 10px 8px 0;
+      }
+      .pb-shop-portrait.is-cutout img {
+        object-fit: contain;
+        object-position: center bottom;
+      }
+      .pb-shop-boss-name {
+        font-size: 16px;
+        font-weight: 700;
+        color: #f6e0b3;
+        letter-spacing: 0.06em;
+      }
+      .pb-shop-boss-title {
+        font-size: 12px;
+        color: #a9b6c7;
+        margin-top: 2px;
+      }
+      .pb-shop-greeting {
+        margin: 0;
+        font-size: 12.5px;
+        line-height: 1.68;
+        color: #dfd4be;
+      }
+      .pb-shop-boss-actions {
+        margin-top: auto;
+        display: flex;
+      }
+      .pb-shop-boss-actions .pb-ctrl-btn {
+        width: 100%;
+      }
+      .pb-shop-ledger-col {
+        display: flex;
+        flex-direction: column;
+        padding: 18px 22px;
+        background: linear-gradient(180deg, #f3ead7 0%, #e7dac0 100%);
+        color: #261b12;
+        min-height: 0;
+      }
+      .pb-shop-overlay.is-spirit .pb-shop-ledger-col {
+        background: linear-gradient(180deg, #1b171b 0%, #131116 100%);
+        color: #e9ded0;
+      }
+      .pb-shop-ledger-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-bottom: 10px;
+        border-bottom: 1.5px solid rgba(92, 66, 36, 0.35);
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+      }
+      .pb-shop-overlay.is-spirit .pb-shop-ledger-head {
+        border-bottom-color: rgba(196, 86, 74, 0.38);
+      }
+      .pb-shop-ledger-sub {
+        font-size: 11.5px;
+        font-weight: 400;
+        opacity: 0.72;
+      }
+      .pb-shop-goods-list {
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        flex: 1;
+      }
+      .pb-shop-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 13px 4px;
+        border-bottom: 1px solid rgba(92, 66, 36, 0.2);
+      }
+      .pb-shop-overlay.is-spirit .pb-shop-row {
+        border-bottom-color: rgba(210, 175, 130, 0.16);
+      }
+      .pb-shop-row-main {
+        min-width: 0;
+        flex: 1;
+      }
+      .pb-shop-row-head {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .pb-shop-good-name {
+        font-size: 15px;
+        font-weight: 700;
+        color: #21150b;
+      }
+      .pb-shop-overlay.is-spirit .pb-shop-good-name {
+        color: #f6e1b8;
+      }
+      .pb-shop-good-effect {
+        font-size: 12px;
+        font-weight: 600;
+        color: #8f2d24;
+      }
+      .pb-shop-overlay.is-spirit .pb-shop-good-effect {
+        color: #f3b26a;
+      }
+      .pb-shop-good-desc {
+        margin: 4px 0 0;
+        font-size: 12.5px;
+        line-height: 1.55;
+        color: #4f3d2b;
+      }
+      .pb-shop-overlay.is-spirit .pb-shop-good-desc {
+        color: #c9beae;
+      }
+      .pb-shop-row-buy {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        shrink: 0;
+      }
+      .pb-shop-price {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #6b4618;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .pb-shop-overlay.is-spirit .pb-shop-price {
+        color: #f3ce88;
+      }
+      .pb-shop-buy-btn {
+        padding: 7px 18px;
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+        color: #fff7e6;
+        background: #922a22;
+        border: 1px solid #5e1812;
+        cursor: pointer;
+        transition: transform 140ms ease, background 140ms ease;
+      }
+      .pb-shop-buy-btn:hover:not(:disabled) {
+        background: #ad342a;
+        transform: translateY(-1px);
+      }
+      .pb-shop-buy-btn.is-poor,
+      .pb-shop-buy-btn:disabled {
+        background: rgba(96, 84, 70, 0.35);
+        border-color: rgba(96, 84, 70, 0.45);
+        color: rgba(65, 52, 40, 0.65);
+        cursor: not-allowed;
+      }
+      .pb-shop-overlay.is-spirit .pb-shop-buy-btn.is-poor,
+      .pb-shop-overlay.is-spirit .pb-shop-buy-btn:disabled {
+        color: rgba(200, 190, 175, 0.45);
+      }
+      .pb-shop-notice {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1.5px solid rgba(92, 66, 36, 0.3);
+        font-size: 12.5px;
+        line-height: 1.6;
+        color: #61261f;
+      }
+      .pb-shop-overlay.is-spirit .pb-shop-notice {
+        border-top-color: rgba(196, 86, 74, 0.35);
+        color: #f5cc84;
       }
     `;
     document.head.appendChild(style);

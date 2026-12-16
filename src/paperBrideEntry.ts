@@ -8,10 +8,12 @@ import {
   SPOTLIGHT_DIALOGUES,
   STORY_META,
 } from './paperBrideStory';
+import * as ZERO_CLIP_NAV from './zeroClipNav';
 
 declare global {
   interface Window {
     PAPER_BRIDE?: PaperBrideHybridEngine;
+    ZERO_CLIP_NAV?: typeof ZERO_CLIP_NAV;
     PAPER_BRIDE_CONFIG?: {
       storyMeta: typeof STORY_META;
       assets: typeof DEFAULT_PAPER_BRIDE_ASSETS;
@@ -25,6 +27,8 @@ declare global {
 }
 
 initBundledPaperBrideAssets();
+
+window.ZERO_CLIP_NAV = ZERO_CLIP_NAV;
 
 window.PAPER_BRIDE_CONFIG = {
   storyMeta: STORY_META,
@@ -50,6 +54,13 @@ function bootstrapPaperBride(): void {
     openBagPanel: () => window.__HOST_PB_BRIDGE__?.openBagPanel?.(),
     playTempleGateAnim: (cb) => window.__HOST_PB_BRIDGE__?.playTempleGateAnim?.(cb),
     startBuddhaFinaleBattle: () => window.__HOST_PB_BRIDGE__?.startBuddhaFinaleBattle?.(),
+    getWalletCoins: () => window.__HOST_PB_BRIDGE__?.getWalletCoins?.() ?? 0,
+    purchaseShopGood: (good, shop) =>
+      window.__HOST_PB_BRIDGE__?.purchaseShopGood?.(good, shop) ?? {
+        ok: true,
+        coinsLeft: 0,
+        message: `已购入【${good.name}】`,
+      },
   };
   const engine = new PaperBrideHybridEngine(host);
   window.PAPER_BRIDE = engine;

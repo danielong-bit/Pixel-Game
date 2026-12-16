@@ -57,6 +57,7 @@ export const STREET_WALK_RECTS: readonly StreetRect[] = [
   { x1: 65, x2: 1735, y1: 345, y2: 545, z: 0, region: 'main_street' },
   // Upper doorways & stone step pads along north edge of Main Street (cleanly spaced, zero overlap)
   { x1: 240, x2: 380, y1: 295, y2: 360, z: 8, region: 'doorstep' },   // ③ School gate steps
+  { x1: 485, x2: 610, y1: 325, y2: 360, z: 4, region: 'doorstep' },   // 🥟 Baozi Shop front
   { x1: 780, x2: 910, y1: 280, y2: 360, z: 8, region: 'doorstep' },   // ④ Mysterious mansion steps
   { x1: 1030, x2: 1155, y1: 325, y2: 360, z: 4, region: 'doorstep' }, // 🍵 Apothecary front
   { x1: 1280, x2: 1430, y1: 325, y2: 360, z: 4, region: 'doorstep' }, // 🍜 Noodle stall front
@@ -125,8 +126,11 @@ export function clampStreetCamera(
 export const STREET_ENTITIES: readonly StreetEntityDef[] = [
   { id: 'street_to_gate',        type: 'facility',      name: '⑨ 灵佛镇牌坊 · 归路迷雾',     x: 120,  y: 454,  radius: 90 },
   { id: 'street_to_school',      type: 'portal',        name: '③ 灵佛学堂 · 校门',           x: 310,  y: 332,  radius: 92 },
+  { id: 'street_baozi_shop',     type: 'facility',      name: '🥟 王大娘包子铺 · 现蒸笼屉',  x: 545,  y: 358,  radius: 68 },
+  { id: 'street_news_stand',     type: 'facility',      name: '📰 灵佛早报摊 · 报童阿明',    x: 445,  y: 534,  radius: 66 },
+  { id: 'street_fortune_stall',  type: 'facility',      name: '🎋 铁口算命摊 · 袁半仙',      x: 760,  y: 534,  radius: 66 },
   { id: 'street_to_mansion',     type: 'portal',        name: '④ 神秘房子 · 封锁铁门后',     x: 846,  y: 325,  radius: 92 },
-  { id: 'street_apothecary',     type: 'facility',      name: '🍵 百草堂药铺 · 孙大夫',      x: 1085, y: 358,  radius: 68 },
+  { id: 'street_apothecary',     type: 'facility',      name: '🍵 百草堂医馆 · 孙大夫',      x: 1085, y: 358,  radius: 68 },
   { id: 'noodle',                type: 'facility',      name: '🍜 深夜茶面摊 · 赵师傅',      x: 1355, y: 368,  radius: 72 },
   { id: 'vending',               type: 'facility',      name: '🐟 诡异贩卖机 · 灵视探查',    x: 1588, y: 372,  radius: 68 },
   { id: 'cat_alley',             type: 'cat',           name: '🐈‍⬛ 黑猫 · 开启灵视',          x: 1488, y: 448,  radius: 66 },
@@ -135,7 +139,8 @@ export const STREET_ENTITIES: readonly StreetEntityDef[] = [
   { id: 'street_to_temple_gate', type: 'portal',        name: '⛩️ 灵佛古寺正山门 · 智净法师', x: 1988, y: 760,  radius: 96 },
   { id: 'street_to_back_alley',  type: 'facility',      name: '🏮 阴暗小巷 · 更夫老耿',      x: 1120, y: 745,  radius: 84 },
   { id: 'street_to_lin_house',   type: 'portal',        name: '⑤ 林家老宅 · 推门入宅院',     x: 276,  y: 978,  radius: 92 },
-  { id: 'street_to_paper_shop',  type: 'portal',        name: '⑥ 纸扎铺 · 孙掌柜',           x: 684,  y: 978,  radius: 92 },
+  { id: 'street_to_paper_shop',  type: 'portal',        name: '⑥ 红灯纸扎铺 · 孙掌柜',       x: 684,  y: 978,  radius: 92 },
+  { id: 'street_flower_stall',   type: 'facility',      name: '🌸 水岸花摊 · 卖花姑娘阿莲',  x: 960,  y: 986,  radius: 66 },
   { id: 'street_to_pier',        type: 'facility',      name: '⑦ 水巷码头 · 船夫老蒋',       x: 1485, y: 1142, radius: 88 },
   // ⑧ Expanded Southern Graveyard interactive landmarks (walkable across any of the 3 bridges)
   { id: 'grave_brazier',         type: 'facility',      name: '🔥 乱葬岗 · 引魂火盆',        x: 980,  y: 1618, radius: 82 },
