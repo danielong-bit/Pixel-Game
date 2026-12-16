@@ -1,10 +1,19 @@
 export const STREET_W = 2240;
-export const STREET_H = 1260;
+export const STREET_H = 2040;
 
 export interface StreetZoneResult {
   walkable: boolean;
   z: number;
-  region?: 'main_street' | 'west_alley' | 'east_alley' | 'lower_lane' | 'pier' | 'temple_steps' | 'doorstep';
+  region?:
+    | 'main_street'
+    | 'west_alley'
+    | 'east_alley'
+    | 'lower_lane'
+    | 'pier'
+    | 'bridge'
+    | 'graveyard'
+    | 'temple_steps'
+    | 'doorstep';
 }
 
 export interface StreetEntityDef {
@@ -33,30 +42,32 @@ export interface StreetRect {
 }
 
 /**
- * 2D walkable zones aligned 1:1 with public/assets/map_street_town.jpg (2240x1260):
+ * Seamless 2D walkable zones (2240x2040) combining Lingfo Town (y: 0..1260),
+ * 3 arched canal bridges (y: 1110..1465), and the sprawling southern Graveyard (y: 1435..1965):
  * - Top-Left: School gate & Mysterious Mansion steps
- * - Center horizontal: Wide cobblestone Main Street (West Paifang -> Noodle Stall -> Fused Outer Temple Plaza -> East Temple Steps)
- * - Right side: Crimson-walled Ancient Temple (upper east stairs + grand south Mountain Gate -> opens door animation directly into inner_courtyard!)
+ * - Center horizontal: Wide cobblestone Main Street (West Paifang -> Apothecary -> Noodle Stall -> Aquarium -> East Temple Steps)
+ * - Right side: Crimson-walled Ancient Temple (upper east stairs + grand south Mountain Gate)
  * - Vertical downward: West Alley (西小巷) & East Alley (东小巷)
- * - Lower horizontal: Waterside cobblestone lane fronting Lin Family (⑤ 林家) & Paper Shop (⑥ 纸扎铺)
- * - Very bottom: Stone steps down onto wooden Ferry Pier (⑦ 码头渡口) beside the canal boat
+ * - Lower horizontal: Waterside cobblestone lane fronting Lin Family (⑤ 林家老宅) & Paper Shop (⑥ 纸扎铺)
+ * - Canal Pier & 3 Arched Bridges: Walk straight down onto the wooden pier and across any of 3 bridges
+ * - South Bank (y: 1435..1965): Expanded ⑧ 荒山乱葬岗 with dense tombstones, brazier & interactive graves
  */
 export const STREET_WALK_RECTS: readonly StreetRect[] = [
   // Main horizontal cobblestone avenue (West archway to East Temple stairs)
   { x1: 65, x2: 1735, y1: 345, y2: 545, z: 0, region: 'main_street' },
-  // Upper doorways & stone step pads along north edge of Main Street
+  // Upper doorways & stone step pads along north edge of Main Street (cleanly spaced, zero overlap)
   { x1: 240, x2: 380, y1: 295, y2: 360, z: 8, region: 'doorstep' },   // ③ School gate steps
   { x1: 780, x2: 910, y1: 280, y2: 360, z: 8, region: 'doorstep' },   // ④ Mysterious mansion steps
-  { x1: 1085, x2: 1220, y1: 325, y2: 360, z: 4, region: 'doorstep' }, // 🍵 Apothecary front
+  { x1: 1030, x2: 1155, y1: 325, y2: 360, z: 4, region: 'doorstep' }, // 🍵 Apothecary front
   { x1: 1280, x2: 1430, y1: 325, y2: 360, z: 4, region: 'doorstep' }, // 🍜 Noodle stall front
-  { x1: 1515, x2: 1695, y1: 335, y2: 365, z: 4, region: 'doorstep' }, // 🐟 Fused Outer Temple Plaza (Aquarium Vending + Spirit Seal)
+  { x1: 1515, x2: 1705, y1: 335, y2: 365, z: 4, region: 'doorstep' }, // 🐟 Fused Outer Temple Plaza
 
   // East Temple approach steps directly off east Main Street
   { x1: 1690, x2: 1765, y1: 385, y2: 535, z: 12, region: 'temple_steps' },
 
   // Two vertical cobblestone alleys descending DOWN from Main Street to the lower lane
-  { x1: 1058, x2: 1182, y1: 530, y2: 1015, z: 0, region: 'west_alley' }, // 西小巷 (under central Paifang)
-  { x1: 1422, x2: 1536, y1: 530, y2: 1015, z: 0, region: 'east_alley' }, // 东小巷 (aligned with pier steps)
+  { x1: 1058, x2: 1182, y1: 530, y2: 1015, z: 0, region: 'west_alley' }, // 西小巷
+  { x1: 1422, x2: 1536, y1: 530, y2: 1015, z: 0, region: 'east_alley' }, // 东小巷
 
   // Continuous lower waterside cobblestone lane (Lin Family -> Paper Shop -> Alleys -> Pier -> Temple steps)
   { x1: 78, x2: 2160, y1: 976, y2: 1076, z: 0, region: 'lower_lane' },
@@ -68,15 +79,24 @@ export const STREET_WALK_RECTS: readonly StreetRect[] = [
   { x1: 1915, x2: 2095, y1: 875, y2: 995, z: 8, region: 'temple_steps' },
   { x1: 1908, x2: 2078, y1: 706, y2: 895, z: 16, region: 'temple_steps' },
 
-  // Stone stairways & bottom wooden Ferry Pier (⑦ 码头渡口) on the canal
-  { x1: 1142, x2: 1245, y1: 1058, y2: 1125, z: -4, region: 'pier' },  // Left pier steps
-  { x1: 1410, x2: 1558, y1: 1015, y2: 1125, z: -4, region: 'pier' },  // Center pier steps
-  { x1: 1758, x2: 1860, y1: 1058, y2: 1125, z: -4, region: 'pier' },  // Right pier steps
+  // Stone stairways & wooden Ferry Pier (⑦ 码头渡口) on the north canal bank
+  { x1: 1142, x2: 1245, y1: 1058, y2: 1135, z: -4, region: 'pier' },  // Left pier steps
+  { x1: 1410, x2: 1558, y1: 1015, y2: 1135, z: -4, region: 'pier' },  // Center pier steps
+  { x1: 1758, x2: 1860, y1: 1058, y2: 1135, z: -4, region: 'pier' },  // Right pier steps
   { x1: 1228, x2: 1770, y1: 1096, y2: 1184, z: -8, region: 'pier' },  // Wooden pier planks
+
+  // Three arched canal bridges spanning south straight into the Graveyard (continuous walking, zero cut!)
+  { x1: 1144, x2: 1242, y1: 1110, y2: 1468, z: 2, region: 'bridge' }, // 西石拱桥 (West Bridge)
+  { x1: 1420, x2: 1550, y1: 1165, y2: 1468, z: 4, region: 'bridge' }, // 渡口中桥 (Center Grand Bridge)
+  { x1: 1758, x2: 1858, y1: 1110, y2: 1468, z: 2, region: 'bridge' }, // 东木石桥 (East Bridge)
+
+  // Expanded ⑧ 荒山乱葬岗 (Haunted Hillside Graveyard) across south canal bank
+  { x1: 210, x2: 2040, y1: 1435, y2: 1565, z: -2, region: 'graveyard' }, // North riverside bank linking all 3 bridges
+  { x1: 180, x2: 2020, y1: 1550, y2: 1965, z: 0, region: 'graveyard' },  // Main graveyard mound trails & shrine plateau
 ];
 
 export function getStreetZone(x: number, y: number): StreetZoneResult {
-  if (x < 65 || x > STREET_W - 65 || y < 275 || y > STREET_H - 72) {
+  if (x < 65 || x > STREET_W - 65 || y < 275 || y > STREET_H - 65) {
     return { walkable: false, z: 0 };
   }
   for (const r of STREET_WALK_RECTS) {
@@ -100,34 +120,36 @@ export function clampStreetCamera(
 }
 
 /**
- * Fused Outer-Temple ("古寺外 · 子时水巷") landmarks now live right beside the Noodle Stall & Temple Wall:
- * - vending: Aquarium Vending Machine (x: 1582, y: 372)
- * - cat_alley: Living Ginger Cat A-Gan strolling right on the wet cobblestones (home x: 1490, y: 425)
- * - alley_spirit_seal: Hidden Spirit Vision Wall Inscription on the temple masonry (x: 1680, y: 365)
- * - street_to_alley & street_to_temple_gate: Trigger first-person temple door opening animation -> inner_courtyard (前院)!
+ * Streamlined continuous Lingfo Town landmarks (zero overlapping shop radii + southern bridges & graveyard):
  */
 export const STREET_ENTITIES: readonly StreetEntityDef[] = [
-  { id: 'street_to_gate',        type: 'portal',        name: '⑨ 入镇牌坊 (西镇口)',         x: 120,  y: 454,  radius: 96 },
-  { id: 'street_to_school',      type: 'portal',        name: '③ 古镇学校 · 校门',           x: 310,  y: 332,  radius: 96 },
-  { id: 'street_to_mansion',     type: 'portal',        name: '④ 神秘老宅 (紧挨学校)',       x: 846,  y: 325,  radius: 96 },
-  { id: 'street_apothecary',     type: 'facility',      name: '🍵 百草堂药铺 (热汤回阳)',    x: 1152, y: 362,  radius: 90 },
-  { id: 'noodle',                type: 'facility',      name: '🍜 深夜茶面摊 (第一视角)',    x: 1355, y: 368,  radius: 90 },
-  { id: 'vending',               type: 'facility',      name: '🐟 水族馆贩卖机 (投币/阴债)', x: 1582, y: 372,  radius: 92 },
-  { id: 'cat_alley',             type: 'cat',           name: '🐱 橘猫·阿柑',                x: 1490, y: 428,  radius: 76 },
-  { id: 'alley_spirit_seal',     type: 'spirit_puzzle', name: '隐墨壁铭 (阴阳眼谜题)',       x: 1678, y: 365,  radius: 84, spiritOnly: true },
-  { id: 'street_to_alley',       type: 'portal',        name: '⛩️ 推门进入【② 古寺前院】',   x: 1700, y: 462,  radius: 96 },
-  { id: 'street_to_temple_gate', type: 'portal',        name: '⛩️ 古寺正山门 · 推门入前院',  x: 1988, y: 760,  radius: 102 },
-  { id: 'street_to_back_alley',  type: 'portal',        name: '🏮 阴雾小巷 · 巷中暗弄',      x: 1120, y: 745,  radius: 86 },
-  { id: 'street_to_lin_house',   type: 'portal',        name: '⑤ 林家 · 青砖宅院',           x: 276,  y: 978,  radius: 96 },
-  { id: 'street_to_paper_shop',  type: 'portal',        name: '⑥ 纸扎铺 · 红灯铺面',         x: 684,  y: 978,  radius: 96 },
-  { id: 'street_to_pier',        type: 'portal',        name: '⑦ 码头渡口 · 登船入运河',     x: 1485, y: 1142, radius: 104 },
+  { id: 'street_to_gate',        type: 'facility',      name: '⑨ 灵佛镇牌坊 · 归路迷雾',     x: 120,  y: 454,  radius: 90 },
+  { id: 'street_to_school',      type: 'portal',        name: '③ 灵佛学堂 · 校门',           x: 310,  y: 332,  radius: 92 },
+  { id: 'street_to_mansion',     type: 'portal',        name: '④ 神秘房子 · 封锁铁门后',     x: 846,  y: 325,  radius: 92 },
+  { id: 'street_apothecary',     type: 'facility',      name: '🍵 百草堂药铺 · 孙大夫',      x: 1085, y: 358,  radius: 68 },
+  { id: 'noodle',                type: 'facility',      name: '🍜 深夜茶面摊 · 赵师傅',      x: 1355, y: 368,  radius: 72 },
+  { id: 'vending',               type: 'facility',      name: '🐟 诡异贩卖机 · 灵视探查',    x: 1588, y: 372,  radius: 68 },
+  { id: 'cat_alley',             type: 'cat',           name: '🐈‍⬛ 黑猫 · 开启灵视',          x: 1488, y: 448,  radius: 66 },
+  { id: 'alley_spirit_seal',     type: 'spirit_puzzle', name: '古寺墙铭 · 灵视线索',         x: 1692, y: 358,  radius: 62, spiritOnly: true },
+  { id: 'street_to_alley',       type: 'portal',        name: '⛩️ 灵佛古寺 · 东阶入内院',    x: 1715, y: 468,  radius: 82 },
+  { id: 'street_to_temple_gate', type: 'portal',        name: '⛩️ 灵佛古寺正山门 · 智净法师', x: 1988, y: 760,  radius: 96 },
+  { id: 'street_to_back_alley',  type: 'facility',      name: '🏮 阴暗小巷 · 更夫老耿',      x: 1120, y: 745,  radius: 84 },
+  { id: 'street_to_lin_house',   type: 'portal',        name: '⑤ 林家老宅 · 推门入宅院',     x: 276,  y: 978,  radius: 92 },
+  { id: 'street_to_paper_shop',  type: 'portal',        name: '⑥ 纸扎铺 · 孙掌柜',           x: 684,  y: 978,  radius: 92 },
+  { id: 'street_to_pier',        type: 'facility',      name: '⑦ 水巷码头 · 船夫老蒋',       x: 1485, y: 1142, radius: 88 },
+  // ⑧ Expanded Southern Graveyard interactive landmarks (walkable across any of the 3 bridges)
+  { id: 'grave_brazier',         type: 'facility',      name: '🔥 乱葬岗 · 引魂火盆',        x: 980,  y: 1618, radius: 82 },
+  { id: 'grave_stone_1',         type: 'facility',      name: '🪦 民国残碑 · 模糊遗照',      x: 620,  y: 1705, radius: 78 },
+  { id: 'grave_stone_2',         type: 'facility',      name: '🪦 青苔合葬碑 · 林氏故人',    x: 1265, y: 1665, radius: 78 },
+  { id: 'grave_stone_3',         type: 'facility',      name: '🪦 断碑孤冢 · 异乡旅人',      x: 1565, y: 1775, radius: 78 },
+  { id: 'grave_shrine',          type: 'facility',      name: '⛩️ 岗南荒祠 · 残香旧冢',      x: 1825, y: 1835, radius: 86 },
 ];
 
 export const STREET_CAT_WAYPOINTS = [
-  { x: 1530, y: 424, prefer: 'sit' as const },     // Watching the glowing cyan aquarium vending machine
-  { x: 1418, y: 432, prefer: 'sleep' as const },   // Warm noodle stall edge
-  { x: 1500, y: 486, prefer: 'stretch' as const }, // Wet cobblestones between stall & temple
-  { x: 1626, y: 446, prefer: 'sit' as const },     // Beside temple east steps
+  { x: 1530, y: 446, prefer: 'sit' as const },     // Watching the glowing cyan aquarium vending machine
+  { x: 1418, y: 446, prefer: 'sleep' as const },   // Warm noodle stall edge
+  { x: 1500, y: 492, prefer: 'stretch' as const }, // Wet cobblestones between stall & temple
+  { x: 1626, y: 456, prefer: 'sit' as const },     // Beside temple east steps
 ];
 
 export const STREET_SPAWNS: Record<string, StreetSpawn> = {
@@ -143,7 +165,7 @@ export const STREET_SPAWNS: Record<string, StreetSpawn> = {
   home:            { x: 276,  y: 1018, facing4: 'down' },
   paper_shop:      { x: 684,  y: 1018, facing4: 'down' },
   pier:            { x: 1485, y: 1120, facing4: 'up' },
-  graveyard:       { x: 1650, y: 1025, facing4: 'left' },
+  graveyard:       { x: 1485, y: 1520, facing4: 'down' },
   default:         { x: 1320, y: 470,  facing4: 'down' },
 };
 
@@ -152,22 +174,18 @@ export function getStreetSpawn(prevScene?: string): StreetSpawn {
 }
 
 /**
- * Automatic walk-boundary exits for the 2D street scene:
- * - Far West -> 'gate' (⑨ 入镇牌坊)
- * - Far East Main Street stairs OR South Temple Mountain Gate -> 'temple_door_anim' (triggers first-person temple door opening animation -> inner_courtyard!)
- * - North doorways -> 'school_yard', 'house'
- * - Lower-left doorways -> 'home_front' (⑤ 林家), 'paper_shop' (⑥ 纸扎铺)
- * - Very bottom wooden pier edge -> 'pier' (⑦ 码头渡口)
+ * Automatic walk-boundary exits for the continuous one-shot 2D street scene:
+ * - Outdoor landmarks (West Paifang, Back Alley, Bottom Wooden Pier, 3 Bridges & Graveyard) stay seamlessly on 'street'.
+ * - Far East Main Street stairs OR South Temple Mountain Gate -> 'temple_door_anim' (triggers first-person temple door opening animation -> inner_courtyard!).
+ * - Real building interiors only -> 'school_yard', 'house', 'home' (multi-zone Lin Family Manor), 'paper_shop'.
  */
 export function checkStreetBoundaryExit(x: number, y: number): string | null {
-  if (x <= 72 && y >= 350 && y <= 540) return 'gate';
   if (x >= 1732 && y >= 390 && y <= 530) return 'temple_door_anim';
   if (y <= 724 && x >= 1912 && x <= 2070) return 'temple_door_anim';
   if (y <= 306 && x >= 250 && x <= 370) return 'school_yard';
   if (y <= 292 && x >= 790 && x <= 900) return 'house';
-  if (y <= 952 && x >= 232 && x <= 322 && y >= 940) return 'home_front';
+  if (y <= 952 && x >= 232 && x <= 322 && y >= 940) return 'home';
   if (y <= 952 && x >= 632 && x <= 736 && y >= 940) return 'paper_shop';
-  if (y >= 1174 && x >= 1245 && x <= 1755) return 'pier';
   return null;
 }
 
@@ -200,6 +218,6 @@ export function projectStreetToTownMap(wx: number, wy: number): { u: number; v: 
   const ty = Math.max(0, Math.min(1, wy / STREET_H));
   return {
     u: 0.20 + tx * 0.54,
-    v: 0.34 + ty * 0.50,
+    v: 0.28 + ty * 0.62,
   };
 }

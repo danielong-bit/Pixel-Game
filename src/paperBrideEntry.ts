@@ -40,12 +40,16 @@ function bootstrapPaperBride(): void {
   if (!viewport) return;
   const host: HostBridge = {
     syncSpiritToHost: (active) => window.__HOST_PB_BRIDGE__?.syncSpiritToHost?.(active),
+    syncProgressToHost: (payload) => window.__HOST_PB_BRIDGE__?.syncProgressToHost?.(payload),
     showToast: (msg) => window.__HOST_PB_BRIDGE__?.showToast?.(msg),
     playTone: (t, f1, f2, dur, vol) => window.__HOST_PB_BRIDGE__?.playTone?.(t, f1, f2, dur, vol),
     playBell: () => window.__HOST_PB_BRIDGE__?.playBell?.(),
+    playSealBreak: () => window.__HOST_PB_BRIDGE__?.playSealBreak?.(),
     openSettings: () => window.__HOST_PB_BRIDGE__?.openSettings?.(),
     openWorldMap: () => window.__HOST_PB_BRIDGE__?.openWorldMap?.(),
+    openBagPanel: () => window.__HOST_PB_BRIDGE__?.openBagPanel?.(),
     playTempleGateAnim: (cb) => window.__HOST_PB_BRIDGE__?.playTempleGateAnim?.(cb),
+    startBuddhaFinaleBattle: () => window.__HOST_PB_BRIDGE__?.startBuddhaFinaleBattle?.(),
   };
   const engine = new PaperBrideHybridEngine(host);
   window.PAPER_BRIDE = engine;

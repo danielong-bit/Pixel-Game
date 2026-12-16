@@ -1,104 +1,123 @@
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import test from 'node:test';
 import {
   APOTHECARY_DIAL_SOLUTION,
-  BUDDHA_CHIME_SEQUENCE,
+  BACKYARD_WELL_SEQUENCE,
+  BUDDHA_BREAK_SEQUENCE,
   LIN_TABLET_SOLUTION,
-  PAPER_EYE_SEQUENCE,
+  PAPER_SHOP_RITUAL_SEQUENCE,
+  breakFirstBloodSeal,
   canTriggerBuddhaFinale,
-  checkTempleGateAccess,
-  completeBuddhaFinale,
+  checkRoomAccess,
   createInitialInvestigationState,
   findRoomByEntityId,
   getCodexProgress,
-  getCurrentObjective,
+  getCurrentAct,
   grantPuzzleItem,
+  lightInnerCourtyardIncense,
   solveApothecaryDial,
-  solveBuddhaChime,
+  solveBackyardWellSeal,
+  solveBuddhaObsession,
   solveLinTablets,
-  solvePaperShopEyes,
+  solvePaperShopRitual,
+  unlockSchoolIronGate,
 } from './paperBrideState';
 
-test('full interlocking town puzzle chain from locked temple to Buddha finale', () => {
-  const st = createInitialInvestigationState();
+describe('《明灯传 · 极乐之梦》（灵佛镇）五幕解谜与血封状态机', () => {
+  it('completes the full 5-act interlocking chain from Act 1 Wish Page to Blood Seal 3/3 Finale', () => {
+    const state = createInitialInvestigationState();
+    assert.equal(getCurrentAct(state), 1);
+    assert.equal(state.bloodSealsBroken, 0);
+    assert.equal(state.templeStage, 0);
 
-  // 1. Temple gate starts locked with helpful missing-relic guidance
-  const gateBefore = checkTempleGateAccess(st);
-  assert.equal(gateBefore.canEnter, false);
-  assert.ok(gateBefore.missingNames.length >= 2);
+    // Locked gates before progression
+    assert.equal(checkRoomAccess(state, 'mystery_house').allowed, false);
+    assert.equal(checkRoomAccess(state, 'temple_backyard').allowed, false);
+    assert.equal(checkRoomAccess(state, 'temple_buddha').allowed, false);
 
-  // 2. Black cat unlocks Spirit Vision
-  assert.match(getCurrentObjective(st), /墨团/);
-  st.spiritUnlocked = true;
+    // Act 1: Solve Apothecary dial -> grants 《民国许愿残页》
+    state.spiritUnlocked = true;
+    assert.equal(solveApothecaryDial(state, ['壹', '壹', '壹']).ok, false);
+    const apothRes = solveApothecaryDial(state, APOTHECARY_DIAL_SOLUTION);
+    assert.equal(apothRes.ok, true);
+    assert.ok(state.inventory.includes('wish_page'));
+    assert.equal(getCurrentAct(state), 2);
 
-  // 3. Apothecary 3-char dial lock rejects wrong combo, accepts 贰叁柒
-  assert.equal(solveApothecaryDial(st, ['壹', '贰', '叁']).ok, false);
-  const apoth = solveApothecaryDial(st, APOTHECARY_DIAL_SOLUTION);
-  assert.equal(apoth.ok, true);
-  assert.ok(st.inventory.includes('cinnabar_powder'));
-  assert.ok(st.inventory.includes('school_copper_key'));
+    // Act 2: Lin residence tablets -> 【裂纹牌位】; Paper Shop ritual -> 【生锈铁钥匙】 + 【朱砂黄符】
+    assert.equal(solveLinTablets(state, ['太公', '长房', '外姓', '次房', '无名']).ok, false);
+    assert.equal(solveLinTablets(state, LIN_TABLET_SOLUTION).ok, true);
+    assert.ok(state.inventory.includes('cracked_tablet'));
 
-  // 4. School locked box grants gazetteer page
-  st.flags.opened_school_box = true;
-  grantPuzzleItem(st, 'gazetteer_page');
-  assert.ok(st.inventory.includes('gazetteer_page'));
+    assert.equal(solvePaperShopRitual(state, ['spirit_eye', 'red_thread', 'cinnabar_seal']).ok, false);
+    const paperRes = solvePaperShopRitual(state, PAPER_SHOP_RITUAL_SEQUENCE);
+    assert.equal(paperRes.ok, true);
+    assert.ok(state.inventory.includes('rusty_iron_key'));
+    assert.ok(state.inventory.includes('cinnabar_talisman'));
+    assert.equal(getCurrentAct(state), 3);
 
-  // 5. Lin Residence 5 spirit tablets -> grants left temple ring
-  assert.equal(solveLinTablets(st, ['太公', '长房', '次房', '外姓', '无名']).ok, false);
-  const lin = solveLinTablets(st, LIN_TABLET_SOLUTION);
-  assert.equal(lin.ok, true);
-  assert.equal(lin.forgedTempleKey, false);
-  assert.ok(st.inventory.includes('temple_ring_left'));
+    // Act 3: Unlock School Iron Gate -> collect 3 monk clues -> break Blood Seal 1/3 (Stage 1)
+    assert.equal(unlockSchoolIronGate(state).ok, true);
+    assert.equal(checkRoomAccess(state, 'mystery_house').allowed, true);
+    assert.equal(breakFirstBloodSeal(state).ok, false); // missing clues
 
-  // 6. Paper Effigy Shop cinnabar eye-dotting -> grants right ring + incense & auto-forges full Temple Key!
-  assert.equal(solvePaperShopEyes(st, ['lips', 'left_brow', 'right_eyes']).ok, false);
-  const paper = solvePaperShopEyes(st, PAPER_EYE_SEQUENCE);
-  assert.equal(paper.ok, true);
-  assert.equal(paper.forgedTempleKey, true);
-  assert.ok(st.inventory.includes('temple_gate_key'));
-  assert.ok(st.inventory.includes('temple_incense'));
-  assert.equal(st.inventory.includes('temple_ring_left'), false);
-  assert.equal(st.inventory.includes('temple_ring_right'), false);
+    grantPuzzleItem(state, 'annotated_sutra');
+    grantPuzzleItem(state, 'monk_diary');
+    grantPuzzleItem(state, 'temple_guide_incense');
 
-  // 7. Pier lantern tally grants Buddha chime sequence
-  grantPuzzleItem(st, 'pier_ferry_tally');
+    const seal1 = breakFirstBloodSeal(state);
+    assert.equal(seal1.ok, true);
+    assert.equal(seal1.justBroken, true);
+    assert.equal(state.bloodSealsBroken, 1);
+    assert.equal(state.templeStage, 1);
+    assert.equal(getCurrentAct(state), 4);
 
-  // 8. Temple gate now unlocks cleanly
-  const gateAfter = checkTempleGateAccess(st);
-  assert.equal(gateAfter.canEnter, true);
-  assert.equal(gateAfter.justUnlocked, true);
-  assert.equal(st.templeGateUnlocked, true);
+    // Act 4: Light Inner Courtyard Incense -> Moon Gate -> Backyard Well Seal -> Blood Seal 2/3 (Stage 2)
+    assert.equal(lightInnerCourtyardIncense(state).ok, true);
+    assert.equal(checkRoomAccess(state, 'temple_backyard').allowed, true);
 
-  // 9. Buddha finale requires incense lit + chime solved + Spirit Vision ON
-  assert.equal(canTriggerBuddhaFinale(st).ready, false);
-  st.flags.temple_incense_lit = true;
-  assert.equal(canTriggerBuddhaFinale(st).ready, false);
-  assert.equal(solveBuddhaChime(st, ['心', '生', '尘']).ok, false);
-  assert.equal(solveBuddhaChime(st, BUDDHA_CHIME_SEQUENCE).ok, true);
-  assert.equal(canTriggerBuddhaFinale(st).ready, false); // Spirit Vision still off
-  st.spiritActive = true;
-  assert.equal(canTriggerBuddhaFinale(st).ready, true);
+    assert.equal(solveBackyardWellSeal(state, ['醒', '执', '渡']).ok, false);
+    const seal2 = solveBackyardWellSeal(state, BACKYARD_WELL_SEQUENCE);
+    assert.equal(seal2.ok, true);
+    assert.equal(state.bloodSealsBroken, 2);
+    assert.equal(state.templeStage, 2);
+    assert.equal(state.buddhaDoorUnlocked, true);
+    assert.equal(checkRoomAccess(state, 'temple_buddha').allowed, true);
+    assert.equal(getCurrentAct(state), 5);
 
-  completeBuddhaFinale(st);
-  assert.equal(st.finaleCompleted, true);
-  assert.ok(st.inventory.includes('buddha_heart_relic'));
-  assert.ok(getCodexProgress(st).unlocked >= 8);
-});
+    // Act 5: Buddha Hall obsession finale requires Spirit Vision ON
+    state.spiritActive = false;
+    assert.equal(canTriggerBuddhaFinale(state).ready, false);
 
-test('all major town buildings map to Paper Bride close-up rooms', () => {
-  const expected: Array<[string, string]> = [
-    ['street_to_gate', 'gate_arch'],
-    ['street_apothecary', 'apothecary_tea'],
-    ['noodle', 'apothecary_tea'],
-    ['street_to_school', 'school_classroom'],
-    ['street_to_mansion', 'mansion_ruin'],
-    ['street_to_lin_house', 'lin_residence'],
-    ['street_to_paper_shop', 'paper_shop'],
-    ['street_to_pier', 'pier_dock'],
-    ['street_to_alley', 'temple_buddha'],
-    ['street_to_temple_gate', 'temple_buddha'],
-  ];
-  for (const [entityId, roomId] of expected) {
-    assert.equal(findRoomByEntityId(entityId), roomId);
-  }
+    state.spiritActive = true;
+    assert.equal(canTriggerBuddhaFinale(state).ready, true);
+    assert.equal(solveBuddhaObsession(state, ['归', '执', '灯']).ok, false);
+    const finale = solveBuddhaObsession(state, BUDDHA_BREAK_SEQUENCE);
+    assert.equal(finale.ok, true);
+    assert.equal(state.bloodSealsBroken, 3);
+    assert.equal(state.templeStage, 3);
+    assert.equal(state.finaleCompleted, true);
+    assert.ok(state.inventory.includes('bright_lantern_heart'));
+
+    const codex = getCodexProgress(state);
+    assert.equal(codex.sceneTotal, 12);
+    assert.equal(codex.charTotal, 10);
+    assert.ok(codex.unlocked >= 8);
+  });
+
+  it('maps every major Lingfo Town building entity to its Paper Bride close-up room', () => {
+    assert.equal(findRoomByEntityId('street_to_gate'), 'gate_arch');
+    assert.equal(findRoomByEntityId('street_apothecary'), 'apothecary_tea');
+    assert.equal(findRoomByEntityId('noodle'), 'noodle_stall');
+    assert.equal(findRoomByEntityId('vending'), 'vending_alley');
+    assert.equal(findRoomByEntityId('home_inner_room'), 'lin_inner_room');
+    assert.equal(findRoomByEntityId('lin_ancestral_altar_spot'), 'lin_residence');
+    assert.equal(findRoomByEntityId('grave_stone_1'), 'graveyard_tomb');
+    assert.equal(findRoomByEntityId('grave_stone_2'), 'graveyard_tomb');
+    assert.equal(findRoomByEntityId('street_to_paper_shop'), 'paper_shop');
+    assert.equal(findRoomByEntityId('street_to_school'), 'school_classroom');
+    assert.equal(findRoomByEntityId('street_to_mansion'), 'mystery_house');
+    assert.equal(findRoomByEntityId('street_to_temple_gate'), 'temple_inner');
+    assert.equal(findRoomByEntityId('inner_to_courtyard'), 'temple_backyard');
+    assert.equal(findRoomByEntityId('inner_to_buddha'), 'temple_buddha');
+  });
 });

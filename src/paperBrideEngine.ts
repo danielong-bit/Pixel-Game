@@ -1,6 +1,7 @@
 import {
   CODEX_ENTRIES,
   PAPER_BRIDE_ROOMS,
+  PROTAGONIST_FORM_ASSETS,
   PUZZLE_ITEMS,
   SPOTLIGHT_DIALOGUES,
   STORY_META,
@@ -10,35 +11,54 @@ import {
   type RoomHotspotDef,
   type SpotlightDialogueDef,
   resolveAsset,
+  resolveEldritchPortrait,
   resolveStreetNeighbourDialogueId,
 } from './paperBrideStory';
 import {
   type InvestigationState,
+  breakFirstBloodSeal,
   canTriggerBuddhaFinale,
-  checkTempleGateAccess,
-  completeBuddhaFinale,
+  checkRoomAccess,
   createInitialInvestigationState,
   findRoomByEntityId,
   getCodexProgress,
+  getCurrentAct,
   getCurrentObjective,
   grantPuzzleItem,
+  lightInnerCourtyardIncense,
   loadInvestigationState,
   saveInvestigationState,
   solveApothecaryDial,
-  solveBuddhaChime,
+  solveBackyardWellSeal,
+  solveBuddhaObsession,
   solveLinTablets,
-  solvePaperShopEyes,
+  solvePaperShopRitual,
   unlockCodexEntry,
+  unlockSchoolIronGate,
 } from './paperBrideState';
+
+export interface HostProgressSyncPayload {
+  bloodSealsBroken: 0 | 1 | 2 | 3;
+  templeStage: 0 | 1 | 2 | 3;
+  ironGateUnlocked: boolean;
+  moonGateUnlocked: boolean;
+  buddhaDoorUnlocked: boolean;
+  finaleCompleted: boolean;
+  grantedItemId?: string;
+}
 
 export interface HostBridge {
   syncSpiritToHost?: (active: boolean) => void;
+  syncProgressToHost?: (payload: HostProgressSyncPayload) => void;
   showToast?: (msg: string) => void;
   playTone?: (type: OscillatorType, f1: number, f2: number, dur: number, vol?: number) => void;
   playBell?: () => void;
+  playSealBreak?: () => void;
   openSettings?: () => void;
   openWorldMap?: () => void;
+  openBagPanel?: () => void;
   playTempleGateAnim?: (onEntered: () => void) => void;
+  startBuddhaFinaleBattle?: () => void;
 }
 
 const DIAL_CHARS = ['壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖', '拾'] as const;
@@ -53,17 +73,21 @@ export class PaperBrideHybridEngine {
   private activeDialogue: { def: SpotlightDialogueDef; index: number } | null = null;
   private activeMinigame: MinigameType | null = null;
   private codexOpen = false;
-  private codexTab: 'character' | 'scene' | 'relic' = 'character';
+  private codexTab: 'scene' | 'character' = 'scene';
   private codexDetailId: string | null = null;
+  private codexSceneMode: 'paper' | 'pixel' = 'paper';
+  private codexCharForm: 'normal' | 'drained' | 'eldritch' | 'turnaround' = 'normal';
   private finaleOpen = false;
 
   // Minigame working states
   private dialIndices = [0, 0, 0];
   private tabletOrder: string[] = ['太公', '无名', '长房', '外姓', '次房'];
   private tabletSelectedIdx: number | null = null;
-  private eyeSteps: string[] = [];
-  private chimeStrikes: string[] = [];
+  private ritualSteps: string[] = [];
+  private wellSteps: string[] = [];
+  private buddhaSteps: string[] = [];
   private minigameFeedback = '';
+  private shockFlash = false;
 
   constructor(host: HostBridge = {}) {
     this.host = host;
@@ -72,7 +96,6 @@ export class PaperBrideHybridEngine {
 
   public mount(viewport: HTMLElement): void {
     if (this.root) return;
-    viewport.classList.add('pb-puzzle-mode');
     this.injectStyles();
 
     const layer = document.createElement('div');
@@ -82,20 +105,34 @@ export class PaperBrideHybridEngine {
 
     this.bindGlobalKeys();
     this.syncSpiritHost();
+    this.syncProgressHost();
     this.renderAll();
 
-    // Gently launch the arrival story prologue on first visit so players immediately meet Lin Qi & black cat Motuan
-    if (!this.state.introSeen) {
-      window.setTimeout(() => {
-        if (!this.activeRoomId && !this.activeDialogue && !this.codexOpen) {
-          this.openDialogue('intro_arrival');
-        }
-      }, 420);
+    // Defer arrival prologue until Title Cover is dismissed so modals never overlap the start cover
+    const launchIntroIfNeeded = () => {
+      if (!this.state.introSeen && !this.activeRoomId && !this.activeDialogue && !this.codexOpen) {
+        this.openDialogue('intro_arrival');
+      }
+    };
+    const titleCover = document.getElementById('mdTitleCover');
+    if (titleCover && !titleCover.classList.contains('is-hidden')) {
+      window.addEventListener(
+        'md:enter-town',
+        () => {
+          window.setTimeout(launchIntroIfNeeded, 260);
+        },
+        { once: true }
+      );
+    } else if (!this.state.introSeen) {
+      window.setTimeout(launchIntroIfNeeded, 450);
     }
   }
 
   public isBlockingWorldInput(): boolean {
+    const titleCover = document.getElementById('mdTitleCover');
+    const coverOpen = !!(titleCover && !titleCover.classList.contains('is-hidden'));
     return (
+      coverOpen ||
       this.activeRoomId !== null ||
       this.activeDialogue !== null ||
       this.activeMinigame !== null ||
@@ -108,13 +145,42 @@ export class PaperBrideHybridEngine {
     return this.state.spiritUnlocked && this.state.spiritActive;
   }
 
-  /** Normal world = Phase 1 (0), Spirit Vision active = Phase 2 (1) */
-  public getForcedWorldStage(): number {
-    return this.isSpiritActive() ? 1 : 0;
+  /**
+   * Computes world visual stage (0..3) when not overridden by F10 Dev Console:
+   * - Surface world (Spirit OFF) = stage 0 (or stage 1+ atmospheric ash if seals broken & in temple)
+   * - Spirit Vision ON = at least stage 1 (pale drained NPCs + eerie Lingfo ruins), escalating with bloodSealsBroken
+   */
+  public getSuggestedWorldStage(sceneId?: string): number {
+    if (sceneId === 'buddha_hall') {
+      return this.state.templeStage;
+    }
+    if (!this.isSpiritActive()) {
+      return 0;
+    }
+    if (this.state.bloodSealsBroken >= 2) return 2;
+    return 1;
   }
 
   public getState(): InvestigationState {
     return this.state;
+  }
+
+  public unlockAllForDev(): void {
+    this.state.spiritUnlocked = true;
+    this.state.ironGateUnlocked = true;
+    this.state.moonGateUnlocked = true;
+    this.state.buddhaDoorUnlocked = true;
+    for (const entry of CODEX_ENTRIES) {
+      this.state.codexUnlocked[entry.id] = true;
+    }
+    for (const key of Object.keys(PUZZLE_ITEMS)) {
+      if (key !== 'bright_lantern_heart') {
+        grantPuzzleItem(this.state, key);
+      }
+    }
+    saveInvestigationState(this.state);
+    this.syncProgressHost();
+    this.renderAll();
   }
 
   public resetProgress(): void {
@@ -127,15 +193,25 @@ export class PaperBrideHybridEngine {
     this.codexDetailId = null;
     this.finaleOpen = false;
     this.syncSpiritHost();
+    this.syncProgressHost();
     this.renderAll();
     this.openDialogue('intro_arrival');
   }
 
+  public setSpiritFromHost(active: boolean): void {
+    if (active && !this.state.spiritUnlocked) {
+      this.state.spiritUnlocked = true;
+    }
+    if (this.state.spiritActive === active) return;
+    this.state.spiritActive = active;
+    saveInvestigationState(this.state);
+    this.renderAll();
+  }
+
   public toggleSpirit(): boolean {
     if (!this.state.spiritUnlocked) {
-      this.notify('黑猫「墨团」正对着古寺红墙炸毛——先点击黑猫互动，才能借它开启灵视 [Q]。');
-      this.playSfx('sine', 240, 180, 0.12, 0.06);
-      return false;
+      this.state.spiritUnlocked = true;
+      this.notify('黑猫弓背竖瞳，替你开启了【灵视】！');
     }
     this.state.spiritActive = !this.state.spiritActive;
     saveInvestigationState(this.state);
@@ -149,8 +225,10 @@ export class PaperBrideHybridEngine {
     );
     this.notify(
       this.state.spiritActive
-        ? '灵视已启 · 晴日褪去，阴雾古镇显出第二阶段真形'
-        : '灵视已敛 · 古镇恢复晴日表界景象'
+        ? this.state.bloodSealsBroken >= 1
+          ? '灵视全开 · 阴雾与黑灰浮现，镇民显出里世界虚耗与畸变真形'
+          : '灵视已启 · 网红滤镜褪去，灵佛镇民国废墟与苍白镇民显形'
+        : '灵视已敛 · 灵佛镇退回表世界晴日景象'
     );
     this.renderAll();
     return this.state.spiritActive;
@@ -162,7 +240,7 @@ export class PaperBrideHybridEngine {
     this.activeDialogue = { def, index: 0 };
     if (def.codexId && unlockCodexEntry(this.state, def.codexId)) {
       const entry = CODEX_ENTRIES.find((e) => e.id === def.codexId);
-      if (entry) this.notify(`图鉴已收录 · ${entry.title}`);
+      if (entry) this.notify(`角色图鉴已收录 · ${entry.title}`);
       saveInvestigationState(this.state);
     }
     this.playSfx('sine', 420, 520, 0.08, 0.05);
@@ -179,6 +257,9 @@ export class PaperBrideHybridEngine {
     if (entityId === 'cat_alley') {
       return this.openDialogue('cat_alley');
     }
+    if (entityId === 'street_to_pier' || entityId === 'pier_boatman') {
+      return this.openDialogue('npc_jiang_boatman');
+    }
     const roomId = findRoomByEntityId(entityId);
     if (!roomId) return false;
     return this.openRoom(roomId);
@@ -188,23 +269,21 @@ export class PaperBrideHybridEngine {
     const room = PAPER_BRIDE_ROOMS[roomId];
     if (!room) return false;
 
-    if (room.requiresTempleUnlock) {
-      const access = checkTempleGateAccess(this.state);
-      if (!access.canEnter) {
-        this.playSfx('sawtooth', 160, 110, 0.2, 0.06);
-        this.notify(`古寺山门紧锁 · 尚缺：${access.missingNames.join('、')}`);
-        return true;
-      }
-      if (access.justUnlocked) {
-        saveInvestigationState(this.state);
-        this.notify('左右铜环扣合锁孔，古寺朱漆山门缓缓开启！');
-        if (this.host.playTempleGateAnim) {
-          this.host.playTempleGateAnim(() => {
-            this.enterRoomNow(room);
-          });
-          return true;
-        }
-      }
+    const access = checkRoomAccess(this.state, roomId);
+    if (!access.allowed) {
+      this.playSfx('sawtooth', 160, 110, 0.2, 0.06);
+      this.notify(access.reason);
+      return true;
+    }
+
+    // Play the temple door animation when first stepping into Inner Courtyard from street
+    if (roomId === 'temple_inner' && !this.state.flags.entered_temple_inner && this.host.playTempleGateAnim) {
+      this.state.flags.entered_temple_inner = true;
+      saveInvestigationState(this.state);
+      this.host.playTempleGateAnim(() => {
+        this.enterRoomNow(room);
+      });
+      return true;
     }
 
     this.enterRoomNow(room);
@@ -233,7 +312,7 @@ export class PaperBrideHybridEngine {
     this.renderAll();
   }
 
-  public openCodex(tab?: 'character' | 'scene' | 'relic'): void {
+  public openCodex(tab?: 'scene' | 'character'): void {
     if (tab) this.codexTab = tab;
     this.codexOpen = true;
     this.codexDetailId = null;
@@ -251,10 +330,20 @@ export class PaperBrideHybridEngine {
     this.host.syncSpiritToHost?.(this.isSpiritActive());
   }
 
+  private syncProgressHost(grantedItemId?: string): void {
+    this.host.syncProgressToHost?.({
+      bloodSealsBroken: this.state.bloodSealsBroken,
+      templeStage: this.state.templeStage,
+      ironGateUnlocked: this.state.ironGateUnlocked,
+      moonGateUnlocked: this.state.moonGateUnlocked,
+      buddhaDoorUnlocked: this.state.buddhaDoorUnlocked,
+      finaleCompleted: this.state.finaleCompleted,
+      grantedItemId,
+    });
+  }
+
   private notify(msg: string): void {
-    if (this.host.showToast) {
-      this.host.showToast(msg);
-    }
+    this.host.showToast?.(msg);
   }
 
   private playSfx(type: OscillatorType, f1: number, f2: number, dur: number, vol = 0.06): void {
@@ -265,25 +354,11 @@ export class PaperBrideHybridEngine {
     window.addEventListener(
       'keydown',
       (e) => {
-        if (e.altKey || e.ctrlKey || e.metaKey) return;
-        const k = e.key.toLowerCase();
+        if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+        const key = e.key.toLowerCase();
 
-        if (k === 'b' && !this.activeDialogue && !this.activeMinigame && !this.finaleOpen) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          if (this.codexOpen) this.closeCodex();
-          else this.openCodex();
-          return;
-        }
-
-        if (k === 'q' && this.isBlockingWorldInput()) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          this.toggleSpirit();
-          return;
-        }
-
-        if (e.key === 'Escape') {
+        // Escape closes active Paper Bride modal cleanly layer by layer
+        if (key === 'escape') {
           if (this.finaleOpen) {
             e.preventDefault();
             e.stopImmediatePropagation();
@@ -291,17 +366,15 @@ export class PaperBrideHybridEngine {
             this.renderAll();
             return;
           }
-          if (this.codexDetailId) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            this.codexDetailId = null;
-            this.renderAll();
-            return;
-          }
           if (this.codexOpen) {
             e.preventDefault();
             e.stopImmediatePropagation();
-            this.closeCodex();
+            if (this.codexDetailId) {
+              this.codexDetailId = null;
+              this.renderAll();
+            } else {
+              this.closeCodex();
+            }
             return;
           }
           if (this.activeMinigame) {
@@ -323,12 +396,33 @@ export class PaperBrideHybridEngine {
             this.closeRoom();
             return;
           }
+          return;
         }
 
-        if ((e.key === ' ' || e.key === 'Enter') && this.activeDialogue) {
+        // Advance dialogue on Space / Enter / E
+        if (this.activeDialogue && (key === ' ' || key === 'enter' || key === 'e')) {
           e.preventDefault();
           e.stopImmediatePropagation();
-          this.advanceDialogue();
+          if (!e.repeat) this.advanceDialogue();
+          return;
+        }
+
+        // [Q] toggles Spirit Vision live inside rooms & spotlight dialogues
+        if (key === 'q' && this.isBlockingWorldInput() && !this.codexOpen && !this.finaleOpen) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (!e.repeat) this.toggleSpirit();
+          return;
+        }
+
+        // [K] quick shortcut for 场景/角色作画图鉴 (also accessible via left dock & HUD)
+        if (key === 'k' && !this.activeMinigame) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (!e.repeat) {
+            if (this.codexOpen) this.closeCodex();
+            else this.openCodex();
+          }
         }
       },
       true
@@ -337,10 +431,9 @@ export class PaperBrideHybridEngine {
 
   private advanceDialogue(): void {
     if (!this.activeDialogue) return;
-    const { def, index } = this.activeDialogue;
-    if (index + 1 < def.lines.length) {
+    if (this.activeDialogue.index < this.activeDialogue.def.lines.length - 1) {
       this.activeDialogue.index += 1;
-      this.playSfx('sine', 440, 490, 0.06, 0.04);
+      this.playSfx('sine', 440, 520, 0.06, 0.04);
       this.renderAll();
     } else {
       this.finishDialogue();
@@ -349,43 +442,60 @@ export class PaperBrideHybridEngine {
 
   private finishDialogue(): void {
     if (!this.activeDialogue) return;
-    const { def } = this.activeDialogue;
+    const def = this.activeDialogue.def;
     this.activeDialogue = null;
     if (def.id === 'intro_arrival') {
       this.state.introSeen = true;
     }
     if (def.unlockSpiritOnFinish && !this.state.spiritUnlocked) {
       this.state.spiritUnlocked = true;
-      this.notify('已借黑猫「墨团」觉醒灵视！按 [Q] 可随时在晴日表界与阴雾里界间切换');
-      this.host.playBell?.();
+      this.notify('已借黑猫解锁【灵视】！按 [Q] 即可切换表世界与灵佛镇里世界。');
     }
     saveInvestigationState(this.state);
     this.renderAll();
   }
 
-  private handleHotspotClick(room: PaperBrideRoomDef, spot: RoomHotspotDef): void {
+  private handleHotspotClick(spot: RoomHotspotDef): void {
     const spirit = this.isSpiritActive();
 
-    // Special case: Lin Residence bottom drawer requires tablets solved
-    if (spot.id === 'lin_drawer') {
-      if (this.state.flags.took_lin_ring) {
-        this.roomFeedback = spot.solvedText || spot.normalInspect;
-      } else if (this.state.flags.solved_lin_tablets) {
-        this.state.flags.took_lin_ring = true;
-        const res = grantPuzzleItem(this.state, 'temple_ring_left');
+    if (spot.triggersDialogueId) {
+      this.openDialogue(spot.triggersDialogueId);
+      return;
+    }
+
+    // Already solved flag check (unless it opens another room or triggers finale)
+    if (spot.solvedFlag && this.state.flags[spot.solvedFlag] && !spot.opensRoomId && !spot.triggersFinale) {
+      this.roomFeedback = spot.solvedText || (spirit ? spot.spiritInspect : spot.normalInspect);
+      this.renderAll();
+      return;
+    }
+
+    // Act 3: Mystery House Blood Seal 1/3 break
+    if (spot.breaksBloodSeal === 1) {
+      if (!spirit) {
+        this.roomFeedback = '血封在肉眼下隐约发暗——请先按 [Q] 开启黑猫【灵视】再破除此封！';
+        this.playSfx('sine', 220, 170, 0.1, 0.05);
+        this.renderAll();
+        return;
+      }
+      const res = breakFirstBloodSeal(this.state);
+      this.roomFeedback = res.message;
+      if (res.ok) {
         saveInvestigationState(this.state);
-        this.roomFeedback = res.forgedTempleKey
-          ? '暗格中取出【山门铜环·左半】，与右半扣合为【古寺山门铜环钥】！'
-          : '拉开供桌暗格，取出【山门铜环 · 左半】！';
-        this.notify(this.roomFeedback);
+        this.syncProgressHost();
+        if (res.justBroken) {
+          this.host.playSealBreak?.();
+          this.triggerShockFlash();
+          this.notify(res.message);
+        }
       } else {
-        this.roomFeedback = spirit ? spot.spiritInspect : spot.normalInspect;
+        this.playSfx('sawtooth', 175, 130, 0.12, 0.05);
       }
       this.renderAll();
       return;
     }
 
-    // Special case: Buddha finale crack
+    // Act 5: Buddha Finale check
     if (spot.triggersFinale) {
       if (this.state.finaleCompleted) {
         this.finaleOpen = true;
@@ -395,39 +505,50 @@ export class PaperBrideHybridEngine {
       const check = canTriggerBuddhaFinale(this.state);
       if (!check.ready) {
         this.roomFeedback = check.reason;
-        this.playSfx('sine', 220, 175, 0.14, 0.06);
+        this.playSfx('sine', 210, 160, 0.12, 0.05);
         this.renderAll();
         return;
       }
-      completeBuddhaFinale(this.state);
-      saveInvestigationState(this.state);
-      this.host.playBell?.();
-      this.finaleOpen = true;
-      this.renderAll();
+      this.openMinigame('buddha_break_obsession');
       return;
     }
 
-    // Already solved hotspot
-    if (spot.solvedFlag && this.state.flags[spot.solvedFlag] && spot.solvedText) {
-      this.roomFeedback = spot.solvedText;
-      this.renderAll();
+    // Room-to-room transition hotspot (e.g., Iron Gate -> Mystery House, Moon Gate -> Backyard, Backyard -> Buddha Hall)
+    if (spot.opensRoomId) {
+      if (spot.unlocksIronGate && !this.state.ironGateUnlocked) {
+        const selected = this.state.selectedItemId;
+        const hasKey = this.state.inventory.includes('rusty_iron_key');
+        if (!hasKey) {
+          this.roomFeedback = spot.wrongItemHint || '需要【生锈铁钥匙】才能打开【封锁铁门】。';
+          this.playSfx('sawtooth', 180, 140, 0.12, 0.05);
+          this.renderAll();
+          return;
+        }
+        if (selected !== 'rusty_iron_key') {
+          this.roomFeedback = '请先点击下方证物栏选中【生锈铁钥匙】，再点击封锁铁门开锁！';
+          this.playSfx('sine', 260, 210, 0.09, 0.05);
+          this.renderAll();
+          return;
+        }
+        const unlocked = unlockSchoolIronGate(this.state);
+        this.state.selectedItemId = null;
+        saveInvestigationState(this.state);
+        this.syncProgressHost();
+        this.host.playBell?.();
+        this.notify(unlocked.message);
+      }
+      this.openRoom(spot.opensRoomId);
       return;
     }
 
-    // NPC Dialogue inside a room
-    if (spot.triggersDialogue) {
-      this.openDialogue(spot.triggersDialogue);
-      return;
-    }
-
-    // Item-gated hotspot (School iron box, Paper shop effigies, Temple censer)
+    // Item-gated hotspot (e.g. Inner courtyard incense, Backyard well talisman)
     if (spot.requiredItem) {
       const selected = this.state.selectedItemId;
       const hasItem = this.state.inventory.includes(spot.requiredItem);
       if (selected !== spot.requiredItem) {
         if (hasItem) {
           const itemDef = PUZZLE_ITEMS[spot.requiredItem];
-          this.roomFeedback = `请先点击下方道具栏选中【${itemDef?.name || '对应道具'}】，再点击此处使用。`;
+          this.roomFeedback = `请先点击下方证物栏选中【${itemDef?.name || '对应证物'}】，再点击此处使用。`;
         } else {
           this.roomFeedback =
             spot.wrongItemHint || (spirit ? spot.spiritInspect : spot.normalInspect);
@@ -437,49 +558,45 @@ export class PaperBrideHybridEngine {
         return;
       }
 
-      // Correct item selected!
+      if (spot.lightsInnerIncense) {
+        const res = lightInnerCourtyardIncense(this.state);
+        this.state.selectedItemId = null;
+        saveInvestigationState(this.state);
+        this.syncProgressHost();
+        this.host.playBell?.();
+        this.roomFeedback = res.message;
+        this.notify(res.message);
+        this.renderAll();
+        return;
+      }
+
       if (spot.triggersMinigame) {
         this.openMinigame(spot.triggersMinigame);
         return;
       }
-
-      if (spot.solvedFlag) this.state.flags[spot.solvedFlag] = true;
-      this.state.selectedItemId = null;
-      const gained: string[] = [];
-      if (spot.grantsItems) {
-        for (const itemId of spot.grantsItems) {
-          const r = grantPuzzleItem(this.state, itemId);
-          if (r.added) gained.push(PUZZLE_ITEMS[itemId]?.name || itemId);
-        }
-      }
-      saveInvestigationState(this.state);
-      this.host.playBell?.();
-      this.roomFeedback =
-        spot.solvedText ||
-        (gained.length ? `已使用道具，获得【${gained.join('、')}】！` : '机关已触发！');
-      this.notify(this.roomFeedback);
-      this.renderAll();
-      return;
     }
 
-    // Minigame hotspot without upfront item requirement
+    // Minigame hotspot
     if (spot.triggersMinigame) {
       this.openMinigame(spot.triggersMinigame);
       return;
     }
 
-    // Spirit-revealed pickup (e.g. Pier lantern tally)
+    // Pickup hotspot
     if (spot.grantsItems && spot.grantsItems.length > 0) {
-      if (!spirit && spot.id === 'pier_lantern_tally') {
+      if (spot.id === 'alley_wall_wish' && !spirit) {
         this.roomFeedback = spot.normalInspect;
-        this.playSfx('sine', 280, 230, 0.1, 0.05);
+        this.playSfx('sine', 260, 210, 0.09, 0.05);
         this.renderAll();
         return;
       }
       const gained: string[] = [];
       for (const itemId of spot.grantsItems) {
         const res = grantPuzzleItem(this.state, itemId);
-        if (res.added) gained.push(PUZZLE_ITEMS[itemId]?.name || itemId);
+        if (res.added) {
+          gained.push(PUZZLE_ITEMS[itemId]?.name || itemId);
+          this.syncProgressHost(itemId);
+        }
       }
       if (spot.solvedFlag) this.state.flags[spot.solvedFlag] = true;
       saveInvestigationState(this.state);
@@ -500,6 +617,14 @@ export class PaperBrideHybridEngine {
     this.renderAll();
   }
 
+  private triggerShockFlash(): void {
+    this.shockFlash = true;
+    window.setTimeout(() => {
+      this.shockFlash = false;
+      this.renderAll();
+    }, 420);
+  }
+
   private openMinigame(type: MinigameType): void {
     this.activeMinigame = type;
     this.minigameFeedback = '';
@@ -508,10 +633,12 @@ export class PaperBrideHybridEngine {
     } else if (type === 'tablets_lin') {
       this.tabletOrder = ['太公', '无名', '长房', '外姓', '次房'];
       this.tabletSelectedIdx = null;
-    } else if (type === 'eye_paper_shop') {
-      this.eyeSteps = [];
-    } else if (type === 'chime_buddha') {
-      this.chimeStrikes = [];
+    } else if (type === 'ritual_paper_shop') {
+      this.ritualSteps = [];
+    } else if (type === 'well_backyard') {
+      this.wellSteps = [];
+    } else if (type === 'buddha_break_obsession') {
+      this.buddhaSteps = [];
     }
     this.playSfx('sine', 390, 470, 0.09, 0.05);
     this.renderAll();
@@ -521,44 +648,50 @@ export class PaperBrideHybridEngine {
     if (!this.root) return;
     const overlayActive = this.isBlockingWorldInput();
     this.root.parentElement?.classList.toggle('pb-overlay-open', overlayActive);
+
     const spirit = this.isSpiritActive();
+    const act = getCurrentAct(this.state);
     const codexProg = getCodexProgress(this.state);
     const objective = getCurrentObjective(this.state);
     const selectedItem = this.state.selectedItemId
       ? PUZZLE_ITEMS[this.state.selectedItemId]
       : null;
 
+    const showInvBar = this.activeRoomId !== null && !this.codexOpen && !this.finaleOpen;
+
     this.root.innerHTML = `
-      <!-- Top-Left Streamlined Exploration Header -->
-      <div class="pb-hud-left ${spirit ? 'is-spirit' : ''}" id="pbHudTopLeft">
-        <button type="button" class="pb-avatar-btn" id="pbBtnOpenProtag" title="查看林栖与黑猫墨团图鉴">
-          <img src="${resolveAsset('portrait_protagonist')}" alt="${STORY_META.protagonistName}" referrerpolicy="no-referrer" />
-        </button>
-        <div class="pb-hud-meta">
-          <div class="pb-hud-title-row">
-            <span class="pb-hud-name">${STORY_META.protagonistName}</span>
-            <span class="pb-sep" aria-hidden="true">·</span>
-            <span class="pb-hud-cat">${STORY_META.blackCatName}</span>
-            <span class="pb-sep" aria-hidden="true">·</span>
-            <span class="pb-hud-phase ${spirit ? 'spirit' : ''}">${spirit ? '里界 · 第二阶段' : '表界 · 晴日'}</span>
-          </div>
-          <div class="pb-hud-objective" id="pbObjectiveTxt">${objective}</div>
-          <div class="pb-hud-controls">
-            <button type="button" id="pbBtnSpirit" class="pb-ctrl-btn ${spirit ? 'active-spirit' : ''} ${!this.state.spiritUnlocked ? 'locked' : ''}">
-              ${
-                !this.state.spiritUnlocked
-                  ? '[Q] 灵视（先找黑猫）'
-                  : spirit
-                    ? '[Q] 灵视已启 · 收回'
-                    : '[Q] 借黑猫开灵视'
-              }
-            </button>
-            <button type="button" id="pbBtnCodex" class="pb-ctrl-btn">图鉴 [B] ${codexProg.unlocked}/${codexProg.total}</button>
-            <button type="button" id="pbBtnIntro" class="pb-ctrl-btn">序章</button>
-            <button type="button" id="pbBtnSettings" class="pb-ctrl-btn">设置</button>
-          </div>
-        </div>
-      </div>
+      ${
+        !overlayActive
+          ? `<!-- Ornate Top-Center Twin Emblem Buttons (图鉴 / 序章) + Slim Objective Whisper — Zero HUD Overlap -->
+             <div class="pb-top-medallions ${spirit ? 'is-spirit' : ''}" id="pbStoryRibbon">
+               <div class="pb-medallion-row">
+                 <button type="button" class="pb-medallion-btn" id="pbRibbonCodex" title="场景与角色图鉴 [K] (${codexProg.unlocked}/${codexProg.total})">
+                   <svg class="pb-medallion-ico" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                     <path d="M4 6.5C4 5.4 4.9 4.5 6 4.5H13V22.5H6C4.9 22.5 4 21.6 4 20.5V6.5Z" fill="#3a2a1c" stroke="#d8b46d" stroke-width="1.5"/>
+                     <path d="M24 6.5C24 5.4 23.1 4.5 22 4.5H15V22.5H22C23.1 22.5 24 21.6 24 20.5V6.5Z" fill="#2d2015" stroke="#d8b46d" stroke-width="1.5"/>
+                     <path d="M7 9H11M7 13H11M7 17H10.5M17 9H21M17 13H21M17 17H20.5" stroke="#f3d595" stroke-width="1.2" stroke-linecap="round"/>
+                   </svg>
+                   <span class="pb-medallion-lbl">图鉴</span>
+                 </button>
+                 <button type="button" class="pb-medallion-btn" id="pbRibbonIntro" title="重温《明灯传 · 极乐之梦》序章">
+                   <svg class="pb-medallion-ico" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                     <rect x="6" y="5" width="16" height="18" rx="1.5" fill="#3b2b1a" stroke="#d8b46d" stroke-width="1.5"/>
+                     <path d="M4 7.5H24M4 20.5H24" stroke="#e9c882" stroke-width="1.6" stroke-linecap="round"/>
+                     <path d="M9.5 11H18.5M9.5 14.5H18.5M9.5 18H15.5" stroke="#f3d595" stroke-width="1.2" stroke-linecap="round"/>
+                   </svg>
+                   <span class="pb-medallion-lbl">序章</span>
+                 </button>
+               </div>
+               <div class="pb-whisper-strip" title="${objective}">
+                 <span class="pb-ribbon-seal">血封 ${this.state.bloodSealsBroken}/3</span>
+                 <span class="pb-sep" aria-hidden="true">·</span>
+                 <span class="pb-ribbon-act">第${act}幕</span>
+                 <span class="pb-sep" aria-hidden="true">·</span>
+                 <span class="pb-ribbon-obj">${objective}</span>
+               </div>
+             </div>`
+          : ''
+      }
 
       ${this.activeRoomId ? this.renderRoomMarkup() : ''}
       ${this.activeMinigame ? this.renderMinigameMarkup() : ''}
@@ -566,9 +699,8 @@ export class PaperBrideHybridEngine {
       ${this.codexOpen ? this.renderCodexMarkup() : ''}
       ${this.finaleOpen ? this.renderFinaleMarkup() : ''}
 
-      <!-- Bottom-Center Paper Bride Puzzle Inventory Bar -->
       ${
-        !this.codexOpen && !this.finaleOpen
+        showInvBar
           ? `<div class="pb-inv-wrap ${this.activeDialogue ? 'dimmed' : ''}" id="pbInventoryBar">
               ${
                 selectedItem
@@ -579,11 +711,11 @@ export class PaperBrideHybridEngine {
                     </div>`
                   : ''
               }
-              <div class="pb-inv-tray" role="toolbar" aria-label="解谜道具栏">
+              <div class="pb-inv-tray" role="toolbar" aria-label="解谜证物栏">
                 <span class="pb-inv-label">证物栏</span>
                 ${
                   this.state.inventory.length === 0
-                    ? `<span class="pb-inv-empty">暂未拾取证物 · 点击街边建筑进入特写调查</span>`
+                    ? `<span class="pb-inv-empty">暂未拾取证物 · 调查房间暗格或开启灵视 [Q]</span>`
                     : this.state.inventory
                         .map((id) => {
                           const it = PUZZLE_ITEMS[id];
@@ -600,6 +732,7 @@ export class PaperBrideHybridEngine {
             </div>`
           : ''
       }
+      ${this.shockFlash ? `<div class="pb-shock-flash" aria-hidden="true"></div>` : ''}
     `;
 
     this.bindRenderedEvents();
@@ -610,50 +743,64 @@ export class PaperBrideHybridEngine {
     const room = PAPER_BRIDE_ROOMS[this.activeRoomId];
     if (!room) return '';
     const spirit = this.isSpiritActive();
-    const imgUrl = resolveAsset(room.assetKey);
+    const bgSrc = resolveAsset(room.bgAssetKey);
+    const stageClass =
+      room.id === 'temple_buddha'
+        ? `pb-buddha-stage-${Math.max(this.state.templeStage, spirit ? 3 : 0)}`
+        : '';
+
+    const hotspotsHtml = room.hotspots
+      .filter((spot) => !spot.spiritOnly || spirit)
+      .map((spot) => {
+        const solved = !!(spot.solvedFlag && this.state.flags[spot.solvedFlag]);
+        return `
+          <button
+            type="button"
+            class="pb-hotspot ${solved ? 'is-solved' : ''} ${spot.triggersDialogueId ? 'is-npc' : ''}"
+            data-hotspot-id="${spot.id}"
+            style="left:${spot.x}%; top:${spot.y}%; width:${spot.w}%; height:${spot.h}%;"
+          >
+            <span class="pb-hotspot-diamond" aria-hidden="true"></span>
+            <span class="pb-hotspot-label">${spot.label}${solved ? '（已查）' : ''}</span>
+          </button>`;
+      })
+      .join('');
+
+    const blurredPhotoVeil =
+      room.id === 'graveyard_tomb'
+        ? `<div class="pb-grave-photo-blur" aria-hidden="true"></div>`
+        : '';
 
     return `
-      <div class="pb-room-overlay ${spirit ? 'is-spirit' : ''}" id="pbRoomOverlay" role="dialog" aria-label="${room.title}">
+      <div class="pb-room-overlay ${spirit ? 'is-spirit' : ''} ${stageClass}" id="pbRoomOverlay">
         <div class="pb-room-stage">
-          <img class="pb-room-bg" src="${imgUrl}" alt="${room.title}" referrerpolicy="no-referrer" />
+          <img class="pb-room-bg" src="${bgSrc}" alt="${room.title}" referrerpolicy="no-referrer" />
+          ${blurredPhotoVeil}
           <div class="pb-room-atmosphere"></div>
           <div class="pb-room-vignette"></div>
 
-          <header class="pb-room-topbar">
-            <button type="button" id="pbRoomBack" class="pb-room-btn">← 返回古镇大街 [ESC]</button>
+          <div class="pb-room-topbar">
+            <button type="button" class="pb-room-btn" id="pbBtnCloseRoom">← 返回灵佛镇 [ESC]</button>
             <div class="pb-room-heading">
               <span class="pb-room-title">${room.title}</span>
               <span class="pb-sep" aria-hidden="true">·</span>
-              <span class="pb-room-sub">${spirit ? '灵视里界 · 民国残影' : room.subtitle}</span>
+              <span class="pb-room-sub">${room.subtitle}</span>
+              <span class="pb-sep" aria-hidden="true">·</span>
+              <span class="pb-room-seal">血封 ${this.state.bloodSealsBroken}/3</span>
             </div>
             <div class="pb-room-actions">
-              <button type="button" id="pbRoomSpirit" class="pb-room-btn ${spirit ? 'active-spirit' : ''}">
-                ${spirit ? '[Q] 关闭灵视' : '[Q] 开启灵视'}
+              <button type="button" class="pb-room-btn ${spirit ? 'active-spirit' : ''}" id="pbRoomSpiritBtn">
+                ${spirit ? '[Q] 收回灵视' : '[Q] 开启灵视'}
               </button>
-              <button type="button" id="pbRoomCodex" class="pb-room-btn">图鉴 [B]</button>
+              <button type="button" class="pb-room-btn" id="pbRoomBagBtn">背包</button>
+              <button type="button" class="pb-room-btn" id="pbRoomCodexBtn">图鉴 [K]</button>
             </div>
-          </header>
-
-          <div class="pb-room-hotspots">
-            ${room.hotspots
-              .filter((h) => !h.spiritOnly || spirit)
-              .map((h) => {
-                const solved = !!(h.solvedFlag && this.state.flags[h.solvedFlag]);
-                return `<button
-                  type="button"
-                  class="pb-hotspot ${solved ? 'is-solved' : ''} ${spirit ? 'is-spirit' : ''}"
-                  data-hotspot-id="${h.id}"
-                  style="left:${h.x}%;top:${h.y}%;width:${h.w}%;height:${h.h}%;"
-                >
-                  <span class="pb-hotspot-pin" aria-hidden="true"></span>
-                  <span class="pb-hotspot-label">${h.label}${solved ? '（已查明）' : ''}</span>
-                </button>`;
-              })
-              .join('')}
           </div>
 
-          <div class="pb-room-caption ${spirit ? 'is-spirit' : ''}" id="pbRoomCaption">
-            ${this.roomFeedback || (spirit ? room.spiritAmbienceNote : room.ambienceNote)}
+          <div class="pb-room-hotspots">${hotspotsHtml}</div>
+
+          <div class="pb-room-caption">
+            <p>${this.roomFeedback || (spirit ? room.spiritAmbienceNote : room.ambienceNote)}</p>
           </div>
         </div>
       </div>
@@ -665,51 +812,76 @@ export class PaperBrideHybridEngine {
     const { def, index } = this.activeDialogue;
     const line = def.lines[index];
     const spirit = this.isSpiritActive();
-    const text = spirit && line.spiritText ? line.spiritText : line.normalText;
-    const leftSpeaking = line.speaker === 'left';
-    const rightSpeaking = line.speaker === 'right';
+    const isEldritch = spirit && this.state.bloodSealsBroken >= 1;
+    const isLeftActive = line.speaker === 'left';
+    const text =
+      isEldritch && line.eldritchText
+        ? line.eldritchText
+        : spirit && line.spiritText
+          ? line.spiritText
+          : line.normalText;
+    const npcRoleLabel = isEldritch
+      ? def.npcRoleEldritch
+      : spirit
+        ? def.npcRoleSpirit
+        : def.npcRole;
+    const isCat = def.npcPortraitKey === 'portrait_black_cat';
+    const eldritchRealSrc = !isCat ? resolveEldritchPortrait(def.npcPortraitKey) : null;
+    const npcPortraitSrc = isEldritch && eldritchRealSrc ? eldritchRealSrc : resolveAsset(def.npcPortraitKey);
+    const npcMoodClass = isCat
+      ? ''
+      : isEldritch
+        ? eldritchRealSrc
+          ? 'is-eldritch-real'
+          : 'is-eldritch-npc'
+        : spirit
+          ? 'is-drained-npc'
+          : '';
     const isLast = index >= def.lines.length - 1;
 
     return `
-      <div class="pb-dlg-backdrop ${spirit ? 'is-spirit' : ''}" id="pbDialogueStage" role="dialog" aria-label="人物对话">
-        <div class="pb-dlg-portraits">
-          <div class="pb-portrait-card left ${leftSpeaking ? 'speaking' : 'listening'}">
-            <img src="${resolveAsset('portrait_protagonist')}" alt="${STORY_META.protagonistName}" referrerpolicy="no-referrer" />
-            <div class="pb-portrait-caption">${STORY_META.protagonistName} · ${STORY_META.protagonistTitle}</div>
+      <div class="pb-dialogue-overlay ${spirit ? 'is-spirit' : ''}" id="pbDialogueStage">
+        <div class="pb-dialogue-backdrop"></div>
+        <div class="pb-dialogue-stage">
+          <div class="pb-portrait-col pb-portrait-left ${isLeftActive ? 'is-speaking' : 'is-dimmed'}">
+            <div class="pb-portrait-frame pb-portrait-cutout">
+              <img src="${resolveAsset('portrait_protagonist')}" alt="${STORY_META.protagonistName}" referrerpolicy="no-referrer" />
+            </div>
+            <div class="pb-portrait-plate">
+              <span class="pb-plate-name">${STORY_META.protagonistName}</span>
+              <span class="pb-plate-role">${STORY_META.protagonistTitle}</span>
+            </div>
           </div>
-          <div class="pb-portrait-card right ${rightSpeaking ? 'speaking' : 'listening'} ${spirit ? 'pale-spirit' : ''} ${def.npcId === 'black_cat' ? 'pb-portrait-cat-crop' : ''}">
-            <img src="${resolveAsset(def.npcPortraitKey)}" alt="${def.npcName}" referrerpolicy="no-referrer" />
-            <div class="pb-portrait-caption">${def.npcName} · ${spirit ? '里界残影' : def.npcRole}</div>
+
+          <div class="pb-portrait-col pb-portrait-right ${!isLeftActive ? 'is-speaking' : 'is-dimmed'} ${npcMoodClass}">
+            <div class="pb-portrait-frame ${isCat ? 'pb-portrait-cat-frame' : 'pb-portrait-cutout'}">
+              <img src="${npcPortraitSrc}" alt="${def.npcName}" referrerpolicy="no-referrer" />
+            </div>
+            <div class="pb-portrait-plate">
+              <span class="pb-plate-name">${def.npcName}</span>
+              <span class="pb-plate-role">${npcRoleLabel}</span>
+            </div>
           </div>
         </div>
 
-        <div class="pb-dlg-box ${spirit ? 'is-spirit' : ''}">
-          <div class="pb-dlg-header">
-            <div class="pb-dlg-speaker">
-              <span>${line.speakerName}</span>
-              <span class="pb-sep" aria-hidden="true">·</span>
-              <span class="pb-dlg-step">${index + 1} / ${def.lines.length}</span>
+        <div class="pb-subtitle-box">
+          <div class="pb-subtitle-header">
+            <div class="pb-speaker-tag ${isLeftActive ? 'left' : 'right'}">
+              ${line.speakerName}
             </div>
-            <div class="pb-dlg-tools">
-              ${
-                this.state.spiritUnlocked
-                  ? `<button type="button" id="pbDlgToggleSpirit" class="pb-ctrl-btn ${spirit ? 'active-spirit' : ''}">
-                      ${spirit ? '[Q] 切回表界' : '[Q] 灵视听真言'}
-                    </button>`
-                  : ''
-              }
-              <button type="button" id="pbDlgSkip" class="pb-ctrl-btn">结束对话</button>
+            <div class="pb-subtitle-tools">
+              <span class="pb-line-counter">${index + 1} / ${def.lines.length}</span>
+              <button type="button" class="pb-ctrl-btn ${spirit ? 'active-spirit' : ''}" id="pbDlgSpiritBtn">
+                ${spirit ? '[Q] 灵视真言中' : '[Q] 切灵视听里话'}
+              </button>
+              <button type="button" class="pb-ctrl-btn" id="pbDlgCloseBtn">跳过 [ESC]</button>
             </div>
           </div>
-          <p class="pb-dlg-text" id="pbDlgSubtitle">${text}</p>
-          <div class="pb-dlg-footer">
-            <span class="pb-dlg-hint">${
-              this.state.spiritUnlocked
-                ? '对话中按 [Q] 可观察对方在灵视下的苍白异态'
-                : '按空格或点击继续'
-            }</span>
-            <button type="button" id="pbDlgNext" class="pb-primary-btn">
-              ${isLast ? '收起对话' : '继续 →'}
+          <div class="pb-subtitle-text" id="pbDlgSubtitleText">${text}</div>
+          <div class="pb-subtitle-footer">
+            <span class="pb-subtitle-hint">点击字幕框或按 [空格 / E] 继续 · 说话方立绘高亮，未说话方压暗</span>
+            <button type="button" class="pb-primary-btn" id="pbDlgNextBtn">
+              ${isLast ? '结束对话' : '下一句 →'}
             </button>
           </div>
         </div>
@@ -720,109 +892,143 @@ export class PaperBrideHybridEngine {
   private renderMinigameMarkup(): string {
     if (!this.activeMinigame) return '';
     let title = '';
-    let hint = '';
-    let body = '';
+    let subtitle = '';
+    let bodyHtml = '';
 
     if (this.activeMinigame === 'dial_apothecary') {
-      title = '百草堂 · 三字铜锁药柜';
-      hint = '拨动三枚铜轮至民国石碑记载的三字密码，开启百草堂暗格。';
-      body = `
+      title = '百草堂药柜 · 民国三字铜锁';
+      subtitle = '线索源自西边【灵佛镇牌坊】灵视石碑或孙大夫（民国贰叁年柒月）';
+      bodyHtml = `
         <div class="pb-dial-row">
           ${this.dialIndices
             .map(
-              (val, idx) => `
-            <div class="pb-dial-col">
-              <button type="button" class="pb-dial-arrow" data-dial-idx="${idx}" data-dial-delta="1" aria-label="上一字">▲</button>
-              <div class="pb-dial-face">${DIAL_CHARS[val]}</div>
-              <button type="button" class="pb-dial-arrow" data-dial-idx="${idx}" data-dial-delta="-1" aria-label="下一字">▼</button>
-            </div>
-          `
+              (charIdx, i) => `
+              <div class="pb-dial-col">
+                <button type="button" class="pb-dial-arrow" data-dial-idx="${i}" data-dial-dir="-1">▲</button>
+                <div class="pb-dial-face">${DIAL_CHARS[charIdx]}</div>
+                <button type="button" class="pb-dial-arrow" data-dial-idx="${i}" data-dial-dir="1">▼</button>
+              </div>`
             )
             .join('')}
         </div>
         <div class="pb-mg-actions">
-          <button type="button" id="pbMgSubmitDial" class="pb-primary-btn">尝试开锁</button>
+          <button type="button" class="pb-primary-btn" id="pbMgSubmitDial">开启旧药柜</button>
         </div>
       `;
     } else if (this.activeMinigame === 'tablets_lin') {
-      title = '林家祠堂 · 五尊牌位归序';
-      hint = '依次点击两块牌位互换位置，依民国学校黑板与镇志顺序自左至右排齐。';
-      body = `
+      title = '林家老宅 · 五尊牌位归正机关';
+      subtitle = '点击两尊牌位互换位置，依供桌铜镜灵视家训（外姓 → 长房 → 太公 → 次房 → 无名）排齐';
+      bodyHtml = `
         <div class="pb-tablet-row">
           ${this.tabletOrder
             .map(
-              (name, idx) => `
-            <button type="button" class="pb-tablet-card ${this.tabletSelectedIdx === idx ? 'selected' : ''}" data-tablet-idx="${idx}">
-              <span class="pb-tablet-num">${idx + 1}</span>
-              <span class="pb-tablet-title">${name}</span>
-              <span class="pb-tablet-sub">神位</span>
-            </button>
-          `
-            )
-            .join('')}
-        </div>
-        <div class="pb-mg-actions">
-          <button type="button" id="pbMgSubmitTablets" class="pb-primary-btn">落榫检验</button>
-        </div>
-      `;
-    } else if (this.activeMinigame === 'eye_paper_shop') {
-      title = '纸扎铺 · 朱砂点睛仪式';
-      hint = '蘸取安神朱砂，依案台黄符口诀依次点睛（共三笔）。';
-      const nodes: Array<{ id: string; label: string }> = [
-        { id: 'left_brow', label: '左阳眉心' },
-        { id: 'right_eyes', label: '右阴双目' },
-        { id: 'lips', label: '朱唇定魂' },
-      ];
-      body = `
-        <div class="pb-ritual-grid">
-          ${nodes
-            .map((n) => {
-              const order = this.eyeSteps.indexOf(n.id);
-              return `<button type="button" class="pb-ritual-node ${order >= 0 ? 'marked' : ''}" data-eye-step="${n.id}">
-                <span class="pb-ritual-mark">${order >= 0 ? `第${order + 1}笔` : '落笔'}</span>
-                <span>${n.label}</span>
-              </button>`;
-            })
-            .join('')}
-        </div>
-        <div class="pb-mg-actions">
-          <button type="button" id="pbMgResetEyes" class="pb-ctrl-btn">重洗朱笔</button>
-          <button type="button" id="pbMgSubmitEyes" class="pb-primary-btn">封符成礼</button>
-        </div>
-      `;
-    } else if (this.activeMinigame === 'chime_buddha') {
-      title = '大雄宝殿 · 佛前铜磬三叩';
-      hint = '依青雾码头【水巷渡契 · 三叩谱】依次叩响三道古磬铭文。';
-      const chimes = ['生', '尘', '心', '灭'];
-      body = `
-        <div class="pb-chime-seq">当前叩序：${this.chimeStrikes.length ? this.chimeStrikes.join(' → ') : '尚未叩磬'}</div>
-        <div class="pb-chime-grid">
-          ${chimes
-            .map(
-              (ch) => `<button type="button" class="pb-chime-btn" data-chime="${ch}">
-                <span class="pb-chime-char">${ch}</span>
-                <span class="pb-chime-sub">叩磬</span>
+              (name, i) => `
+              <button type="button" class="pb-tablet-card ${this.tabletSelectedIdx === i ? 'selected' : ''}" data-tablet-idx="${i}">
+                <span class="pb-tablet-pos">第 ${i + 1} 位</span>
+                <span class="pb-tablet-name">${name}</span>
               </button>`
             )
             .join('')}
         </div>
         <div class="pb-mg-actions">
-          <button type="button" id="pbMgResetChime" class="pb-ctrl-btn">重新起叩</button>
-          <button type="button" id="pbMgSubmitChime" class="pb-primary-btn">应声验扣</button>
+          <button type="button" class="pb-primary-btn" id="pbMgSubmitTablets">推合暗榫</button>
+        </div>
+      `;
+    } else if (this.activeMinigame === 'ritual_paper_shop') {
+      title = '纸扎铺 · 虚实倒错破虚仪轨';
+      subtitle = '依灵视墙铭顺序排列朱砂印与红线：先落【朱砂印】→ 再系【定魂红线】→ 末照【纸人活目】';
+      const nodes = [
+        { id: 'cinnabar_seal', label: '① 落朱砂印' },
+        { id: 'red_thread', label: '② 系定魂红线' },
+        { id: 'spirit_eye', label: '③ 照见纸人活目' },
+      ];
+      bodyHtml = `
+        <div class="pb-seq-status">当前步序：${
+          this.ritualSteps.length
+            ? this.ritualSteps.map((s) => nodes.find((n) => n.id === s)?.label || s).join(' → ')
+            : '尚未落印'
+        }</div>
+        <div class="pb-choice-grid">
+          ${nodes
+            .map((n) => {
+              const picked = this.ritualSteps.includes(n.id);
+              return `<button type="button" class="pb-choice-card ${picked ? 'picked' : ''}" data-ritual-step="${n.id}">${n.label}</button>`;
+            })
+            .join('')}
+        </div>
+        <div class="pb-mg-actions">
+          <button type="button" class="pb-ctrl-btn" id="pbMgResetRitual">重新布阵</button>
+          <button type="button" class="pb-primary-btn" id="pbMgSubmitRitual">启阵破虚</button>
+        </div>
+      `;
+    } else if (this.activeMinigame === 'well_backyard') {
+      title = '古寺后院 · 古井血符解封（血封 2/3）';
+      subtitle = '结合【和尚悔恨手记】与【朱砂黄符】，依「渡 → 执 → 醒」三念镇符破封';
+      const words = [
+        { id: '渡', title: '渡', sub: '一念问渡 · 莫以囚为慈' },
+        { id: '执', title: '执', sub: '二念见执 · 愿力反噬成牢' },
+        { id: '醒', title: '醒', sub: '三念破梦 · 古井血符自解' },
+      ];
+      bodyHtml = `
+        <div class="pb-seq-status">已贴镇符：${this.wellSteps.length ? this.wellSteps.join(' → ') : '尚未落符'}</div>
+        <div class="pb-choice-grid">
+          ${words
+            .map(
+              (w) => `
+              <button type="button" class="pb-chime-card" data-well-word="${w.id}">
+                <span class="pb-chime-char">${w.title}</span>
+                <span class="pb-chime-sub">${w.sub}</span>
+              </button>`
+            )
+            .join('')}
+        </div>
+        <div class="pb-mg-actions">
+          <button type="button" class="pb-ctrl-btn" id="pbMgResetWell">重写三念</button>
+          <button type="button" class="pb-primary-btn" id="pbMgSubmitWell">镇符破除血封 2/3</button>
+        </div>
+      `;
+    } else if (this.activeMinigame === 'buddha_break_obsession') {
+      title = '大雄宝殿 · 极乐破执（血封 3/3）';
+      subtitle = '以【裂纹牌位】【朱砂黄符】【带批注的残破佛经】依次点破：「灯 → 执 → 归」';
+      const words = [
+        { id: '灯', title: '灯', sub: '燃明灯 · 哪怕黑夜再深，心灯不灭' },
+        { id: '执', title: '执', sub: '破偏执 · 强囚无苦非慈悲，极乐亦成牢' },
+        { id: '归', title: '归', sub: '还归途 · 放手众生，走出民国旧梦' },
+      ];
+      bodyHtml = `
+        <div class="pb-seq-status">破执心诀：${this.buddhaSteps.length ? this.buddhaSteps.join(' → ') : '请依次点破三境'}</div>
+        <div class="pb-choice-grid">
+          ${words
+            .map(
+              (w) => `
+              <button type="button" class="pb-chime-card" data-buddha-word="${w.id}">
+                <span class="pb-chime-char">${w.title}</span>
+                <span class="pb-chime-sub">${w.sub}</span>
+              </button>`
+            )
+            .join('')}
+        </div>
+        <div class="pb-mg-actions">
+          <button type="button" class="pb-ctrl-btn" id="pbMgResetBuddha">重整心诀</button>
+          <button type="button" class="pb-primary-btn" id="pbMgSubmitBuddha">明灯破执 · 化解执念</button>
         </div>
       `;
     }
 
     return `
-      <div class="pb-modal-backdrop" id="pbMinigameModal" role="dialog" aria-label="${title}">
-        <div class="pb-modal-card pb-mg-card">
-          <header class="pb-modal-head">
-            <h3>${title}</h3>
-            <button type="button" id="pbMgClose" class="pb-ctrl-btn">收起 [ESC]</button>
-          </header>
-          <p class="pb-mg-hint">${hint}</p>
-          ${body}
-          ${this.minigameFeedback ? `<div class="pb-mg-feedback">${this.minigameFeedback}</div>` : ''}
+      <div class="pb-modal-backdrop" id="pbMinigameModal">
+        <div class="pb-modal-card">
+          <div class="pb-modal-head">
+            <div>
+              <h3 class="pb-modal-title">${title}</h3>
+              <p class="pb-modal-sub">${subtitle}</p>
+            </div>
+            <button type="button" class="pb-ctrl-btn" id="pbMgCloseBtn">关闭 [ESC]</button>
+          </div>
+          <div class="pb-modal-body">
+            ${bodyHtml}
+            ${this.minigameFeedback ? `<div class="pb-mg-feedback">${this.minigameFeedback}</div>` : ''}
+          </div>
         </div>
       </div>
     `;
@@ -830,74 +1036,142 @@ export class PaperBrideHybridEngine {
 
   private renderCodexMarkup(): string {
     const prog = getCodexProgress(this.state);
-    const items = CODEX_ENTRIES.filter((e) => e.category === this.codexTab);
-    const detailEntry = this.codexDetailId
+    const filtered = CODEX_ENTRIES.filter((e) => e.category === this.codexTab);
+    const detail: CodexEntryDef | null = this.codexDetailId
       ? CODEX_ENTRIES.find((e) => e.id === this.codexDetailId) || null
       : null;
 
-    return `
-      <div class="pb-modal-backdrop" id="pbCodexModal" role="dialog" aria-label="阴雾古镇图鉴">
-        <div class="pb-modal-card pb-codex-card">
-          <header class="pb-modal-head">
-            <div>
-              <h3>阴雾古镇 · 角色与场景作画图鉴</h3>
-              <div class="pb-codex-meta">已收录 ${prog.unlocked} / ${prog.total} · 探索建筑特写与对话人物自动解锁画卷</div>
-            </div>
-            <button type="button" id="pbCodexClose" class="pb-ctrl-btn">关闭 [ESC]</button>
-          </header>
+    if (detail) {
+      const unlocked = !!this.state.codexUnlocked[detail.id];
+      const isCat = detail.assetKey === 'portrait_black_cat';
+      const isScene = detail.category === 'scene';
+      const isProtag = detail.id === 'char_protagonist';
+      const eldritchReal = !isScene ? resolveEldritchPortrait(detail.assetKey) : null;
+      const effectiveForm = !isProtag && this.codexCharForm === 'turnaround' ? 'normal' : this.codexCharForm;
+      const isTurnaround = isProtag && effectiveForm === 'turnaround';
+      const imgSrc =
+        isScene && this.codexSceneMode === 'pixel' && detail.pixelAssetUrl
+          ? detail.pixelAssetUrl
+          : isProtag
+            ? PROTAGONIST_FORM_ASSETS[effectiveForm]
+            : !isScene && effectiveForm === 'eldritch' && eldritchReal
+              ? eldritchReal
+              : resolveAsset(detail.assetKey);
 
-          <div class="pb-codex-tabs" role="tablist">
-            <button type="button" role="tab" aria-selected="${this.codexTab === 'character'}" class="pb-tab-btn ${this.codexTab === 'character' ? 'active' : ''}" data-codex-tab="character">角色画卷</button>
-            <button type="button" role="tab" aria-selected="${this.codexTab === 'scene'}" class="pb-tab-btn ${this.codexTab === 'scene' ? 'active' : ''}" data-codex-tab="scene">场景绘卷</button>
-            <button type="button" role="tab" aria-selected="${this.codexTab === 'relic'}" class="pb-tab-btn ${this.codexTab === 'relic' ? 'active' : ''}" data-codex-tab="relic">证物手札</button>
-          </div>
-
-          ${
-            detailEntry
-              ? this.renderCodexDetail(detailEntry)
-              : `<div class="pb-codex-grid">
-                  ${items
-                    .map((entry) => {
-                      const unlocked = !!this.state.codexUnlocked[entry.id];
-                      return `<button type="button" class="pb-codex-item ${unlocked ? 'unlocked' : 'locked'}" data-codex-id="${entry.id}">
-                        <div class="pb-codex-thumb ${entry.category === 'character' ? 'portrait' : 'landscape'} ${entry.id === 'char_black_cat' ? 'pb-portrait-cat-crop' : ''}">
-                          ${
-                            unlocked
-                              ? `<img src="${resolveAsset(entry.assetKey)}" alt="${entry.title}" referrerpolicy="no-referrer" />`
-                              : `<div class="pb-codex-silhouette">未收录</div>`
-                          }
-                        </div>
-                        <div class="pb-codex-info">
-                          <div class="pb-codex-item-title">${unlocked ? entry.title : '？？？'}</div>
-                          <div class="pb-codex-item-sub">${unlocked ? entry.subtitle : '继续在古镇探索与对话以解锁'}</div>
-                        </div>
-                      </button>`;
-                    })
-                    .join('')}
-                </div>`
+      const formInfo = isTurnaround
+        ? {
+            label: '角色三视图设定（正面 · 侧面 · 背面）',
+            desc: '官方三视图配色规范：深栗褐双丸子长发、黛墨黑红缘长衫、暖明黄蝴蝶结腰带与朱砂红发带，完整保留正面、侧面与背面结构参考。',
           }
-        </div>
-      </div>
-    `;
-  }
+        : detail.forms?.[effectiveForm === 'turnaround' ? 'normal' : effectiveForm];
+      const charFilterClass = isTurnaround
+        ? 'pb-codex-turnaround'
+        : !isScene && !isCat && !isProtag
+          ? effectiveForm === 'eldritch'
+            ? eldritchReal
+              ? 'pb-codex-cutout'
+              : 'pb-codex-cutout pb-codex-filter-eldritch'
+            : effectiveForm === 'drained'
+              ? 'pb-codex-cutout pb-codex-filter-drained'
+              : 'pb-codex-cutout'
+          : isProtag
+            ? 'pb-codex-cutout'
+            : '';
 
-  private renderCodexDetail(entry: CodexEntryDef): string {
-    return `
-      <div class="pb-codex-detail">
-        <div class="pb-codex-detail-art ${entry.category === 'character' ? 'portrait' : 'landscape'} ${entry.id === 'char_black_cat' ? 'pb-portrait-cat-crop' : ''}">
-          <img src="${resolveAsset(entry.assetKey)}" alt="${entry.title}" referrerpolicy="no-referrer" />
-        </div>
-        <div class="pb-codex-detail-copy">
-          <button type="button" id="pbCodexBackList" class="pb-ctrl-btn">← 返回图鉴列表</button>
-          <h4>${entry.title}</h4>
-          <div class="pb-codex-meta">${entry.subtitle}</div>
-          <div class="pb-codex-section">
-            <div class="pb-codex-label">表界见闻</div>
-            <p>${entry.normalBio}</p>
+      return `
+        <div class="pb-modal-backdrop" id="pbCodexModal">
+          <div class="pb-codex-card pb-codex-detail">
+            <div class="pb-modal-head">
+              <div>
+                <h3 class="pb-modal-title">${unlocked ? detail.title : '？？？'}</h3>
+                <p class="pb-modal-sub">${detail.actTag} · ${detail.subtitle}</p>
+              </div>
+              <div class="pb-room-actions">
+                <button type="button" class="pb-ctrl-btn" id="pbCodexBackBtn">← 返回图鉴目录</button>
+                <button type="button" class="pb-ctrl-btn" id="pbCodexCloseBtn">关闭 [ESC]</button>
+              </div>
+            </div>
+
+            <div class="pb-detail-switcher">
+              ${
+                isScene
+                  ? `<button type="button" class="pb-tab-btn ${this.codexSceneMode === 'paper' ? 'active' : ''}" data-scene-mode="paper">《纸嫁衣》场景作画</button>
+                     <button type="button" class="pb-tab-btn ${this.codexSceneMode === 'pixel' ? 'active' : ''}" data-scene-mode="pixel">表世界像素实景</button>`
+                  : `<button type="button" class="pb-tab-btn ${effectiveForm === 'normal' ? 'active' : ''}" data-char-form="normal">常态</button>
+                     <button type="button" class="pb-tab-btn ${effectiveForm === 'drained' ? 'active' : ''}" data-char-form="drained">里世界一阶 · 阳气不足</button>
+                     <button type="button" class="pb-tab-btn ${effectiveForm === 'eldritch' ? 'active' : ''}" data-char-form="eldritch">里世界二阶 · 民俗畸变</button>
+                     ${isProtag ? `<button type="button" class="pb-tab-btn ${isTurnaround ? 'active' : ''}" data-char-form="turnaround">📐 三视图设定</button>` : ''}`
+              }
+            </div>
+
+            <div class="pb-detail-body ${isTurnaround ? 'pb-detail-body-wide' : ''}">
+              <div class="pb-detail-art ${charFilterClass}">
+                ${
+                  unlocked
+                    ? `<img src="${imgSrc}" alt="${detail.title}" referrerpolicy="no-referrer" />`
+                    : `<div class="pb-detail-locked">尚未在灵佛镇中探索解锁此画卷</div>`
+                }
+              </div>
+              <div class="pb-detail-meta">
+                ${
+                  unlocked && formInfo
+                    ? `<div class="pb-detail-form-box">
+                         <div class="pb-detail-form-label">${formInfo.label}</div>
+                         <p>${formInfo.desc}</p>
+                       </div>`
+                    : ''
+                }
+                <div class="pb-detail-lore-label">${isScene ? '地点考据' : '人物档案'}</div>
+                <p class="pb-detail-lore">${unlocked ? detail.lore : '继续在灵佛镇与对应建筑、NPC 互动，或开启灵视探查即可收录。'}</p>
+              </div>
+            </div>
           </div>
-          <div class="pb-codex-section spirit">
-            <div class="pb-codex-label">灵视秘录 · 民国真相</div>
-            <p>${entry.spiritTruth}</p>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="pb-modal-backdrop" id="pbCodexModal">
+        <div class="pb-codex-card">
+          <div class="pb-codex-hero-banner">
+            <div class="pb-codex-hero-portrait">
+              <img src="/assets/aistudio/image_41069723.png" alt="林小盏持灯水彩头图" referrerpolicy="no-referrer" />
+            </div>
+            <div class="pb-codex-hero-copy">
+              <span class="pb-codex-hero-kicker">《明灯传 · 极乐之梦》官方画卷志</span>
+              <h3 class="pb-modal-title">灵佛镇 · 场景与角色作画图鉴</h3>
+              <p class="pb-modal-sub">已收录 ${prog.unlocked} / ${prog.total} · 场景作画 ${prog.sceneUnlocked}/${prog.sceneTotal} · 角色档案 ${prog.charUnlocked}/${prog.charTotal}</p>
+            </div>
+            <button type="button" class="pb-ctrl-btn" id="pbCodexCloseBtn">关闭 [ESC]</button>
+          </div>
+          <div class="pb-codex-tabs">
+            <button type="button" class="pb-tab-btn ${this.codexTab === 'scene' ? 'active' : ''}" data-codex-tab="scene">
+              场景图鉴（像素 / 纸嫁衣作画） ${prog.sceneUnlocked}/${prog.sceneTotal}
+            </button>
+            <button type="button" class="pb-tab-btn ${this.codexTab === 'character' ? 'active' : ''}" data-codex-tab="character">
+              角色图鉴（三形态与三视图） ${prog.charUnlocked}/${prog.charTotal}
+            </button>
+          </div>
+          <div class="pb-codex-grid">
+            ${filtered
+              .map((entry) => {
+                const unlocked = !!this.state.codexUnlocked[entry.id];
+                return `
+                  <button type="button" class="pb-codex-tile ${unlocked ? 'is-unlocked' : 'is-locked'}" data-codex-id="${entry.id}">
+                    <div class="pb-codex-thumb">
+                      ${
+                        unlocked
+                          ? `<img src="${resolveAsset(entry.assetKey)}" alt="${entry.title}" referrerpolicy="no-referrer" />`
+                          : `<div class="pb-codex-silhouette"><span>未收录</span></div>`
+                      }
+                    </div>
+                    <div class="pb-codex-info">
+                      <div class="pb-codex-name">${unlocked ? entry.title : '？？？'}</div>
+                      <div class="pb-codex-sub">${unlocked ? `${entry.actTag} · ${entry.subtitle}` : '探索灵佛镇对应建筑或对话解锁'}</div>
+                    </div>
+                  </button>`;
+              })
+              .join('')}
           </div>
         </div>
       </div>
@@ -905,29 +1179,24 @@ export class PaperBrideHybridEngine {
   }
 
   private renderFinaleMarkup(): string {
-    const prog = getCodexProgress(this.state);
     return `
-      <div class="pb-modal-backdrop" id="pbFinaleModal" role="dialog" aria-label="民国古镇真相">
-        <div class="pb-modal-card pb-finale-card">
-          <div class="pb-finale-art">
-            <img src="${resolveAsset('room_temple_buddha')}" alt="佛像真相" referrerpolicy="no-referrer" />
-          </div>
-          <div class="pb-finale-body">
-            <div class="pb-codex-meta">${STORY_META.historicalDate} · 阴雾古镇终章</div>
-            <h3>《民国残影 · 佛心旧梦》</h3>
-            <p>
-              香烟漫入佛像胸口裂隙，【民国镇心残契】与一张泛黄的全镇合影滑落掌心——原来这座看似热闹的“网红古镇”根本不复存在，它早在民国二十三年七月十五的疫火中彻底毁灭。
-            </p>
-            <p>
-              幸存者临终前将全镇执念封入古寺佛像，幻化出永不落幕的晴日街市，挽留每一个误入雾障的旅人。随着佛心解封、黑猫「墨团」轻声一唤，漫天浓雾缓缓散开，牌坊之外重新亮起了回家的路灯。
-            </p>
-            <div class="pb-finale-footer">
-              <span class="pb-codex-meta">当前图鉴收录：${prog.unlocked} / ${prog.total}</span>
-              <div class="pb-mg-actions">
-                <button type="button" id="pbFinaleCodex" class="pb-ctrl-btn">鉴赏图鉴</button>
-                <button type="button" id="pbFinaleContinue" class="pb-primary-btn">继续漫游古镇</button>
-              </div>
-            </div>
+      <div class="pb-modal-backdrop" id="pbFinaleModal">
+        <div class="pb-finale-card">
+          <div class="pb-finale-kicker">《明灯传 · 极乐之梦》 · 极乐破执</div>
+          <h2 class="pb-finale-title">明灯照迷梦 · 破执方见真</h2>
+          <p class="pb-finale-text">
+            【血封 3/3】尽破，大雄宝殿中由执念与血肉构筑的千手肉佛在明灯微光中逐渐平息。
+            林小盏没有怀着仇恨挥剑，而是举起【裂纹牌位】与智净法师批注的残破佛经，轻声道出真相——
+            “强行把人囚在无苦无欲的雾里，不是慈悲；逃避失意与痛苦，也不是真正的极乐。”
+          </p>
+          <p class="pb-finale-text">
+            怪物终于听懂了老友智净当年没能讲完的经义，卸下数十年的偏执；智净法师含笑合十，随民国旧梦化作点点微光消散。
+            笼罩灵佛镇的阴雾缓缓褪去，林小盏提着暖黄油灯、怀抱黑猫走出旧梦，在黎明微光中回归现实——点亮了《明灯传》的第一盏希望之灯。
+          </p>
+          <div class="pb-finale-quote">「愿力若成执，极乐亦成牢；哪怕黑夜再深，只要心中还留着一盏灯，人就有走出来的方向。」</div>
+          <div class="pb-mg-actions">
+            <button type="button" class="pb-ctrl-btn" id="pbFinaleCodexBtn">查阅全镇作画图鉴</button>
+            <button type="button" class="pb-primary-btn" id="pbFinaleContinueBtn">提灯归镇 · 继续漫游</button>
           </div>
         </div>
       </div>
@@ -936,81 +1205,78 @@ export class PaperBrideHybridEngine {
 
   private bindRenderedEvents(): void {
     if (!this.root) return;
-    const byId = (id: string) => this.root?.querySelector<HTMLElement>(`#${id}`);
 
-    byId('pbBtnSpirit')?.addEventListener('click', () => this.toggleSpirit());
-    byId('pbBtnCodex')?.addEventListener('click', () => this.openCodex());
-    byId('pbBtnOpenProtag')?.addEventListener('click', () => {
-      this.codexTab = 'character';
-      this.codexOpen = true;
-      this.codexDetailId = 'char_protagonist';
-      this.renderAll();
-    });
-    byId('pbBtnIntro')?.addEventListener('click', () => this.openDialogue('intro_arrival'));
-    byId('pbBtnSettings')?.addEventListener('click', () => this.host.openSettings?.());
+    this.root.querySelector('#pbRibbonCodex')?.addEventListener('click', () => this.openCodex());
+    this.root.querySelector('#pbRibbonIntro')?.addEventListener('click', () => this.openDialogue('intro_arrival'));
 
-    // Inventory bar selection
-    this.root.querySelectorAll<HTMLElement>('[data-item-id]').forEach((btn) => {
+    // Inventory selection
+    this.root.querySelectorAll<HTMLButtonElement>('[data-item-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const id = btn.dataset.itemId || null;
+        const id = btn.dataset.itemId || '';
         this.state.selectedItemId = this.state.selectedItemId === id ? null : id;
-        this.playSfx('sine', 520, 620, 0.06, 0.04);
+        this.playSfx('sine', 460, 540, 0.05, 0.04);
         this.renderAll();
       });
     });
 
-    // Room overlay events
-    byId('pbRoomBack')?.addEventListener('click', () => this.closeRoom());
-    byId('pbRoomSpirit')?.addEventListener('click', () => this.toggleSpirit());
-    byId('pbRoomCodex')?.addEventListener('click', () => this.openCodex('scene'));
+    // Room overlay controls
+    this.root.querySelector('#pbBtnCloseRoom')?.addEventListener('click', () => this.closeRoom());
+    this.root.querySelector('#pbRoomSpiritBtn')?.addEventListener('click', () => this.toggleSpirit());
+    this.root.querySelector('#pbRoomBagBtn')?.addEventListener('click', () => {
+      this.closeRoom();
+      this.host.openBagPanel?.();
+    });
+    this.root.querySelector('#pbRoomCodexBtn')?.addEventListener('click', () => this.openCodex());
+
     if (this.activeRoomId) {
       const room = PAPER_BRIDE_ROOMS[this.activeRoomId];
-      this.root.querySelectorAll<HTMLElement>('[data-hotspot-id]').forEach((btn) => {
+      this.root.querySelectorAll<HTMLButtonElement>('[data-hotspot-id]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const spot = room?.hotspots.find((h) => h.id === btn.dataset.hotspotId);
-          if (room && spot) this.handleHotspotClick(room, spot);
+          if (spot) this.handleHotspotClick(spot);
         });
       });
     }
 
-    // Dialogue events
-    byId('pbDlgNext')?.addEventListener('click', () => this.advanceDialogue());
-    byId('pbDlgSkip')?.addEventListener('click', () => this.finishDialogue());
-    byId('pbDlgToggleSpirit')?.addEventListener('click', () => this.toggleSpirit());
-    byId('pbDlgSubtitle')?.addEventListener('click', () => this.advanceDialogue());
+    // Dialogue controls
+    this.root.querySelector('#pbDlgNextBtn')?.addEventListener('click', () => this.advanceDialogue());
+    this.root.querySelector('#pbDlgSubtitleText')?.addEventListener('click', () => this.advanceDialogue());
+    this.root.querySelector('#pbDlgCloseBtn')?.addEventListener('click', () => this.finishDialogue());
+    this.root.querySelector('#pbDlgSpiritBtn')?.addEventListener('click', () => this.toggleSpirit());
 
-    // Minigame events
-    byId('pbMgClose')?.addEventListener('click', () => {
+    // Minigame controls
+    this.root.querySelector('#pbMgCloseBtn')?.addEventListener('click', () => {
       this.activeMinigame = null;
       this.renderAll();
     });
-    this.root.querySelectorAll<HTMLElement>('[data-dial-idx]').forEach((btn) => {
+
+    this.root.querySelectorAll<HTMLButtonElement>('[data-dial-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.dialIdx);
-        const delta = Number(btn.dataset.dialDelta);
-        this.dialIndices[idx] =
-          (this.dialIndices[idx] + delta + DIAL_CHARS.length) % DIAL_CHARS.length;
-        this.playSfx('triangle', 340 + idx * 45, 390 + idx * 45, 0.05, 0.05);
+        const dir = Number(btn.dataset.dialDir);
+        this.dialIndices[idx] = (this.dialIndices[idx] + dir + DIAL_CHARS.length) % DIAL_CHARS.length;
+        this.playSfx('triangle', 320, 380, 0.05, 0.04);
         this.renderAll();
       });
     });
-    byId('pbMgSubmitDial')?.addEventListener('click', () => {
+    this.root.querySelector('#pbMgSubmitDial')?.addEventListener('click', () => {
       const chars = this.dialIndices.map((i) => DIAL_CHARS[i]);
       const res = solveApothecaryDial(this.state, chars);
       if (res.ok) {
         saveInvestigationState(this.state);
+        this.syncProgressHost('wish_page');
         this.activeMinigame = null;
         this.roomFeedback = res.message;
         this.host.playBell?.();
         this.notify(res.message);
       } else {
         this.minigameFeedback = res.message;
-        this.playSfx('sawtooth', 180, 130, 0.14, 0.05);
+        this.playSfx('sawtooth', 180, 140, 0.12, 0.05);
       }
       this.renderAll();
     });
 
-    this.root.querySelectorAll<HTMLElement>('[data-tablet-idx]').forEach((btn) => {
+    this.root.querySelectorAll<HTMLButtonElement>('[data-tablet-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.tabletIdx);
         if (this.tabletSelectedIdx === null) {
@@ -1018,129 +1284,173 @@ export class PaperBrideHybridEngine {
         } else if (this.tabletSelectedIdx === idx) {
           this.tabletSelectedIdx = null;
         } else {
-          const prev = this.tabletSelectedIdx;
-          [this.tabletOrder[prev], this.tabletOrder[idx]] = [
-            this.tabletOrder[idx],
-            this.tabletOrder[prev],
-          ];
+          const tmp = this.tabletOrder[this.tabletSelectedIdx];
+          this.tabletOrder[this.tabletSelectedIdx] = this.tabletOrder[idx];
+          this.tabletOrder[idx] = tmp;
           this.tabletSelectedIdx = null;
         }
-        this.playSfx('sine', 300, 360, 0.06, 0.05);
+        this.playSfx('sine', 340, 410, 0.06, 0.04);
         this.renderAll();
       });
     });
-    byId('pbMgSubmitTablets')?.addEventListener('click', () => {
+    this.root.querySelector('#pbMgSubmitTablets')?.addEventListener('click', () => {
       const res = solveLinTablets(this.state, this.tabletOrder);
       if (res.ok) {
         saveInvestigationState(this.state);
+        this.syncProgressHost('cracked_tablet');
         this.activeMinigame = null;
         this.roomFeedback = res.message;
         this.host.playBell?.();
         this.notify(res.message);
       } else {
         this.minigameFeedback = res.message;
-        this.playSfx('sawtooth', 180, 130, 0.14, 0.05);
+        this.playSfx('sawtooth', 180, 140, 0.12, 0.05);
       }
       this.renderAll();
     });
 
-    this.root.querySelectorAll<HTMLElement>('[data-eye-step]').forEach((btn) => {
+    this.root.querySelectorAll<HTMLButtonElement>('[data-ritual-step]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const step = btn.dataset.eyeStep;
-        if (!step || this.eyeSteps.includes(step)) return;
-        this.eyeSteps.push(step);
-        this.playSfx('sine', 420 + this.eyeSteps.length * 70, 520, 0.08, 0.05);
-        this.renderAll();
+        const step = btn.dataset.ritualStep || '';
+        if (!this.ritualSteps.includes(step)) {
+          this.ritualSteps.push(step);
+          this.playSfx('sine', 420, 520, 0.07, 0.04);
+          this.renderAll();
+        }
       });
     });
-    byId('pbMgResetEyes')?.addEventListener('click', () => {
-      this.eyeSteps = [];
+    this.root.querySelector('#pbMgResetRitual')?.addEventListener('click', () => {
+      this.ritualSteps = [];
       this.minigameFeedback = '';
       this.renderAll();
     });
-    byId('pbMgSubmitEyes')?.addEventListener('click', () => {
-      const res = solvePaperShopEyes(this.state, this.eyeSteps);
+    this.root.querySelector('#pbMgSubmitRitual')?.addEventListener('click', () => {
+      const res = solvePaperShopRitual(this.state, this.ritualSteps);
+      if (res.ok) {
+        saveInvestigationState(this.state);
+        this.syncProgressHost('cinnabar_talisman');
+        this.activeMinigame = null;
+        this.roomFeedback = res.message;
+        this.triggerShockFlash();
+        this.host.playSealBreak?.();
+        this.notify(res.message);
+      } else {
+        this.minigameFeedback = res.message;
+        this.ritualSteps = [];
+        this.playSfx('sawtooth', 170, 120, 0.14, 0.05);
+      }
+      this.renderAll();
+    });
+
+    this.root.querySelectorAll<HTMLButtonElement>('[data-well-word]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const word = btn.dataset.wellWord || '';
+        if (this.wellSteps.length < 3) {
+          this.wellSteps.push(word);
+          this.host.playBell?.();
+          this.renderAll();
+        }
+      });
+    });
+    this.root.querySelector('#pbMgResetWell')?.addEventListener('click', () => {
+      this.wellSteps = [];
+      this.minigameFeedback = '';
+      this.renderAll();
+    });
+    this.root.querySelector('#pbMgSubmitWell')?.addEventListener('click', () => {
+      const res = solveBackyardWellSeal(this.state, this.wellSteps);
       if (res.ok) {
         this.state.selectedItemId = null;
         saveInvestigationState(this.state);
+        this.syncProgressHost('backyard_seal_token');
         this.activeMinigame = null;
         this.roomFeedback = res.message;
-        this.host.playBell?.();
+        this.triggerShockFlash();
+        this.host.playSealBreak?.();
         this.notify(res.message);
       } else {
         this.minigameFeedback = res.message;
-        this.eyeSteps = [];
-        this.playSfx('sawtooth', 180, 130, 0.14, 0.05);
+        this.wellSteps = [];
+        this.playSfx('sawtooth', 170, 120, 0.14, 0.05);
       }
       this.renderAll();
     });
 
-    this.root.querySelectorAll<HTMLElement>('[data-chime]').forEach((btn) => {
+    this.root.querySelectorAll<HTMLButtonElement>('[data-buddha-word]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const ch = btn.dataset.chime;
-        if (!ch || this.chimeStrikes.length >= 3) return;
-        this.chimeStrikes.push(ch);
-        const pitchMap: Record<string, number> = { 生: 440, 尘: 523, 心: 659, 灭: 330 };
-        this.playSfx('sine', pitchMap[ch] || 440, (pitchMap[ch] || 440) * 0.96, 0.35, 0.08);
-        this.renderAll();
+        const word = btn.dataset.buddhaWord || '';
+        if (this.buddhaSteps.length < 3) {
+          this.buddhaSteps.push(word);
+          this.host.playBell?.();
+          this.renderAll();
+        }
       });
     });
-    byId('pbMgResetChime')?.addEventListener('click', () => {
-      this.chimeStrikes = [];
+    this.root.querySelector('#pbMgResetBuddha')?.addEventListener('click', () => {
+      this.buddhaSteps = [];
       this.minigameFeedback = '';
       this.renderAll();
     });
-    byId('pbMgSubmitChime')?.addEventListener('click', () => {
-      const res = solveBuddhaChime(this.state, this.chimeStrikes);
+    this.root.querySelector('#pbMgSubmitBuddha')?.addEventListener('click', () => {
+      const res = solveBuddhaObsession(this.state, this.buddhaSteps);
       if (res.ok) {
         saveInvestigationState(this.state);
+        this.syncProgressHost('bright_lantern_heart');
         this.activeMinigame = null;
         this.roomFeedback = res.message;
-        this.host.playBell?.();
+        this.triggerShockFlash();
+        this.host.playSealBreak?.();
         this.notify(res.message);
+        this.finaleOpen = true;
       } else {
         this.minigameFeedback = res.message;
-        this.chimeStrikes = [];
-        this.playSfx('sawtooth', 180, 130, 0.14, 0.05);
+        this.buddhaSteps = [];
+        this.playSfx('sawtooth', 165, 115, 0.15, 0.06);
       }
       this.renderAll();
     });
 
-    // Codex events
-    byId('pbCodexClose')?.addEventListener('click', () => this.closeCodex());
-    byId('pbCodexBackList')?.addEventListener('click', () => {
+    // Codex controls
+    this.root.querySelector('#pbCodexCloseBtn')?.addEventListener('click', () => this.closeCodex());
+    this.root.querySelector('#pbCodexBackBtn')?.addEventListener('click', () => {
       this.codexDetailId = null;
       this.renderAll();
     });
-    this.root.querySelectorAll<HTMLElement>('[data-codex-tab]').forEach((btn) => {
+    this.root.querySelectorAll<HTMLButtonElement>('[data-codex-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const t = btn.dataset.codexTab as 'character' | 'scene' | 'relic';
-        if (t) {
-          this.codexTab = t;
-          this.codexDetailId = null;
-          this.renderAll();
-        }
+        this.codexTab = (btn.dataset.codexTab as 'scene' | 'character') || 'scene';
+        this.codexDetailId = null;
+        this.renderAll();
       });
     });
-    this.root.querySelectorAll<HTMLElement>('[data-codex-id]').forEach((btn) => {
+    this.root.querySelectorAll<HTMLButtonElement>('[data-codex-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const id = btn.dataset.codexId;
-        if (id && this.state.codexUnlocked[id]) {
-          this.codexDetailId = id;
-          this.playSfx('sine', 520, 620, 0.07, 0.04);
-          this.renderAll();
-        } else {
-          this.notify('该图鉴尚未收录，继续探索古镇建筑与对话人物即可解锁');
-        }
+        this.codexDetailId = btn.dataset.codexId || null;
+        this.codexSceneMode = 'paper';
+        this.codexCharForm = 'normal';
+        this.renderAll();
+      });
+    });
+    this.root.querySelectorAll<HTMLButtonElement>('[data-scene-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.codexSceneMode = (btn.dataset.sceneMode as 'paper' | 'pixel') || 'paper';
+        this.renderAll();
+      });
+    });
+    this.root.querySelectorAll<HTMLButtonElement>('[data-char-form]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.codexCharForm =
+          (btn.dataset.charForm as 'normal' | 'drained' | 'eldritch' | 'turnaround') || 'normal';
+        this.renderAll();
       });
     });
 
-    // Finale events
-    byId('pbFinaleContinue')?.addEventListener('click', () => {
+    // Finale controls
+    this.root.querySelector('#pbFinaleContinueBtn')?.addEventListener('click', () => {
       this.finaleOpen = false;
-      this.renderAll();
+      this.closeRoom();
     });
-    byId('pbFinaleCodex')?.addEventListener('click', () => {
+    this.root.querySelector('#pbFinaleCodexBtn')?.addEventListener('click', () => {
       this.finaleOpen = false;
       this.openCodex('scene');
     });
@@ -1151,35 +1461,56 @@ export class PaperBrideHybridEngine {
     const style = document.createElement('style');
     style.id = 'pbHybridStyles';
     style.textContent = `
-      /* Streamlined Paper Bride exploration mode: hide combat HUD clutter */
-      #viewport.pb-puzzle-mode #heroHudLeft,
-      #viewport.pb-puzzle-mode #skillBarRight,
-      #viewport.pb-puzzle-mode #bottomLeftMenu,
-      #viewport.pb-puzzle-mode #bottomHudCenter,
-      #viewport.pb-puzzle-mode #hotbarWrap,
-      #viewport.pb-puzzle-mode #debuffBar,
-      #viewport.pb-puzzle-mode #echoTrail,
-      #viewport.pb-puzzle-mode #templeStageBar {
-        display: none !important;
-      }
-      #viewport.pb-overlay-open #minimapWrap {
+      /* Hide overworld chrome cleanly ONLY when a full-screen Paper Bride room / dialogue / codex overlay is active */
+      #viewport.pb-overlay-open #minimapWrap,
+      #viewport.pb-overlay-open #heroHudLeft,
+      #viewport.pb-overlay-open #bottomLeftMenu,
+      #viewport.pb-overlay-open #skillBarRight,
+      #viewport.pb-overlay-open #bottomHudCenter,
+      #viewport.pb-overlay-open #templeStageBar,
+      #viewport.pb-overlay-open #btnStreet3D,
+      #viewport.pb-overlay-open #btnStreetOrbit,
+      #viewport.pb-overlay-open #street3DStatus {
         opacity: 0 !important;
         pointer-events: none !important;
       }
-      .pb-portrait-cat-crop {
+
+      .pb-portrait-cat-frame {
         overflow: hidden;
+        border: 1.5px solid rgba(212, 168, 92, 0.58);
+        border-radius: 6px;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72), 0 0 28px rgba(45, 212, 191, 0.16);
       }
-      .pb-portrait-cat-crop img {
-        object-position: 58% 66% !important;
-        transform: scale(1.85);
-        transform-origin: 58% 66%;
+      .pb-portrait-cat-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 22%;
+      }
+      .pb-grave-photo-blur {
+        position: absolute;
+        left: 44.5%;
+        top: 25.5%;
+        width: 11%;
+        height: 25%;
+        border-radius: 50%;
+        backdrop-filter: blur(5.5px) sepia(0.32) contrast(0.92);
+        -webkit-backdrop-filter: blur(5.5px) sepia(0.32) contrast(0.92);
+        background: radial-gradient(ellipse at center, rgba(210, 198, 178, 0.16) 0%, rgba(42, 36, 30, 0.34) 100%);
+        pointer-events: none;
+        z-index: 2;
+      }
+      .pb-room-overlay.is-spirit .pb-grave-photo-blur {
+        backdrop-filter: blur(7.5px) hue-rotate(-24deg) contrast(1.12);
+        -webkit-backdrop-filter: blur(7.5px) hue-rotate(-24deg) contrast(1.12);
+        background: radial-gradient(ellipse at center, rgba(168, 85, 247, 0.14) 0%, rgba(28, 14, 34, 0.42) 100%);
       }
 
       #pbOverlayRoot {
         position: absolute;
         inset: 0;
         pointer-events: none;
-        z-index: 26;
+        z-index: 46;
         font-family: "Noto Serif SC", "Songti SC", serif;
       }
       #pbOverlayRoot button {
@@ -1195,85 +1526,97 @@ export class PaperBrideHybridEngine {
         margin: 0 5px;
       }
 
-      /* Top-Left Streamlined Exploration Header */
-      .pb-hud-left {
+      /* Top-Center Ornate Twin Emblem Buttons (图鉴 / 序章) + Slim Non-Overlapping Objective Whisper */
+      .pb-top-medallions {
         position: absolute;
-        top: 12px;
-        left: 12px;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        pointer-events: none;
+        z-index: 30;
+      }
+      .pb-medallion-row {
         display: flex;
         align-items: center;
         gap: 12px;
-        padding: 10px 14px;
-        background: rgba(11, 16, 24, 0.92);
-        border: 1px solid #a88952;
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
         pointer-events: auto;
-        max-width: min(640px, calc(100% - 210px));
-        transition: border-color 180ms ease;
       }
-      .pb-hud-left.is-spirit {
-        border-color: #c9382e;
-        background: rgba(13, 12, 20, 0.94);
-      }
-      .pb-avatar-btn {
+      .pb-medallion-btn {
         width: 58px;
         height: 58px;
-        padding: 0;
-        border: 1px solid #c7a66a;
-        background: #0a0f18;
-        overflow: hidden;
-        flex-shrink: 0;
-      }
-      .pb-avatar-btn img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: center top;
-        display: block;
-      }
-      .pb-hud-meta {
-        min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        background: linear-gradient(180deg, rgba(25, 34, 42, 0.94) 0%, rgba(14, 20, 27, 0.96) 100%);
+        border: 1.5px solid #b59256;
+        box-shadow: inset 0 0 0 1px rgba(246, 223, 176, 0.2), 0 6px 18px rgba(0, 0, 0, 0.72);
+        border-radius: 6px;
+        color: #f3dfba;
+        transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
       }
-      .pb-hud-title-row {
-        display: flex;
-        align-items: baseline;
-        flex-wrap: wrap;
-        font-size: 13px;
-        color: #efe3c6;
+      .pb-medallion-btn:hover {
+        border-color: #f5d38c;
+        transform: translateY(-1px);
+        box-shadow: inset 0 0 0 1px rgba(246, 223, 176, 0.45), 0 0 14px rgba(232, 184, 102, 0.32);
       }
-      .pb-hud-name {
+      .pb-top-medallions.is-spirit .pb-medallion-btn {
+        border-color: #c9443a;
+        background: linear-gradient(180deg, rgba(38, 16, 22, 0.95) 0%, rgba(18, 9, 14, 0.97) 100%);
+      }
+      .pb-medallion-ico {
+        width: 26px;
+        height: 26px;
+      }
+      .pb-medallion-lbl {
+        font-size: 11px;
         font-weight: 700;
-        color: #f6dfb0;
-        letter-spacing: 0.06em;
+        letter-spacing: 0.14em;
+        line-height: 1;
       }
-      .pb-hud-cat {
-        color: #c4d1dd;
-      }
-      .pb-hud-phase {
-        color: #e8b866;
-        font-size: 12px;
-      }
-      .pb-hud-phase.spirit {
-        color: #f17a72;
-      }
-      .pb-hud-objective {
-        font-size: 12.5px;
-        color: #d7dfe8;
-        line-height: 1.4;
+      .pb-whisper-strip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        max-width: min(410px, calc(100vw - 680px));
+        padding: 3px 12px;
+        background: rgba(11, 17, 24, 0.86);
+        border: 1px solid rgba(181, 146, 86, 0.58);
+        border-radius: 4px;
+        font-size: 11px;
+        color: #e2dac9;
         white-space: nowrap;
         overflow: hidden;
+        pointer-events: auto;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+      }
+      .pb-top-medallions.is-spirit .pb-whisper-strip {
+        border-color: rgba(212, 74, 65, 0.72);
+        background: rgba(24, 11, 15, 0.9);
+      }
+      .pb-ribbon-seal {
+        color: #fb7185;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        flex-shrink: 0;
+      }
+      .pb-ribbon-act {
+        color: #5eead4;
+        flex-shrink: 0;
+      }
+      .pb-ribbon-obj {
+        color: #d6dfe8;
+        overflow: hidden;
         text-overflow: ellipsis;
+        min-width: 0;
+        flex: 1;
       }
-      .pb-hud-controls {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-top: 2px;
-      }
+
       .pb-ctrl-btn {
         padding: 5px 11px;
         font-size: 12px;
@@ -1294,10 +1637,6 @@ export class PaperBrideHybridEngine {
         border-color: #df544a;
         color: #ffd7d3;
       }
-      .pb-ctrl-btn.locked {
-        color: #9ba8b8;
-        border-color: #465063;
-      }
       .pb-primary-btn {
         padding: 7px 18px;
         font-size: 13px;
@@ -1315,7 +1654,7 @@ export class PaperBrideHybridEngine {
         transform: translateY(-1px);
       }
 
-      /* Bottom Puzzle Inventory Bar */
+      /* Bottom Room Puzzle Evidence Bar */
       .pb-inv-wrap {
         position: absolute;
         left: 50%;
@@ -1340,7 +1679,7 @@ export class PaperBrideHybridEngine {
         border: 1px solid #a88952;
         color: #e6ecf2;
         font-size: 12px;
-        max-width: 680px;
+        max-width: 720px;
         text-align: center;
         line-height: 1.45;
       }
@@ -1383,7 +1722,6 @@ export class PaperBrideHybridEngine {
         color: #f0e4ca;
         white-space: nowrap;
         flex-shrink: 0;
-        transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
       }
       .pb-inv-slot:hover {
         border-color: #d8b26e;
@@ -1417,7 +1755,7 @@ export class PaperBrideHybridEngine {
         inset: 0;
         background: #080b12;
         pointer-events: auto;
-        z-index: 28;
+        z-index: 30;
       }
       .pb-room-stage {
         position: relative;
@@ -1433,24 +1771,26 @@ export class PaperBrideHybridEngine {
         transition: filter 260ms ease, transform 260ms ease;
       }
       .pb-room-overlay.is-spirit .pb-room-bg {
-        filter: saturate(0.45) contrast(1.14) brightness(0.76) hue-rotate(155deg);
+        filter: saturate(0.42) contrast(1.16) brightness(0.75) hue-rotate(152deg);
+      }
+      .pb-room-overlay.pb-buddha-stage-3.is-spirit .pb-room-bg {
+        filter: saturate(1.35) contrast(1.24) brightness(0.68) hue-rotate(-18deg);
+        transform: scale(1.03);
       }
       .pb-room-atmosphere {
         position: absolute;
         inset: 0;
         pointer-events: none;
         background: radial-gradient(circle at 50% 45%, transparent 45%, rgba(8, 10, 16, 0.58) 100%);
-        transition: background 260ms ease;
       }
       .pb-room-overlay.is-spirit .pb-room-atmosphere {
-        background:
-          radial-gradient(circle at 50% 45%, rgba(74, 198, 183, 0.08) 0%, rgba(128, 22, 28, 0.28) 68%, rgba(6, 7, 14, 0.82) 100%);
+        background: radial-gradient(circle at 50% 45%, rgba(45, 212, 191, 0.08) 0%, rgba(136, 18, 28, 0.34) 68%, rgba(6, 7, 14, 0.85) 100%);
       }
       .pb-room-vignette {
         position: absolute;
         inset: 0;
         pointer-events: none;
-        box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.72);
+        box-shadow: inset 0 0 85px rgba(0, 0, 0, 0.74);
       }
       .pb-room-topbar {
         position: absolute;
@@ -1462,7 +1802,7 @@ export class PaperBrideHybridEngine {
         justify-content: space-between;
         gap: 12px;
         padding: 12px 16px;
-        background: linear-gradient(180deg, rgba(8, 11, 18, 0.92) 0%, rgba(8, 11, 18, 0.62) 72%, transparent 100%);
+        background: linear-gradient(180deg, rgba(8, 11, 18, 0.94) 0%, rgba(8, 11, 18, 0.65) 72%, transparent 100%);
         z-index: 4;
       }
       .pb-room-heading {
@@ -1474,11 +1814,16 @@ export class PaperBrideHybridEngine {
       }
       .pb-room-title {
         font-weight: 700;
-        letter-spacing: 0.1em;
+        letter-spacing: 0.08em;
       }
       .pb-room-sub {
         font-size: 12px;
         color: #c8d2de;
+      }
+      .pb-room-seal {
+        font-size: 12px;
+        font-weight: 700;
+        color: #fb7185;
       }
       .pb-room-actions {
         display: flex;
@@ -1486,7 +1831,7 @@ export class PaperBrideHybridEngine {
         gap: 8px;
       }
       .pb-room-btn {
-        padding: 7px 14px;
+        padding: 7px 13px;
         font-size: 12px;
         color: #f5e7ca;
         background: rgba(14, 20, 31, 0.92);
@@ -1517,241 +1862,294 @@ export class PaperBrideHybridEngine {
         gap: 6px;
         min-width: 44px;
         min-height: 44px;
-        background: rgba(232, 184, 102, 0.05);
-        border: 1px dashed rgba(232, 184, 102, 0.42);
-        transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+        background: rgba(232, 184, 102, 0.06);
+        border: 1px dashed rgba(232, 184, 102, 0.48);
+        transition: background-color 160ms ease, border-color 160ms ease;
       }
       .pb-hotspot:hover {
-        background: rgba(232, 184, 102, 0.16);
+        background: rgba(232, 184, 102, 0.18);
         border-color: #f7d68d;
       }
-      .pb-hotspot.is-spirit {
-        border-color: rgba(235, 92, 82, 0.65);
-        background: rgba(190, 42, 42, 0.09);
+      .pb-hotspot.is-npc {
+        border-color: rgba(94, 234, 212, 0.5);
       }
       .pb-hotspot.is-solved {
-        border-color: rgba(74, 198, 183, 0.45);
+        border-color: rgba(108, 198, 152, 0.45);
       }
-      .pb-hotspot-pin {
+      .pb-hotspot-diamond {
         width: 11px;
         height: 11px;
+        background: #f5ca7e;
+        border: 1px solid #16100a;
         transform: rotate(45deg);
-        background: #f2c977;
-        border: 1px solid #2b1a0c;
-        box-shadow: 0 0 12px rgba(242, 201, 119, 0.85);
+        box-shadow: 0 0 10px rgba(245, 202, 126, 0.72);
       }
-      .pb-hotspot.is-spirit .pb-hotspot-pin {
-        background: #f0655b;
-        box-shadow: 0 0 14px rgba(240, 101, 91, 0.9);
+      .pb-hotspot.is-npc .pb-hotspot-diamond {
+        background: #5eead4;
+      }
+      .pb-hotspot.is-solved .pb-hotspot-diamond {
+        background: #6cc698;
       }
       .pb-hotspot-label {
-        padding: 4px 10px;
-        background: rgba(10, 14, 22, 0.9);
-        border: 1px solid #9f814e;
-        color: #f6e7c8;
+        padding: 3px 9px;
+        background: rgba(9, 13, 21, 0.92);
+        border: 1px solid #a88952;
+        color: #f5e9cf;
         font-size: 12px;
+        letter-spacing: 0.04em;
         white-space: nowrap;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.72);
       }
       .pb-room-caption {
         position: absolute;
         left: 50%;
-        bottom: 78px;
+        bottom: 72px;
         transform: translateX(-50%);
-        width: min(820px, calc(100% - 40px));
-        padding: 11px 18px;
-        background: rgba(10, 14, 22, 0.94);
+        width: min(780px, calc(100% - 48px));
+        padding: 10px 18px;
+        background: rgba(9, 13, 22, 0.93);
         border: 1px solid #a88952;
-        color: #f0e6d2;
+        color: #ece5d5;
         font-size: 13.5px;
-        line-height: 1.6;
+        line-height: 1.55;
         text-align: center;
         z-index: 4;
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75);
+        box-shadow: 0 8px 26px rgba(0, 0, 0, 0.75);
       }
-      .pb-room-caption.is-spirit {
-        border-color: #d94c43;
-        color: #ffe3df;
+      .pb-room-caption p {
+        margin: 0;
       }
 
-      /* Dual-Portrait Active-Speaker NPC Stage */
-      .pb-dlg-backdrop {
+      /* Dual-Portrait Active-Speaker NPC Talking Stage */
+      .pb-dialogue-overlay {
         position: absolute;
         inset: 0;
-        background: linear-gradient(180deg, rgba(6, 9, 15, 0.25) 0%, rgba(6, 9, 15, 0.78) 65%, rgba(6, 9, 15, 0.94) 100%);
+        pointer-events: auto;
+        z-index: 38;
         display: flex;
         flex-direction: column;
         justify-content: flex-end;
-        align-items: center;
-        padding: 0 28px 22px;
-        pointer-events: auto;
-        z-index: 36;
       }
-      .pb-dlg-portraits {
-        width: min(980px, 100%);
+      .pb-dialogue-backdrop {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(6, 9, 15, 0.45) 0%, rgba(6, 9, 15, 0.88) 72%, rgba(5, 7, 12, 0.96) 100%);
+      }
+      .pb-dialogue-stage {
+        position: relative;
+        z-index: 2;
         display: flex;
-        justify-content: space-between;
         align-items: flex-end;
-        padding: 0 24px;
-        margin-bottom: -10px;
+        justify-content: space-between;
+        padding: 0 56px;
+        margin-bottom: -8px;
         pointer-events: none;
       }
-      .pb-portrait-card {
-        width: clamp(190px, 24vw, 270px);
-        background: #0b1018;
-        border: 1px solid #6b5838;
-        overflow: hidden;
-        transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), filter 200ms ease, opacity 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+      .pb-portrait-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        width: min(300px, 30vw);
+        transition: transform 220ms ease, filter 220ms ease, opacity 220ms ease;
       }
-      .pb-portrait-card img {
+      .pb-portrait-col.is-speaking {
+        transform: translateY(-8px) scale(1.04);
+        filter: brightness(1.08) saturate(1.06);
+        opacity: 1;
+        z-index: 3;
+      }
+      .pb-portrait-col.is-dimmed {
+        transform: translateY(8px) scale(0.95);
+        filter: brightness(0.36) saturate(0.4);
+        opacity: 0.72;
+        z-index: 1;
+      }
+      .pb-portrait-col.is-drained-npc .pb-portrait-frame img {
+        filter: saturate(0.26) contrast(1.14) brightness(0.92) hue-rotate(155deg);
+      }
+      .pb-portrait-col.is-eldritch-npc .pb-portrait-frame img {
+        filter: saturate(1.3) contrast(1.3) brightness(0.8) hue-rotate(-26deg);
+      }
+      .pb-portrait-col.is-eldritch-real .pb-portrait-frame {
+        background: radial-gradient(circle at 50% 42%, rgba(92, 18, 24, 0.85) 0%, #090b12 85%);
+      }
+      .pb-portrait-frame {
         width: 100%;
         aspect-ratio: 3 / 4;
-        max-height: 330px;
+        max-height: 365px;
+        background: radial-gradient(circle at 50% 38%, rgba(35, 48, 64, 0.82) 0%, #0a0f18 84%);
+        border: 2px solid #745d39;
+        overflow: hidden;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.85);
+      }
+      .pb-portrait-frame.pb-portrait-cutout {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 12px 10px 0;
+      }
+      .pb-portrait-frame.pb-portrait-cutout img {
+        object-fit: contain;
+        object-position: center bottom;
+        filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.78));
+      }
+      .pb-codex-cutout {
+        background: radial-gradient(circle at 50% 42%, rgba(34, 48, 64, 0.88) 0%, #090d16 86%) !important;
+        padding: 14px;
+      }
+      .pb-codex-cutout img {
+        object-fit: contain !important;
+        filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.78));
+      }
+      .pb-portrait-col.is-speaking .pb-portrait-frame {
+        border-color: #f3ce88;
+        box-shadow: 0 0 28px rgba(243, 206, 136, 0.34), 0 18px 42px rgba(0, 0, 0, 0.9);
+      }
+      .pb-dialogue-overlay.is-spirit .pb-portrait-col.is-speaking .pb-portrait-frame {
+        border-color: #e4524a;
+        box-shadow: 0 0 30px rgba(228, 82, 74, 0.42), 0 18px 42px rgba(0, 0, 0, 0.9);
+      }
+      .pb-portrait-frame img {
+        width: 100%;
+        height: 100%;
         object-fit: cover;
         object-position: center top;
         display: block;
       }
-      .pb-portrait-card.speaking {
-        opacity: 1;
-        filter: brightness(1.08) contrast(1.04);
-        transform: translateY(-8px) scale(1.03);
-        border-color: #f3ce88;
-        box-shadow: 0 12px 34px rgba(232, 184, 102, 0.28);
-        z-index: 2;
+      .pb-portrait-plate {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 4px 12px;
+        background: rgba(10, 14, 22, 0.95);
+        border: 1px solid #8a7046;
       }
-      .pb-portrait-card.listening {
-        opacity: 0.74;
-        filter: brightness(0.4) saturate(0.55);
-        transform: scale(0.96);
-        z-index: 1;
+      .pb-plate-name {
+        font-size: 13px;
+        font-weight: 700;
+        color: #f6dfb0;
       }
-      .pb-portrait-card.pale-spirit img {
-        filter: saturate(0.28) brightness(1.08) contrast(1.14) hue-rotate(158deg);
+      .pb-plate-role {
+        font-size: 11px;
+        color: #b7c3d1;
       }
-      .pb-portrait-card.pale-spirit.speaking {
-        border-color: #e6594f;
-        box-shadow: 0 12px 34px rgba(201, 56, 46, 0.36);
+      .pb-subtitle-box {
+        position: relative;
+        z-index: 4;
+        margin: 0 36px 20px;
+        padding: 14px 20px;
+        background: rgba(9, 13, 22, 0.96);
+        border: 2px solid #b59256;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.88);
       }
-      .pb-portrait-caption {
-        padding: 6px 10px;
-        font-size: 12px;
-        color: #f1e3c4;
-        background: rgba(9, 13, 21, 0.95);
-        border-top: 1px solid #4c3d25;
-        text-align: center;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+      .pb-dialogue-overlay.is-spirit .pb-subtitle-box {
+        border-color: #c9382e;
       }
-      .pb-dlg-box {
-        width: min(980px, 100%);
-        background: rgba(11, 16, 24, 0.97);
-        border: 1px solid #c29e5e;
-        padding: 16px 22px 14px;
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
-        z-index: 3;
-      }
-      .pb-dlg-box.is-spirit {
-        border-color: #d94c43;
-        background: rgba(15, 11, 18, 0.97);
-      }
-      .pb-dlg-header {
+      .pb-subtitle-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding-bottom: 8px;
-        border-bottom: 1px solid rgba(168, 137, 82, 0.32);
+        margin-bottom: 10px;
       }
-      .pb-dlg-speaker {
-        font-size: 15px;
+      .pb-speaker-tag {
+        padding: 3px 14px;
+        font-size: 14px;
         font-weight: 700;
-        color: #f5d28c;
         letter-spacing: 0.08em;
+        color: #16100a;
+        background: #e8b866;
       }
-      .pb-dlg-step {
-        font-size: 12px;
-        font-weight: 400;
-        color: #a4b2c2;
-        font-variant-numeric: tabular-nums;
+      .pb-speaker-tag.right {
+        color: #fbead0;
+        background: #7b221e;
+        border: 1px solid #d45b51;
       }
-      .pb-dlg-tools {
+      .pb-subtitle-tools {
         display: flex;
         align-items: center;
         gap: 8px;
       }
-      .pb-dlg-text {
-        margin: 12px 0 14px;
-        min-height: 54px;
-        font-size: 15.5px;
+      .pb-line-counter {
+        font-size: 12px;
+        color: #9ba7b6;
+        font-variant-numeric: tabular-nums;
+      }
+      .pb-subtitle-text {
+        min-height: 62px;
+        font-size: 16px;
         line-height: 1.72;
-        color: #f3eee4;
+        color: #f2ede2;
         cursor: pointer;
       }
-      .pb-dlg-footer {
+      .pb-subtitle-footer {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(168, 137, 82, 0.25);
       }
-      .pb-dlg-hint {
-        font-size: 12px;
-        color: #9ba8b8;
+      .pb-subtitle-hint {
+        font-size: 11.5px;
+        color: #94a3b8;
       }
 
-      /* Modals (Minigames, Codex, Finale) */
+      /* Modals: Minigames, 2-Section Codex & Finale */
       .pb-modal-backdrop {
         position: absolute;
         inset: 0;
-        background: rgba(6, 9, 15, 0.84);
+        background: rgba(5, 8, 14, 0.84);
         display: flex;
         align-items: center;
         justify-content: center;
         padding: 20px;
         pointer-events: auto;
-        z-index: 42;
+        z-index: 44;
       }
-      .pb-modal-card {
-        background: #0d131e;
-        border: 1px solid #b69358;
-        box-shadow: 0 20px 54px rgba(0, 0, 0, 0.85);
-        color: #f0e6d2;
-        max-height: calc(100% - 12px);
-        display: flex;
-        flex-direction: column;
+      .pb-modal-card,
+      .pb-codex-card,
+      .pb-finale-card {
+        width: min(760px, 100%);
+        max-height: calc(100% - 20px);
+        overflow-y: auto;
+        background: #0d131f;
+        border: 2px solid #b59256;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.92);
+        padding: 20px 24px;
+        color: #eee6d5;
+      }
+      .pb-codex-card {
+        width: min(940px, 100%);
       }
       .pb-modal-head {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: space-between;
-        gap: 14px;
-        padding: 14px 20px;
-        border-bottom: 1px solid rgba(168, 137, 82, 0.35);
+        gap: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(168, 137, 82, 0.32);
       }
-      .pb-modal-head h3 {
+      .pb-modal-title {
         margin: 0;
-        font-size: 17px;
-        font-weight: 700;
+        font-size: 18px;
         color: #f6dfb0;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.06em;
       }
-
-      /* Minigame Layout */
-      .pb-mg-card {
-        width: min(560px, 100%);
-        padding-bottom: 18px;
+      .pb-modal-sub {
+        margin: 4px 0 0;
+        font-size: 12.5px;
+        color: #adb8c6;
       }
-      .pb-mg-hint {
-        margin: 14px 20px 16px;
-        font-size: 13px;
-        line-height: 1.6;
-        color: #cdd7e3;
+      .pb-modal-body {
+        padding-top: 18px;
       }
       .pb-dial-row {
         display: flex;
         justify-content: center;
-        gap: 20px;
-        margin: 8px 20px 18px;
+        gap: 24px;
+        margin: 12px 0 20px;
       }
       .pb-dial-col {
         display: flex;
@@ -1760,183 +2158,206 @@ export class PaperBrideHybridEngine {
         gap: 8px;
       }
       .pb-dial-arrow {
-        width: 56px;
-        height: 36px;
+        width: 64px;
+        height: 34px;
         background: #172030;
-        border: 1px solid #8a6e40;
+        border: 1px solid #8a7046;
         color: #f3ce88;
         font-size: 14px;
       }
       .pb-dial-face {
-        width: 68px;
-        height: 68px;
+        width: 72px;
+        height: 76px;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 28px;
+        font-size: 32px;
         font-weight: 700;
-        color: #fbe3b2;
-        background: #1a1210;
-        border: 2px solid #c59f5c;
+        color: #f7dfb1;
+        background: #1a120d;
+        border: 2px solid #c9a15a;
       }
       .pb-tablet-row {
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: 10px;
-        margin: 6px 20px 18px;
+        margin: 14px 0 20px;
       }
       .pb-tablet-card {
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 14px 6px;
-        background: #1c1311;
-        border: 1px solid #8c6d3e;
-        color: #f5dfae;
-        min-height: 118px;
+        gap: 10px;
+        padding: 18px 8px;
+        background: #19130f;
+        border: 2px solid #7d623b;
+        color: #f3e4c5;
       }
       .pb-tablet-card.selected {
-        border-color: #f6ce7f;
-        background: #332018;
+        border-color: #f8d284;
+        background: #332312;
         transform: translateY(-4px);
       }
-      .pb-tablet-num {
+      .pb-tablet-pos {
         font-size: 11px;
-        color: #a79678;
+        color: #a9b5c3;
       }
-      .pb-tablet-title {
-        font-size: 16px;
+      .pb-tablet-name {
+        font-size: 20px;
         font-weight: 700;
-        letter-spacing: 0.14em;
+        writing-mode: vertical-rl;
+        letter-spacing: 0.2em;
       }
-      .pb-tablet-sub {
-        font-size: 11px;
-        color: #c2a775;
+      .pb-seq-status {
+        margin-bottom: 14px;
+        padding: 8px 12px;
+        background: #131b29;
+        border: 1px solid #59492f;
+        color: #f3ce88;
+        font-size: 13px;
+        text-align: center;
       }
-      .pb-ritual-grid,
-      .pb-chime-grid {
+      .pb-choice-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 12px;
-        margin: 8px 20px 18px;
+        margin-bottom: 18px;
       }
-      .pb-chime-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-      }
-      .pb-ritual-node,
-      .pb-chime-btn {
+      .pb-choice-card,
+      .pb-chime-card {
         display: flex;
         flex-direction: column;
         align-items: center;
+        justify-content: center;
         gap: 6px;
         padding: 16px 10px;
-        background: #161d2b;
-        border: 1px solid #8a6e40;
-        color: #f3e4c5;
+        background: #161f2f;
+        border: 1px solid #8a7046;
+        color: #f4e6c9;
         font-size: 14px;
       }
-      .pb-ritual-node.marked {
-        background: #3d1519;
-        border-color: #e6594f;
-        color: #ffdcd8;
-      }
-      .pb-ritual-mark {
-        font-size: 11px;
-        color: #f3ce88;
-      }
-      .pb-chime-seq {
-        margin: 0 20px 10px;
-        font-size: 13px;
-        color: #f3ce88;
-        text-align: center;
+      .pb-choice-card.picked,
+      .pb-chime-card:hover {
+        border-color: #f5ca7e;
+        background: #2b2114;
       }
       .pb-chime-char {
-        font-size: 24px;
+        font-size: 28px;
         font-weight: 700;
+        color: #f6d58f;
       }
       .pb-chime-sub {
-        font-size: 11px;
-        color: #a5b2c2;
+        font-size: 11.5px;
+        color: #b7c2d0;
+        text-align: center;
       }
       .pb-mg-actions {
         display: flex;
         justify-content: center;
         gap: 10px;
-        margin: 0 20px;
+        margin-top: 10px;
       }
       .pb-mg-feedback {
-        margin: 14px 20px 0;
-        padding: 10px 14px;
-        background: rgba(56, 18, 22, 0.85);
-        border: 1px solid #c9463d;
-        color: #ffd9d6;
-        font-size: 12.5px;
-        line-height: 1.5;
+        margin-top: 14px;
+        padding: 9px 14px;
+        background: rgba(123, 34, 30, 0.35);
+        border: 1px solid #c9463e;
+        color: #ffd7d3;
+        font-size: 13px;
+        text-align: center;
       }
 
-      /* Codex Gallery Modal */
-      .pb-codex-card {
-        width: min(940px, 100%);
-        height: min(620px, 100%);
-      }
-      .pb-codex-meta {
-        font-size: 12px;
-        color: #a9b6c6;
-        margin-top: 3px;
-        font-variant-numeric: tabular-nums;
-      }
-      .pb-codex-tabs {
+      /* Codex Hero Banner, Grid & Detail */
+      .pb-codex-hero-banner {
+        position: relative;
         display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 12px 16px;
+        margin-bottom: 6px;
+        background:
+          linear-gradient(100deg, rgba(35, 25, 19, 0.94) 0%, rgba(16, 22, 34, 0.94) 68%, rgba(28, 22, 18, 0.92) 100%);
+        border: 1px solid rgba(198, 157, 91, 0.56);
+        box-shadow: inset 0 0 0 1px rgba(250, 232, 195, 0.12);
+      }
+      .pb-codex-hero-portrait {
+        width: 72px;
+        height: 92px;
+        flex-shrink: 0;
+        padding: 3px;
+        background: #f5ead6;
+        border: 1.5px solid #c99d56;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+      }
+      .pb-codex-hero-portrait img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center top;
+        display: block;
+      }
+      .pb-codex-hero-copy {
+        flex: 1;
+        min-width: 0;
+      }
+      .pb-codex-hero-kicker {
+        display: inline-block;
+        margin-bottom: 4px;
+        padding: 1px 8px;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        color: #f8e2b8;
+        background: rgba(139, 32, 28, 0.72);
+        border: 1px solid rgba(226, 134, 118, 0.45);
+      }
+      .pb-codex-tabs,
+      .pb-detail-switcher {
+        display: flex;
+        flex-wrap: wrap;
         gap: 8px;
-        padding: 12px 20px;
-        border-bottom: 1px solid rgba(168, 137, 82, 0.25);
+        margin: 14px 0;
       }
       .pb-tab-btn {
-        padding: 7px 16px;
-        font-size: 13px;
-        color: #b7c3d1;
-        background: #141c2a;
-        border: 1px solid #493d29;
+        padding: 7px 14px;
+        font-size: 12.5px;
+        color: #d6dde7;
+        background: #151e2d;
+        border: 1px solid #59482e;
       }
       .pb-tab-btn.active {
         color: #16100a;
         background: #e8b866;
-        border-color: #fbe3b2;
+        border-color: #fae1ae;
         font-weight: 700;
       }
       .pb-codex-grid {
-        padding: 16px 20px 20px;
-        overflow-y: auto;
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
-        gap: 14px;
+        grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+        gap: 12px;
       }
-      .pb-codex-item {
+      .pb-codex-tile {
         display: flex;
         flex-direction: column;
         padding: 0;
         text-align: left;
-        background: #121a28;
-        border: 1px solid #59492f;
+        background: #121927;
+        border: 1px solid #6b5636;
         overflow: hidden;
-        transition: border-color 150ms ease, transform 150ms ease;
+        transition: transform 150ms ease, border-color 150ms ease;
       }
-      .pb-codex-item.unlocked:hover {
-        border-color: #f3ce88;
+      .pb-codex-tile:hover {
+        border-color: #f0ca82;
         transform: translateY(-2px);
+      }
+      .pb-codex-tile.is-locked {
+        border-color: #2f3848;
       }
       .pb-codex-thumb {
         width: 100%;
-        background: #090e17;
+        aspect-ratio: 4 / 3;
+        background: #0a0f18;
         overflow: hidden;
-      }
-      .pb-codex-thumb.portrait {
-        aspect-ratio: 3 / 4;
-      }
-      .pb-codex-thumb.landscape {
-        aspect-ratio: 16 / 10;
       }
       .pb-codex-thumb img {
         width: 100%;
@@ -1951,102 +2372,150 @@ export class PaperBrideHybridEngine {
         display: flex;
         align-items: center;
         justify-content: center;
+        background: linear-gradient(135deg, #101622, #1a2130);
+        color: #6f7c8e;
         font-size: 13px;
-        color: #6b7888;
-        background: radial-gradient(circle at 50% 45%, #161f2e 0%, #090d14 100%);
+        letter-spacing: 0.14em;
       }
       .pb-codex-info {
-        padding: 10px 12px;
+        padding: 9px 10px;
       }
-      .pb-codex-item-title {
+      .pb-codex-name {
         font-size: 13.5px;
         font-weight: 700;
-        color: #f4e2bc;
+        color: #f4dfb3;
       }
-      .pb-codex-item-sub {
-        font-size: 11.5px;
-        color: #9ba8b8;
+      .pb-codex-sub {
         margin-top: 3px;
+        font-size: 11px;
+        color: #9ba8b8;
       }
-      .pb-codex-detail {
-        padding: 18px 20px;
-        overflow-y: auto;
+      .pb-detail-body {
         display: grid;
-        grid-template-columns: minmax(220px, 340px) 1fr;
-        gap: 22px;
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        gap: 18px;
         align-items: start;
       }
-      .pb-codex-detail-art {
-        border: 1px solid #a88952;
-        background: #080c14;
+      .pb-detail-body.pb-detail-body-wide {
+        grid-template-columns: minmax(0, 1.65fr) minmax(0, 0.85fr);
+      }
+      .pb-detail-art {
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        background: #090d16;
+        border: 1px solid #8c7146;
         overflow: hidden;
       }
-      .pb-codex-detail-art img {
+      .pb-detail-art.pb-codex-turnaround {
+        aspect-ratio: 16 / 9;
+        background: #efe3cb;
+        padding: 4px;
+      }
+      .pb-detail-art.pb-codex-turnaround img {
+        object-fit: contain;
+        object-position: center;
+      }
+      .pb-detail-art img {
         width: 100%;
-        height: auto;
+        height: 100%;
+        object-fit: cover;
+        object-position: center top;
         display: block;
+        transition: filter 220ms ease;
       }
-      .pb-codex-detail-copy h4 {
-        margin: 14px 0 4px;
-        font-size: 20px;
-        color: #f6dfb0;
+      .pb-codex-filter-drained img {
+        filter: saturate(0.25) contrast(1.18) brightness(0.92) hue-rotate(155deg);
       }
-      .pb-codex-section {
-        margin-top: 16px;
-        padding-top: 12px;
-        border-top: 1px solid rgba(168, 137, 82, 0.28);
+      .pb-codex-filter-eldritch img {
+        filter: saturate(1.38) contrast(1.32) brightness(0.76) hue-rotate(-24deg);
       }
-      .pb-codex-section.spirit {
-        border-top-color: rgba(201, 56, 46, 0.45);
+      .pb-detail-locked {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #8492a6;
+        font-size: 14px;
       }
-      .pb-codex-label {
+      .pb-detail-form-box {
+        padding: 10px 12px;
+        margin-bottom: 12px;
+        background: #141c2b;
+        border: 1px solid #8a7046;
+      }
+      .pb-detail-form-label {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #f3ce88;
+        margin-bottom: 4px;
+      }
+      .pb-detail-form-box p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.65;
+        color: #e4ebf2;
+      }
+      .pb-detail-lore-label {
         font-size: 12px;
-        color: #e8b866;
+        font-weight: 700;
+        color: #5eead4;
+        letter-spacing: 0.08em;
         margin-bottom: 6px;
       }
-      .pb-codex-section.spirit .pb-codex-label {
-        color: #ef746b;
-      }
-      .pb-codex-section p {
+      .pb-detail-lore {
         margin: 0;
         font-size: 13.5px;
-        line-height: 1.7;
-        color: #e4ebf2;
+        line-height: 1.75;
+        color: #e4dfd3;
       }
 
       /* Finale Modal */
       .pb-finale-card {
         width: min(680px, 100%);
-        overflow: hidden;
+        text-align: center;
+        border-color: #d7ac61;
       }
-      .pb-finale-art img {
-        width: 100%;
-        max-height: 260px;
-        object-fit: cover;
-        display: block;
+      .pb-finale-kicker {
+        font-size: 12px;
+        letter-spacing: 0.16em;
+        color: #e2b86d;
+        margin-bottom: 6px;
       }
-      .pb-finale-body {
-        padding: 18px 22px 20px;
+      .pb-finale-title {
+        margin: 0 0 14px;
+        font-size: 26px;
+        color: #f8e5bf;
       }
-      .pb-finale-body h3 {
-        margin: 6px 0 12px;
-        font-size: 21px;
-        color: #f6dfb0;
-      }
-      .pb-finale-body p {
+      .pb-finale-text {
         margin: 0 0 12px;
-        font-size: 14px;
-        line-height: 1.75;
-        color: #e6ecf2;
+        font-size: 14.5px;
+        line-height: 1.82;
+        color: #e6dfd2;
+        text-align: left;
       }
-      .pb-finale-footer {
-        margin-top: 14px;
-        padding-top: 12px;
-        border-top: 1px solid rgba(168, 137, 82, 0.3);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
+      .pb-finale-quote {
+        margin: 14px 0 18px;
+        padding: 10px 14px;
+        background: rgba(232, 184, 102, 0.1);
+        border: 1px solid rgba(232, 184, 102, 0.45);
+        color: #f6dfb0;
+        font-size: 13.5px;
+        line-height: 1.6;
+      }
+
+      /* Paper-doll scare / blood-seal shatter flash */
+      .pb-shock-flash {
+        position: absolute;
+        inset: 0;
+        z-index: 60;
+        pointer-events: none;
+        background: radial-gradient(circle, rgba(255, 224, 180, 0.55) 0%, rgba(190, 22, 34, 0.72) 100%);
+        animation: pbShockFade 420ms ease-out forwards;
+      }
+      @keyframes pbShockFade {
+        0% { opacity: 0.95; }
+        100% { opacity: 0; }
       }
     `;
     document.head.appendChild(style);
